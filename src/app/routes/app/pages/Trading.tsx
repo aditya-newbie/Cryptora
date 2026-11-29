@@ -16,11 +16,13 @@ import {
 import useNetwork from "../../../../hooks/useNetwork";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { fetchPool, fetchPools } from "../../../../services/gecko-terminal";
+import { fetchPools } from "../../../../services/gecko-terminal";
 import type { Pool } from "../../../../types/trade";
 import { PoolSelector } from "../../../../components/PoolSelector";
 import PoolIcon from "../../../../components/icons/PoolIcon";
-import { Value } from "@radix-ui/react-select";
+import { fetchCurrencyRate } from "../../../../services/other";
+import { convertToINR } from "../../../../utils/calc";
+import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
 
 const emptyPool: Pool = {
   id: "",
@@ -133,6 +135,25 @@ export default function TrendingTerminal() {
   const { networksSelect, isLoading } = useNetwork();
   const selectedNetworkId = searchParams.get("network");
   const currentNetwork = networksSelect.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
+  const {
+    data: rateData,
+    isError: isRateError,
+  } = useQuery({ queryKey: ["ruppeRate"], queryFn: fetchCurrencyRate });
+  const inrRate = rateData?.rates?.INR;
+  const formatInr = (usd: string) => {
+    if (typeof inrRate !== "number") {
+      return isRateError ? "Rate unavailable" : "Loading rate...";
+    }
+
+    const amountInr = convertToINR(Number(usd), inrRate);
+    if (!Number.isFinite(amountInr)) return "Invalid amount";
+
+    const formattedAmount = amountInr >= 1_000_000
+      ? formatMatricPrefix(amountInr)
+      : amountInr.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+    return `₹${formattedAmount}`;
+  };
   const { data: pools, isLoading: isPoolsLoading } = useQuery({
     queryKey: ["pools", selectedNetworkId],
     queryFn: () => fetchPools(selectedNetworkId ?? ""),
@@ -140,6 +161,9 @@ export default function TrendingTerminal() {
   })
   const selectedPoolId = searchParams.get("pool");
   const currentPool = pools?.data?.find(pool => (pool.id === selectedPoolId)) ?? emptyPool;
+  const tokens = pools?.included.filter(Value => Value.type === "token");
+  const baseToken = tokens?.find(token => token.id === currentPool.relationships.base_token.data.id);
+  const quoteToken = tokens?.find(token => token.id === currentPool.relationships.quote_token.data.id);
   const dexs = pools?.included.filter(Value => Value.type === "dex");
   const dex = dexs?.find(dex => dex.id == currentPool.relationships.dex.data.id) ?? {
     id: "",
@@ -148,6 +172,12 @@ export default function TrendingTerminal() {
       name: ""
     }
   }
+  const buys = currentPool.attributes.transactions.h24.buys;
+  const sells = currentPool.attributes.transactions.h24.sells;
+
+  const buySellRatio = sells > 0
+    ? (buys / sells).toFixed(2)
+    : null;
 
   return (
     isLoading || isPoolsLoading ? <div>Loading...</div> :
@@ -196,36 +226,36 @@ export default function TrendingTerminal() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-2.5 flex-wrap">
-                  <span className="text-2xl font-bold tabular-nums">$2,000.34</span>
+                  <span className="text-lg font-semibold tabular-nums">{formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.name ?? ""}</span>
                   <span className="bg-gain/15 text-gain text-xs font-medium px-2.5 py-0.5 rounded-full tabular-nums">
-                    +3.42% (24h)
+                    {currentPool.attributes.price_change_percentage.h24}% (24h)
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3 pt-4 mt-4 border-t border-card">
                   <div>
                     <p className="text-[11px] text-slate-400">24h Volume</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">$8.70M</p>
+                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.volume_usd.h24)}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-slate-400">Liquidity</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">$12.40M</p>
+                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.reserve_in_usd)}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-slate-400">24h Txns</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">4,821</p>
+                    <p className="text-sm font-semibold tabular-nums mt-0.5">{Number(currentPool.attributes.transactions.h24.buys) + Number(currentPool.attributes.transactions.h24.sells)}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-slate-400">Market Cap</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">$238.4B</p>
+                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.market_cap_usd)}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-slate-400">FDV</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">$238.4B</p>
+                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.fdv_usd)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400">Pool Fee</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">0.30%</p>
+                    <p className="text-[11px] text-slate-400">Buy/Sell Ratio</p>
+                    <p className="text-sm font-semibold tabular-nums mt-0.5">{buySellRatio}</p>
                   </div>
                 </div>
               </div>
@@ -443,7 +473,7 @@ export default function TrendingTerminal() {
                 </div>
 
                 {/* Blank Price Chart Graph Placeholder */}
-                <div className="mt-3 h-[360px] w-full rounded-lg border border-dashed border-card bg-canvas/40">
+                <div className="mt-3 h-90 w-full rounded-lg border border-dashed border-card bg-canvas/40">
                   {/* Price Chart Graph Placeholder */}
                 </div>
               </div>

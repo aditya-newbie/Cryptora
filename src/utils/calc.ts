@@ -106,3 +106,7 @@ export function getCurrentRsi(data: ChartData[] | undefined, time: string | unde
 
   return rsiData[rsiData.length - 1].price.toFixed(2);
 }
+
+export function convertToINR(usd: number, rate: number) {
+  return usd * rate;
+}
