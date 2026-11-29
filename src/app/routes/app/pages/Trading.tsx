@@ -179,6 +179,28 @@ export default function TrendingTerminal() {
     ? (buys / sells).toFixed(2)
     : null;
 
+  async function handleShare() {
+    const url = window.location.href;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Cryptora Market",
+          text: "checkout this market",
+          url
+        })
+      } catch (error) {
+        if ((error as DOMException).name) {
+          throw console.error("failed to share")
+        } else (
+          await navigator.clipboard.writeText(url)
+        )
+      }
+    }
+
+
+  }
+
   return (
     isLoading || isPoolsLoading ? <div>Loading...</div> :
       <div className="min-h-screen bg-canvas text-white font-body px-4 p-2 md:p-4">
@@ -211,7 +233,7 @@ export default function TrendingTerminal() {
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h1 className="text-sm font-semibold">{currentPool.attributes.name}</h1>
-                        <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                        <ExternalLink onClick={handleShare} className="w-3.5 h-3.5 text-slate-400 cursor-pointer" />
                       </div>
                       <p className="text-xs text-slate-400">{dex.attributes.name}</p>
                     </div>
