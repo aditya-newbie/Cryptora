@@ -16,9 +16,11 @@ import {
 import useNetwork from "../../../../hooks/useNetwork";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { fetchPools } from "../../../../services/gecko-terminal";
+import { fetchPool, fetchPools } from "../../../../services/gecko-terminal";
 import type { Pool } from "../../../../types/trade";
 import { PoolSelector } from "../../../../components/PoolSelector";
+import PoolIcon from "../../../../components/icons/PoolIcon";
+import { Value } from "@radix-ui/react-select";
 
 const emptyPool: Pool = {
   id: "",
@@ -129,7 +131,6 @@ const emptyPool: Pool = {
 export default function TrendingTerminal() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { networksSelect, isLoading } = useNetwork();
- 
   const selectedNetworkId = searchParams.get("network");
   const currentNetwork = networksSelect.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
   const { data: pools, isLoading: isPoolsLoading } = useQuery({
@@ -138,15 +139,22 @@ export default function TrendingTerminal() {
     enabled: Boolean(selectedNetworkId)
   })
   const selectedPoolId = searchParams.get("pool");
-  const currentPool = pools?.data?.find(pool => (pool.id === selectedPoolId)) ?? emptyPool
-  
+  const currentPool = pools?.data?.find(pool => (pool.id === selectedPoolId)) ?? emptyPool;
+  const dexs = pools?.included.filter(Value => Value.type === "dex");
+  const dex = dexs?.find(dex => dex.id == currentPool.relationships.dex.data.id) ?? {
+    id: "",
+    type: "dex",
+    attributes: {
+      name: ""
+    }
+  }
 
   return (
     isLoading || isPoolsLoading ? <div>Loading...</div> :
       <div className="min-h-screen bg-canvas text-white font-body px-4 p-2 md:p-4">
         <div className="max-w-360 mx-auto space-y-4">
           {/* Top Selector Bar */}
-          <PoolSelector 
+          <PoolSelector
             setSearchParams={setSearchParams}
             currentNetwork={currentNetwork}
             networksSelect={networksSelect}
@@ -165,19 +173,17 @@ export default function TrendingTerminal() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div className="flex -space-x-2">
-                      <div className="w-8 h-8 rounded-full bg-accent/25 border border-card flex items-center justify-center text-accent">
-                        <Coins className="w-4 h-4" />
-                      </div>
-                      <div className="w-8 h-8 rounded-full bg-sky-500/20 border border-card flex items-center justify-center text-sky-400">
-                        <CircleDollarSign className="w-4 h-4" />
-                      </div>
+                      <PoolIcon
+                        networkId={selectedNetworkId ?? ""}
+                        poolId={selectedPoolId ?? ""}
+                      />
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h1 className="text-sm font-semibold">WETH / USDC</h1>
+                        <h1 className="text-sm font-semibold">{currentPool.attributes.name}</h1>
                         <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
                       </div>
-                      <p className="text-xs text-slate-400">Uniswap V3 · Ethereum</p>
+                      <p className="text-xs text-slate-400">{dex.attributes.name}</p>
                     </div>
                   </div>
 

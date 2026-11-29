@@ -66,7 +66,6 @@ export function PoolSelector({ setSearchParams, currentNetwork, networksSelect, 
   }
 
   function selectNetwork(network: Network) {
-    setNetworkQuery(network.name);
     setSearchParams((prev) => {
       prev.set("network", network.id)
       prev.delete("pool")
@@ -103,7 +102,6 @@ export function PoolSelector({ setSearchParams, currentNetwork, networksSelect, 
   }
 
   function selectPool(pool: Pool) {
-    setPoolQuery(pool.attributes.name);
     setSearchParams((prev) => {
       prev.set("pool", pool.id)
       return prev;
@@ -116,7 +114,10 @@ export function PoolSelector({ setSearchParams, currentNetwork, networksSelect, 
       networkId: selectedNetworkId ?? ""
     }
 
-    if (recentPools.length >= 3) {
+    const exists = recentPools.find(p => p.id === pool.id)
+    if (exists) {
+      setRecentPools(prev => prev.filter(p => p.id !== exists.id))
+    } else if (recentPools.length >= 3) {
       setRecentPools(prev => prev.slice(0, -1))
     }
     setRecentPools(prev => [recentPool, ...prev])
@@ -261,27 +262,27 @@ export function PoolSelector({ setSearchParams, currentNetwork, networksSelect, 
         </div>
 
         {/* 03 Recent */}
-        <div className="reative col-span-8 h-full">
+        <div className="reative col-span-8 h-full px-2">
           <p className="text-xs text-slate-300 mb-1 leading-none font-medium">Recent markets</p>
-          <div className="grid grid-cols-3 gap-5">
+          <div className="grid grid-cols-3 gap-5 mt-2">
             {recentPools.slice(0, 3).map(pool => {
               return (
                 <div
                   key={pool.id}
                   onClick={() => { selectRecentPool(pool) }}
                   className={
-                    `w-full h-10 bg-card border rounded-xl grid grid-cols-7 items-center pl-2 ${pool.id === selectedPoolId
+                    `w-full h-10 bg-card border-2 rounded-xl grid grid-cols-7 items-center pl-2 ${pool.id === selectedPoolId
                       ? "border-accent/60"
                       : "border-card"
                     }`
                   }>
                   <PoolIcon
                     poolId={pool.id}
-                    networkId={selectedNetworkId ?? ""}
+                    networkId={pool.networkId ?? ""}
                     className="col-span-2"
                     size={26}
                   />
-                  <p className="col-span-5 overflow-hidden whitespace-nowrap">{pool.name}</p>
+                  <p className="col-span-5 text-xs overflow-hidden whitespace-nowrap">{pool.name}</p>
                 </div>
               )
             })}

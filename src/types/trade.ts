@@ -92,7 +92,7 @@ interface ResourceIdentifier {
   type: "token" | "dex";
 }
 
-interface Token {
+export interface Token {
   id: string;
   type: "token";
   attributes: {
@@ -103,7 +103,15 @@ interface Token {
   };
 }
 
+interface Dex {
+  id: string;
+  type: "dex";
+  attributes: {
+    name: string;
+  }
+};
+
 export interface Pools {
   data: Pool[];
-  included: Token[];
+  included: (Token | Dex)[];
 }

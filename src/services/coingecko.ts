@@ -40,38 +40,33 @@ export async function fetchMarket(): Promise<MarketCoin[]> {
 
 export async function fetchCategory(): Promise<CategoryMarkets> {
 
-  const layer1 = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-1");
-  const layer2 = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-2");
-  const defi = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=decentralized-finance-defi");
-  const memeCoins = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=meme-token");
-  const gaming = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=gaming");
-  const stableCoins = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=stablecoins");
-  const rwa = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=real-world-assets-rwa");
-  const privacyCoins = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=privacy-coins");
+  const categories = await Promise.all([
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-1"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-2"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=decentralized-finance-defi"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=meme-token"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=gaming"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=stablecoins"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=real-world-assets-rwa"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=privacy-coins"),
+  ])
 
-  const allCategoriesLoaded =
-    layer1.ok &&
-    layer2.ok &&
-    defi.ok &&
-    memeCoins.ok &&
-    gaming.ok &&
-    stableCoins.ok &&
-    rwa.ok &&
-    privacyCoins.ok;
-
-  if (!allCategoriesLoaded) {
+  if (categories.some((category) => !category.ok)) {
     throw Error("Failed to fetch market category data")
   }
 
+  const [layer1, layer2, defi, memeCoins, gaming, stablecoins, rwa, privacyCoins] =
+    await Promise.all(categories.map((category) => category.json()));
+
   return {
-    layer1: await layer1.json(),
-    layer2: await layer2.json(),
-    defi: await defi.json(),
-    memeCoins: await memeCoins.json(),
-    gaming: await gaming.json(),
-    stablecoins: await stableCoins.json(),
-    rwa: await rwa.json(),
-    privacyCoins: await privacyCoins.json(),
+    layer1,
+    layer2,
+    defi,
+    memeCoins,
+    gaming,
+    stablecoins,
+    rwa,
+    privacyCoins,
   };
 }
 

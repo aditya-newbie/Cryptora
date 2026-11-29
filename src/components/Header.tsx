@@ -18,7 +18,7 @@ interface NavLinkData {
 const navLinks: NavLinkData[] = [
   { lable: "Dashboard", to: "/", icon: Home, end: true },
   { lable: "Market", to: "/market", icon: BarChart3, end: false },
-  { lable: "Trading", to: "/trade?network=eth", icon: SlidersHorizontal, end: false },
+  { lable: "Trading", to: "/trade?network=eth&pool=eth_0xe9c19e5bd10e5096519fe1d2a9d783f79b8211da", icon: SlidersHorizontal, end: false },
   { lable: "Portfolio", to: "/portfolio", icon: Wallet, end: false },
 
 ]
