@@ -23,6 +23,8 @@ import PoolIcon from "../../../../components/icons/PoolIcon";
 import { fetchCurrencyRate } from "../../../../services/other";
 import { convertToINR } from "../../../../utils/calc";
 import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
+import BuyShellCard from "../../../../components/BuySellCard";
+import BuySellCard from "../../../../components/BuySellCard";
 
 const emptyPool: Pool = {
   id: "",
@@ -162,7 +164,7 @@ export default function TrendingTerminal() {
   const selectedPoolId = searchParams.get("pool");
   const currentPool = pools?.data?.find(pool => (pool.id === selectedPoolId)) ?? emptyPool;
   const tokens = pools?.included.filter(Value => Value.type === "token");
-  //const baseToken = tokens?.find(token => token.id === currentPool.relationships.base_token.data.id);
+  const baseToken = tokens?.find(token => token.id === currentPool.relationships.base_token.data.id);
   const quoteToken = tokens?.find(token => token.id === currentPool.relationships.quote_token.data.id);
   const dexs = pools?.included.filter(Value => Value.type === "dex");
   const dex = dexs?.find(dex => dex.id == currentPool.relationships.dex.data.id) ?? {
@@ -283,112 +285,11 @@ export default function TrendingTerminal() {
               </div>
 
               {/* Buy / Sell Swap Card */}
-              <div className="bg-card border border-card rounded-xl p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  {/* Buy / Sell Tabs */}
-                  <div className="grid grid-cols-2 bg-canvas/70 border border-card rounded-lg p-1 mb-4">
-                    <button
-                      type="button"
-                      className="bg-gain text-white text-sm font-medium py-2 rounded-md"
-                    >
-                      Buy
-                    </button>
-                    <button
-                      type="button"
-                      className="text-slate-400 hover:text-white text-sm font-medium py-2 rounded-md"
-                    >
-                      Sell
-                    </button>
-                  </div>
-
-                  {/* Amount Input */}
-                  <div>
-                    <label className="block text-xs text-slate-400 mb-1.5">
-                      Amount
-                    </label>
-                    <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
-                      <span className="text-sm font-medium tabular-nums text-slate-200">
-                        0.00
-                      </span>
-                      <button
-                        type="button"
-                        className="flex items-center gap-1.5 text-sm font-medium"
-                      >
-                        <Coins className="w-4 h-4 text-accent" />
-                        <span>WETH</span>
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Swap Direction Divider */}
-                  <div className="flex justify-center -my-2 relative z-10">
-                    <button
-                      type="button"
-                      className="bg-card border border-card hover-card rounded-full p-1.5 text-slate-300"
-                    >
-                      <ArrowUpDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Estimated Output */}
-                  <div>
-                    <label className="block text-xs text-slate-400 mb-1.5">
-                      Estimated Output
-                    </label>
-                    <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
-                      <span className="text-sm font-medium tabular-nums text-slate-200">
-                        0.00
-                      </span>
-                      <button
-                        type="button"
-                        className="flex items-center gap-1.5 text-sm font-medium"
-                      >
-                        <CircleDollarSign className="w-4 h-4 text-sky-400" />
-                        <span>USDC</span>
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Order Details */}
-                  <div className="space-y-2.5 text-xs mt-4 pt-4 border-t border-card">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-400">Price</span>
-                      <span className="font-medium tabular-nums">
-                        1 WETH = 2,000.34 USDC
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-400">Price Impact</span>
-                      <span className="text-gain font-medium tabular-nums">
-                        &lt; 0.01%
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-400">Trading Fee (0.30%)</span>
-                      <span className="font-medium tabular-nums">≈ 0.00 USDC</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-400">Slippage Tolerance</span>
-                      <button
-                        type="button"
-                        className="bg-canvas/70 border border-card rounded-md px-2 py-1 flex items-center gap-1 font-medium tabular-nums hover-card"
-                      >
-                        <span>0.50%</span>
-                        <ChevronDown className="w-3 h-3 text-slate-400" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className="mt-5 w-full bg-accent hover:opacity-90 text-white text-sm font-semibold py-3 rounded-xl transition"
-                >
-                  Buy WETH
-                </button>
-              </div>
+              <BuySellCard 
+                currentPool={currentPool}
+                baseToken={baseToken}
+                quoteToken={quoteToken}
+              />
             </div>
 
             {/* Right Main Area */}

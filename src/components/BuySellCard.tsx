@@ -1,0 +1,177 @@
+import { ArrowUpDown, ChevronDown, CircleDollarSign } from "lucide-react"
+import type { Pool, Token } from "../types/trade"
+import { useState } from "react"
+import { TokenIcon } from "@web3icons/react/dynamic";
+import notAvailableIcon from "../assets/not-available-network.svg"
+import { formatNumber } from "../utils/format";
+
+
+interface CardProp {
+  currentPool: Pool
+  baseToken: Token | undefined;
+  quoteToken: Token | undefined;
+}
+
+export default function BuySellCard({ currentPool, baseToken, quoteToken }: CardProp) {
+  const [tradeType, setTradeType] = useState<"Buy" | "Sell">("Buy");
+  const inputToken = tradeType === "Buy" ? quoteToken : baseToken;
+  const outputToken = tradeType === "Sell" ? quoteToken : baseToken;
+
+  function getIconSymbol(symbol: string) {
+    return symbol.toUpperCase() === "WETH" ? "ETH" : symbol;
+  }
+
+  return (
+    <div className="bg-card border border-card rounded-xl p-4 flex-1 flex flex-col justify-between">
+      <div>
+        {/* Buy / Sell Tabs */}
+        <div className="flex bg-canvas border border-card relative rounded-lg p-1 mb-4">
+          <div
+            className={`
+              absolute inset-y-1 w-[calc(50%-4px)] rounded-md
+              transition-all duration-300 ease-out
+              ${tradeType === "Buy"
+                ? "left-1 bg-gain"
+                : "left-1/2 bg-loss"
+              }
+    `}
+          />
+          <button
+            type="button"
+            className={` w-1/2 text-sm font-medium py-2 rounded-md z-10 transition-all duration-200 ${tradeType === "Buy"
+              ? 'text-white'
+              : 'text-gray-400'
+              }`}
+            onClick={() => { setTradeType("Buy") }}
+          >
+            Buy
+          </button>
+          <button
+            type="button"
+            className={`text-slate-400 w-1/2 text-sm font-medium py-2 rounded-md z-10 transition-all duration-200 ${tradeType === "Sell"
+              ? 'text-white'
+              : 'text-gray-400'
+              }
+            }`}
+            onClick={() => { setTradeType("Sell") }}
+          >
+            Sell
+          </button>
+        </div>
+
+        {/* Amount Input */}
+        <div>
+          <label className="flex text-xs text-slate-400 mb-1.5">
+            Amount
+            <span className="ml-auto">Balance: 12,500 USDC</span>
+          </label>
+          <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
+            <input
+              className="w-2/3 outline-0"
+              type="number"
+              inputMode="decimal"
+              placeholder="0.00"
+            />
+            <button
+              type="button"
+              className="flex items-center gap-1.5 text-sm font-medium"
+            >
+              <TokenIcon
+                key={inputToken?.attributes.symbol || "unknown"}
+                symbol={getIconSymbol(inputToken?.attributes.symbol ?? "")}
+                size={28}
+                variant="branded"
+                fallback={
+                  <img
+                    src={notAvailableIcon}
+                    alt={inputToken?.attributes.symbol || "Unknown token"}
+                    className="object-contain size-7"
+                  />
+                }
+              />
+              <span>{inputToken?.attributes.symbol}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Swap Direction Divider */}
+        <div className="relative flex justify-center my-2 relative z-10">
+          <div className="absolute top-3 h-[2px] w-full bg-card-border" />
+          <button
+            type="button"
+            className="bg-card border border-card hover-card rounded-full p-1.5 text-slate-300 z-10"
+          >
+            <ArrowUpDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Estimated Output */}
+        <p className="text-xs text-slate-400 ">You will recive</p>
+        <div className="mt-1 grid grid-rows-2 w-full bg-accent/10 border border-accent rounded-lg px-4 py-2">
+          <div className="row-span-1">
+            <div className="flex justify-between">
+              <span className="font-bold text-xl">0.423718</span>
+              <div className="flex">
+                <TokenIcon
+                  key={outputToken?.attributes.symbol || "unknown"}
+                  symbol={getIconSymbol(outputToken?.attributes.symbol ?? "")}
+                  size={28}
+                  variant="branded"
+                  fallback={
+                    <img
+                      src={notAvailableIcon}
+                      alt={outputToken?.attributes.symbol || "Unknown token"}
+                      className="object-contain size-7"
+                    />
+                  }
+                />
+                <span>{outputToken?.attributes.symbol}</span>
+              </div>
+            </div>
+
+          </div>
+          <div className="row-span-1 mt-1.5 text-[11px] text-gray-100">
+            Minimum received: 0.421662 WETH (-0.50%)
+          </div>
+        </div>
+
+        {/* Order Details */}
+        <div className="space-y-2.5 text-xs mt-4 pt-4 border-t border-card">
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400">Price</span>
+            <span className="font-medium tabular-nums">
+              1 {baseToken?.attributes.symbol} = {formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.symbol}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400">Price Impact</span>
+            <span className="text-gain font-medium tabular-nums">
+              &lt; 0.01%
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400">Trading Fee (0.30%)</span>
+            <span className="font-medium tabular-nums">≈ 0.00 USDC</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400">Slippage Tolerance</span>
+            <button
+              type="button"
+              className="bg-canvas/70 border border-card rounded-md px-2 py-1 flex items-center gap-1 font-medium tabular-nums hover-card"
+            >
+              <span>0.50%</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="mt-5 w-full bg-accent hover:opacity-90 text-white text-sm font-semibold py-3 rounded-xl transition"
+      >
+        BUY {baseToken?.attributes.symbol}
+      </button>
+    </div>
+  )
+}
