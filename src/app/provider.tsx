@@ -2,7 +2,7 @@ import React from "react";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 import { QueryClient } from "@tanstack/react-query"
-import { storage } from "../persister";
+import { storage } from "../db";
 
 interface ChildrenProps {
   children: React.ReactNode;
@@ -22,7 +22,7 @@ const queryClient = new QueryClient({
   }
 })
 
-export default function AppProvider({children}: ChildrenProps) {
+export default function AppProvider({ children }: ChildrenProps) {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={{
       persister,

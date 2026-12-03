@@ -162,7 +162,7 @@ export default function TrendingTerminal() {
   const selectedPoolId = searchParams.get("pool");
   const currentPool = pools?.data?.find(pool => (pool.id === selectedPoolId)) ?? emptyPool;
   const tokens = pools?.included.filter(Value => Value.type === "token");
-  const baseToken = tokens?.find(token => token.id === currentPool.relationships.base_token.data.id);
+  //const baseToken = tokens?.find(token => token.id === currentPool.relationships.base_token.data.id);
   const quoteToken = tokens?.find(token => token.id === currentPool.relationships.quote_token.data.id);
   const dexs = pools?.included.filter(Value => Value.type === "dex");
   const dex = dexs?.find(dex => dex.id == currentPool.relationships.dex.data.id) ?? {

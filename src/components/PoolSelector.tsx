@@ -5,6 +5,7 @@ import type { Pool, Pools } from "../types/trade";
 import type { NavigateOptions, URLSearchParamsInit } from "react-router";
 import { useEventListener } from "../hooks/useEventListener";
 import notAvailableIcon from "../assets/not-available-network.svg"
+import { updateUser } from "../db";
 
 interface Network {
   name: string;
@@ -40,9 +41,19 @@ export function PoolSelector({ setSearchParams, currentNetwork, networksSelect, 
   const poolQueryRef = useRef<HTMLInputElement>(null);
   const [recentPools, setRecentPools] = useState<RecentPool[]>(() => JSON.parse(localStorage.getItem("recent-pools") ?? "[]"))
 
+
   useEffect(() => {
     localStorage.setItem("recent-pools", JSON.stringify(recentPools))
   }, [recentPools])
+
+  useEffect(() => {
+    updateUser({
+      trade: {
+        selectedNetwork: selectedNetworkId ?? "",
+        selectedPool: selectedPoolId ?? "",
+      }
+    })
+  }, [selectedNetworkId, selectedPoolId])
 
   useEventListener<KeyboardEvent>("keydown", (event) => {
     if (event.key === "Enter") {
@@ -72,6 +83,8 @@ export function PoolSelector({ setSearchParams, currentNetwork, networksSelect, 
       return prev;
     })
     networkQueryRef.current?.blur()
+
+
   }
 
   function handlePoolChange(event: React.ChangeEvent<HTMLInputElement>) {

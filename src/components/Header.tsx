@@ -7,6 +7,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { NavLink } from "react-router";
+import { dbPromise } from "../db";
+import { useEffect, useState } from "react";
 
 interface NavLinkData {
   lable: string;
@@ -14,16 +16,36 @@ interface NavLinkData {
   icon: LucideIcon;
   end?: boolean,
 }
-
-const navLinks: NavLinkData[] = [
-  { lable: "Dashboard", to: "/", icon: Home, end: true },
-  { lable: "Market", to: "/market", icon: BarChart3, end: false },
-  { lable: "Trading", to: "/trade?network=eth&pool=eth_0xe9c19e5bd10e5096519fe1d2a9d783f79b8211da", icon: SlidersHorizontal, end: false },
-  { lable: "Portfolio", to: "/portfolio", icon: Wallet, end: false },
-
-]
+interface Connectivity {
+  network: string;
+  pool: string;
+}
 
 export function Header() {
+  const [selectedConnectivity, setSelectedConnectivity] = useState<Connectivity | undefined>()
+
+  useEffect(() => {
+    async function loadSelectedConnectivity() {
+      const db = await dbPromise;
+      const user = await db.get("users", "local-user")
+      setSelectedConnectivity({
+        network: user?.trade.selectedNetwork ?? "eth",
+        pool: user?.trade.selectedPool ?? "eth_0xe9c19e5bd10e5096519fe1d2a9d783f79b8211da"
+      })
+    }
+
+    loadSelectedConnectivity();
+  }, [])
+
+  console.log(selectedConnectivity)
+  const navLinks: NavLinkData[] = [
+    { lable: "Dashboard", to: "/", icon: Home, end: true },
+    { lable: "Market", to: "/market", icon: BarChart3, end: false },
+    { lable: "Trading", to: `/trade?network=${selectedConnectivity?.network}&pool=${selectedConnectivity?.pool}`, icon: SlidersHorizontal, end: false },
+    { lable: "Portfolio", to: "/portfolio", icon: Wallet, end: false },
+  ]
+
+
   return (
     <header className="font-body sticky top-0 z-50 w-full bg-canvas px-4 py-3 sm:px-6">
       <div className="mx-auto flex max-w-350 items-center justify-between rounded-2xl border border-card bg-card px-4 py-2 sm:px-5">
