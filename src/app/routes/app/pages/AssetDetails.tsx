@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleDot,
   Coins,
+  Cross,
   Globe,
   Info,
   Link2,
@@ -15,6 +16,7 @@ import {
   Star,
   TrendingUp,
   Wallet,
+  X,
 } from "lucide-react";
 import { useParams } from "react-router";
 import { fetchCoinDetail, fetchCoinMarket } from "../../../../services/coingecko";
@@ -43,10 +45,9 @@ const primaryChartOptions = ["Price", "Market Cap"]
 
 export default function AssetDetails() {
   const { coinId } = useParams();
-
   const [activeTimeSpan, setActiveTimeSpan] = useState(timeSpans[0].days);
   const [activePrimaryChart, setActivePrimaryChart] = useState("Price")
-
+  const [isConvertOpen, setIsConvertOpen] = useState(false)
 
   const coinDetailQuery = useQuery({
     queryKey: ["coinDetail", coinId],
@@ -133,7 +134,7 @@ export default function AssetDetails() {
             ))}
           </div>
 
-          <div className="ml-3 flex shrink-0 items-center gap-2">
+          <div className="relative ml-3 flex shrink-0 items-center gap-2">
             <button
               type="button"
               className="flex h-9 min-w-24 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-semibold text-white transition hover:opacity-90"
@@ -144,10 +145,35 @@ export default function AssetDetails() {
             <button
               type="button"
               className="hover-card flex h-9 min-w-26 items-center justify-center gap-1.5 rounded-lg border border-card-border bg-card-hover/60 px-4 text-xs font-semibold text-gray-200 transition hover:text-white"
+              onClick={() => setIsConvertOpen(prev => !prev)}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span>Convert</span>
             </button>
+            <div
+              className={`bg-card absolute top-13 right-12 h-60 w-44 border border-card rounded-xl px-3 py-2 ${isConvertOpen
+                ? "visible"
+                : "hidden"
+                }`}
+            >
+              <p className="text-slate-400 text-xs font-semibold flex items-center justify-between">
+                <span>
+                  <ArrowLeftRight className="size-3 inline-block mr-2 -translate-y-[1px]" />
+                  Convert {coinDetailQuery.data?.symbol.toUpperCase()}
+                </span>
+                <button>
+                  <X className="size-3" />
+                </button>
+              </p>
+              <div className="relative mt-4">
+                <span className="absolute -top-2 left-1 text-slate-400 text-[10px] bg-card">
+                  Amount
+                </span>
+                <div className="border border-card rounded-md px-1 h-6 ">
+                  <input className="outline-0 h-full text-xs leading-none" />
+                </div>
+              </div>
+            </div>
             <button
               type="button"
               aria-label="Add to watchlist"
