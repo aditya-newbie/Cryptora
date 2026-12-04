@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDownRight,
+  ArrowLeftRight,
   ArrowUpRight,
   Blocks,
   CalendarDays,
@@ -12,6 +13,7 @@ import {
   Link2,
   Share2,
   Star,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { useParams } from "react-router";
@@ -41,6 +43,7 @@ const primaryChartOptions = ["Price", "Market Cap"]
 
 export default function AssetDetails() {
   const { coinId } = useParams();
+
   const [activeTimeSpan, setActiveTimeSpan] = useState(timeSpans[0].days);
   const [activePrimaryChart, setActivePrimaryChart] = useState("Price")
 
@@ -59,7 +62,21 @@ export default function AssetDetails() {
   const marketData = coin?.market_data;
   const athChange = marketData?.ath_change_percentage.inr;
   const atlChange = marketData?.atl_change_percentage.inr;
-  const activeTime = timeSpans.find(timeSpan => timeSpan.days === activeTimeSpan)
+  const activeTime = timeSpans.find(timeSpan => timeSpan.days === activeTimeSpan);
+  const priceChangeTimeframes = [
+    { label: "24H", value: marketData?.price_change_percentage_24h },
+    { label: "7D", value: marketData?.price_change_percentage_7d },
+    { label: "30D", value: marketData?.price_change_percentage_30d },
+    { label: "1Y", value: marketData?.price_change_percentage_1y },
+  ];
+
+  function changeBadgeClass(change: number | null | undefined) {
+    if (change == null) {
+      return "bg-gray-500/15 text-gray-400";
+    }
+
+    return change < 0 ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain";
+  }
 
   return (
     <main className="min-h-screen bg-canvas px-3 pb-7 text-white sm:px-6">
@@ -72,7 +89,7 @@ export default function AssetDetails() {
           </span>
         </div>
 
-        <section className="flex min-h-18 items-center justify-between rounded-xl border border-card-border bg-card px-3 py-2.5 sm:px-4">
+        <section className="flex min-h-18 flex-wrap items-center justify-between gap-y-3 rounded-xl border border-card-border bg-card px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
             <img className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" src={coinDetailQuery?.data?.image.large} />
 
@@ -93,57 +110,55 @@ export default function AssetDetails() {
               </div>
             </div>
 
-            <div className="ml-1 border-l border-card-border pl-4 sm:ml-5 sm:pl-5">
+            <div className="ml-1 border-l border-card-border pl-4 sm:ml-8 sm:pl-5">
               <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">
                 ₹{formatNumber(marketData?.current_price.inr)}
               </p>
-              <p className="mt-1 whitespace-nowrap text-xs font-semibold text-green-400">
+              <p className={`mt-1 inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${changeBadgeClass(marketData?.price_change_percentage_24h)}`}>
                 {formatNumber(marketData?.price_change_24h)} (
                 {formatNumber(marketData?.price_change_percentage_24h)}%)
-                <span className="font-normal text-gray-300"> 24h</span>
+                <span className="ml-1 font-normal text-gray-300">24h</span>
               </p>
             </div>
           </div>
 
-          <div className="hidden items-center gap-4 border-r border-card-border px-3 sm:flex lg:gap-5">
-            <div className="min-w-9 text-center">
-              <p className="text-[10px]">24H</p>
-              <p className="mt-1 text-[10px] font-semibold text-green-400">
-                {formatNumber(marketData?.price_change_percentage_24h)}%
-              </p>
-            </div>
-            <div className="min-w-9 text-center">
-              <p className="text-[10px]">7D</p>
-              <p className="mt-1 text-[10px] font-semibold text-green-400">
-                {formatNumber(marketData?.price_change_percentage_7d)}%
-              </p>
-            </div>
-            <div className="min-w-9 text-center">
-              <p className="text-[10px]">30D</p>
-              <p className="mt-1 text-[10px] font-semibold text-green-400">
-                {formatNumber(marketData?.price_change_percentage_30d)}%
-              </p>
-            </div>
-            <div className="min-w-9 text-center">
-              <p className="text-[10px]">1Y</p>
-              <p className="mt-1 text-[10px] font-semibold text-green-400">
-                {formatNumber(marketData?.price_change_percentage_1y)}%
-              </p>
-            </div>
+          <div className="hidden items-center gap-7 rounded-xl border border-card-border bg-canvas/60 px-5 py-2 sm:flex lg:gap-9 lg:px-6">
+            {priceChangeTimeframes.map(({ label, value }) => (
+              <div key={label} className="min-w-17 text-center">
+                <p className="text-[11px] text-gray-300">{label}</p>
+                <p className={`mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${changeBadgeClass(value)}`}>
+                  {formatNumber(value)}%
+                </p>
+              </div>
+            ))}
           </div>
 
           <div className="ml-3 flex shrink-0 items-center gap-2">
             <button
               type="button"
+              className="flex h-9 min-w-24 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Trade</span>
+            </button>
+            <button
+              type="button"
+              className="hover-card flex h-9 min-w-26 items-center justify-center gap-1.5 rounded-lg border border-card-border bg-card-hover/60 px-4 text-xs font-semibold text-gray-200 transition hover:text-white"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <span>Convert</span>
+            </button>
+            <button
+              type="button"
               aria-label="Add to watchlist"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-accent text-gray-200"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent text-gray-200"
             >
               <Star className="h-4 w-4" />
             </button>
             <button
               type="button"
               aria-label="Share"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-card-border text-gray-200"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-card-border text-gray-200"
             >
               <Share2 className="h-4 w-4" />
             </button>

@@ -1,4 +1,4 @@
-import { ArrowUpDown, ChevronDown, CircleDollarSign } from "lucide-react"
+import { ArrowUpDown, ChevronDown } from "lucide-react"
 import type { Pool, Token } from "../types/trade"
 import { useState } from "react"
 import { TokenIcon } from "@web3icons/react/dynamic";

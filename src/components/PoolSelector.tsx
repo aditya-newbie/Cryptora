@@ -160,10 +160,14 @@ export function PoolSelector({ setSearchParams, currentNetwork, networksSelect, 
     || network.id.toLowerCase().includes(networkQuery.toLowerCase())
   ))
 
-  const searchedPool = pools?.data.filter(pool => (
-    pool.attributes.name.toLowerCase().includes(poolQuery.toLowerCase())
-    || pool.id.toLowerCase().includes(poolQuery.toLowerCase())
-  )) ?? []
+  const searchedPool = pools?.data.filter(pool => {
+    const normalizedQuery = poolQuery.toLowerCase().replace(/\s+/g, "");
+    const normalizedName = pool.attributes.name.toLowerCase().replace(/\s+/g, "");
+    return (
+      normalizedName.includes(normalizedQuery.toLowerCase())
+      || pool.id.toLowerCase().includes(poolQuery.toLowerCase())
+    )
+  }) ?? []
 
   return (
     <div className="bg-card border border-card rounded-xl px-3 py-2">

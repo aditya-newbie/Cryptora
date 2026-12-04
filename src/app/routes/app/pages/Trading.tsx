@@ -1,5 +1,4 @@
 import {
-  ArrowUpDown,
   Camera,
   CandlestickChart,
   ChevronDown,
@@ -23,7 +22,6 @@ import PoolIcon from "../../../../components/icons/PoolIcon";
 import { fetchCurrencyRate } from "../../../../services/other";
 import { convertToINR } from "../../../../utils/calc";
 import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
-import BuyShellCard from "../../../../components/BuySellCard";
 import BuySellCard from "../../../../components/BuySellCard";
 
 const emptyPool: Pool = {
@@ -285,7 +283,7 @@ export default function TrendingTerminal() {
               </div>
 
               {/* Buy / Sell Swap Card */}
-              <BuySellCard 
+              <BuySellCard
                 currentPool={currentPool}
                 baseToken={baseToken}
                 quoteToken={quoteToken}

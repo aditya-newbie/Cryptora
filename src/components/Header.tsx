@@ -37,7 +37,6 @@ export function Header() {
     loadSelectedConnectivity();
   }, [])
 
-  console.log(selectedConnectivity)
   const navLinks: NavLinkData[] = [
     { lable: "Dashboard", to: "/", icon: Home, end: true },
     { lable: "Market", to: "/market", icon: BarChart3, end: false },
