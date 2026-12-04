@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowDown,
   ArrowDownRight,
   ArrowLeftRight,
   ArrowUpRight,
@@ -8,7 +9,6 @@ import {
   ChevronRight,
   CircleDot,
   Coins,
-  Cross,
   Globe,
   Info,
   Link2,
@@ -24,8 +24,9 @@ import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
 import { changeTextClass } from "../../../../utils/other";
 import Description from "../../../../components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/AssetCharts";
-import { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getCurrentRsi } from "../../../../utils/calc";
+import { dbPromise, updateUser } from "../../../../db";
 
 
 export interface TimeSpan {
@@ -46,8 +47,10 @@ const primaryChartOptions = ["Price", "Market Cap"]
 export default function AssetDetails() {
   const { coinId } = useParams();
   const [activeTimeSpan, setActiveTimeSpan] = useState(timeSpans[0].days);
-  const [activePrimaryChart, setActivePrimaryChart] = useState("Price")
-  const [isConvertOpen, setIsConvertOpen] = useState(false)
+  const [activePrimaryChart, setActivePrimaryChart] = useState("Price");
+  const [isConvertOpen, setIsConvertOpen] = useState(false);
+  const [ availableBalance, setAvailableBalance ] = useState<number | undefined>();
+  const [ reciveAmount, setReciveAmount ] = useState<number | null>(0.00)
 
   const coinDetailQuery = useQuery({
     queryKey: ["coinDetail", coinId],
@@ -58,6 +61,15 @@ export default function AssetDetails() {
     queryKey: ["MarketChart", coinId, activeTimeSpan],
     queryFn: () => fetchCoinMarket(coinId, activeTimeSpan),
   });
+
+  useEffect(() => {
+    async function getBalance() {
+      const db = await dbPromise
+      const user = await db.get("users", "local-user")
+      setAvailableBalance(user?.paperCurrency)
+    }
+    getBalance()
+  },[])
 
   const coin = coinDetailQuery.data;
   const marketData = coin?.market_data;
@@ -78,7 +90,25 @@ export default function AssetDetails() {
 
     return change < 0 ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain";
   }
-
+  async function handleConvert(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsConvertOpen(false);
+    const formData = new FormData(event.currentTarget);
+    const deduce = Number(formData.get("amount"))
+    if (availableBalance === undefined || deduce === null ) return;
+    const newPaperCurrency = availableBalance - deduce
+    updateUser({
+      paperCurrency:  newPaperCurrency
+    })
+    event.currentTarget.reset();
+  }
+  function handleConvertAmount(event: React.ChangeEvent<HTMLInputElement>) {
+    const currentPrice = coinDetailQuery?.data?.market_data.current_price.inr;
+    if (!currentPrice) return ;
+    const reciveAmmount = Number((Number(event.target.value) * 1/currentPrice).toFixed(6));
+    setReciveAmount(reciveAmmount);
+  }
+  
   return (
     <main className="min-h-screen bg-canvas px-3 pb-7 text-white sm:px-6">
       <div className="mx-auto max-w-350">
@@ -150,11 +180,13 @@ export default function AssetDetails() {
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span>Convert</span>
             </button>
-            <div
-              className={`bg-card absolute top-13 right-12 h-60 w-44 border border-card rounded-xl px-3 py-2 ${isConvertOpen
+
+            <form
+              className={`bg-card absolute top-13 right-12 h-58 w-44 border border-card rounded-xl px-3 py-2 ${isConvertOpen
                 ? "visible"
                 : "hidden"
                 }`}
+              onSubmit={handleConvert}
             >
               <p className="text-slate-400 text-xs font-semibold flex items-center justify-between">
                 <span>
@@ -165,15 +197,56 @@ export default function AssetDetails() {
                   <X className="size-3" />
                 </button>
               </p>
+              <p
+                className="text-[8px] text-slate-300 mt-2 text-right"
+              >Current Balance: {availableBalance}</p>
+
               <div className="relative mt-4">
                 <span className="absolute -top-2 left-1 text-slate-400 text-[10px] bg-card">
                   Amount
                 </span>
-                <div className="border border-card rounded-md px-1 h-6 ">
-                  <input className="outline-0 h-full text-xs leading-none" />
+                <div className="border border-accent/40 rounded-md px-1 h-8 text-gray-200  ">
+                  <input
+                    className="outline-0 h-full text-xs leading-none w-3/4 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    name="amount"
+                    type="number"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    onChange={handleConvertAmount}
+                  />
+                  <span className="text-xs">INR</span>
                 </div>
               </div>
-            </div>
+              <div
+                className="border border-accent/60 rounded-full size-5 flex items-center justify-center mx-auto mt-2">
+                <ArrowDown className="size-4 text-gray-100 stroke-2" />
+              </div>
+              <div className="relative mt-2">
+                <span className="absolute -top-2 left-1 text-slate-400 text-[10px] bg-card">
+                  You Recive
+                </span>
+                <div className="border border-accent/40 bg-accent/5 rounded-md px-1 h-8 text-gray-200 text-xs pt-2">
+                  <span className="mr-25">{reciveAmount}</span>
+                  {coinDetailQuery.data?.symbol.toUpperCase()}
+                </div>
+              </div>
+
+              <p className="text-slate-300 text-[8px] mt-3">
+                Rate:
+                <span className="ml-12">
+                  1 {coinDetailQuery.data?.symbol.toUpperCase()} = {coinDetailQuery.data?.market_data.current_price.inr ?? 0} INR
+                </span>
+              </p>
+
+              <button 
+              className="w-full text-sm bg-accent rounded-md mt-4"
+              type="submit"
+              >
+                Confirm
+              </button>
+
+            </form>
+
             <button
               type="button"
               aria-label="Add to watchlist"
