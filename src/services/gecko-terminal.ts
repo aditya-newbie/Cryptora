@@ -48,3 +48,25 @@ export async function fetchPool(networkId: string, poolAddress: string) {
 
   return pool.json()
 }
+
+
+export async function fetchSelectedPools(
+  networkId: string,
+  tokenAddress: string,
+  page = 1
+) {
+  const url = new URL(
+    `https://api.geckoterminal.com/api/v2/networks/${networkId}/tokens/${tokenAddress}/pools`
+  );
+
+  url.searchParams.set("include", "base_token,quote_token,dex");
+  url.searchParams.set("page", String(page));
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch pools: ${response.status}`);
+  }
+
+  return response.json();
+}

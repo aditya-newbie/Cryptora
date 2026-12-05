@@ -12,6 +12,7 @@ import {
   Globe,
   Info,
   Link2,
+  Search,
   Share2,
   Star,
   TrendingUp,
@@ -24,9 +25,13 @@ import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
 import { changeTextClass } from "../../../../utils/other";
 import Description from "../../../../components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/AssetCharts";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getCurrentRsi } from "../../../../utils/calc";
 import { dbPromise, updateUser } from "../../../../db";
+import useNetwork from "../../../../hooks/useNetwork";
+import NetworkSelector from "../../../../components/NetworkSelector";
+import PoolSelector from "../../../../components/PoolSelector";
+import { fetchSelectedPools } from "../../../../services/gecko-terminal";
 
 
 export interface TimeSpan {
@@ -49,8 +54,21 @@ export default function AssetDetails() {
   const [activeTimeSpan, setActiveTimeSpan] = useState(timeSpans[0].days);
   const [activePrimaryChart, setActivePrimaryChart] = useState("Price");
   const [isConvertOpen, setIsConvertOpen] = useState(false);
-  const [ availableBalance, setAvailableBalance ] = useState<number | undefined>();
-  const [ reciveAmount, setReciveAmount ] = useState<number | null>(0.00)
+  const [availableBalance, setAvailableBalance] = useState<number | undefined>();
+  const [reciveAmount, setReciveAmount] = useState<number | null>(0.00)
+  const [isTradeOpen, setIsTradeOpen] = useState(false);
+  const [isSelecting, setIsSelecting] = useState<"Network" | "Pool">("Network");
+  const { networksSelect, isLoading } = useNetwork();
+  const [selectQuery, setSelectQuery] = useState("");
+  const networkRef = useRef<string>(null);
+  const selectedNetwork = networkRef.current;
+  const tokenAddress = ""
+
+  const { data: selectedPools } = useQuery({
+    queryKey: ["selectedPools", selectedNetwork, tokenAddress],
+    queryFn: () => fetchSelectedPools(selectedNetwork, tokenAddress,),
+    enabled: Boolean(selectedNetwork) && Boolean(tokenAddress)
+  })
 
   const coinDetailQuery = useQuery({
     queryKey: ["coinDetail", coinId],
@@ -69,7 +87,7 @@ export default function AssetDetails() {
       setAvailableBalance(user?.paperCurrency)
     }
     getBalance()
-  },[])
+  }, [])
 
   const coin = coinDetailQuery.data;
   const marketData = coin?.market_data;
@@ -95,20 +113,24 @@ export default function AssetDetails() {
     setIsConvertOpen(false);
     const formData = new FormData(event.currentTarget);
     const deduce = Number(formData.get("amount"))
-    if (availableBalance === undefined || deduce === null ) return;
+    if (availableBalance === undefined || deduce === null) return;
     const newPaperCurrency = availableBalance - deduce
     updateUser({
-      paperCurrency:  newPaperCurrency
+      paperCurrency: newPaperCurrency
     })
     event.currentTarget.reset();
   }
   function handleConvertAmount(event: React.ChangeEvent<HTMLInputElement>) {
     const currentPrice = coinDetailQuery?.data?.market_data.current_price.inr;
-    if (!currentPrice) return ;
-    const reciveAmmount = Number((Number(event.target.value) * 1/currentPrice).toFixed(6));
+    if (!currentPrice) return;
+    const reciveAmmount = Number((Number(event.target.value) * 1 / currentPrice).toFixed(6));
     setReciveAmount(reciveAmmount);
   }
-  
+
+  function handleSelectQuery(event: React.ChangeEvent<HTMLInputElement>) {
+    setSelectQuery(event.target.value)
+  }
+
   return (
     <main className="min-h-screen bg-canvas px-3 pb-7 text-white sm:px-6">
       <div className="mx-auto max-w-350">
@@ -168,10 +190,54 @@ export default function AssetDetails() {
             <button
               type="button"
               className="flex h-9 min-w-24 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-semibold text-white transition hover:opacity-90"
+              onClick={() => { setIsTradeOpen(prev => !prev) }}
             >
               <TrendingUp className="h-3.5 w-3.5" />
               <span>Trade</span>
             </button>
+
+            <div className={`absolute h-auto w-60 bg-card border border-card top-13 right-31 rounded-xl px-3 py-2 ${isTradeOpen ? "visible" : "hidden"}`}>
+              <p className="font-semibold text-sm">
+                Select {isSelecting}
+              </p>
+              <p className="text-slate-400 text-[10px]">
+                {
+                  isSelecting === "Network"
+                    ? "Choose the bolckchain to trade on."
+                    : `Choose a trading pool for ${coinDetailQuery.data?.symbol}`
+                }
+              </p>
+
+              {coinDetailQuery.data?.categories[1] === "Layer 1 (L1)" && <div className="border border-amber-400/70 rounded px-1.5 bg-amber-500/15">
+                <Info className="text-amber-400/70 size-4 inline-block -translate-y-3" />
+                <p className="inline-block leading-1 w-9/10 mt-2 ml-1">
+                  <p className="text-yellow-200 text-[7.5px] nowrap mb-1">
+                    Layer 1 native coins aren't available for direct trading.
+                  </p>
+                  <span className="text-gray-300 text-[6.6px] ">
+                    Trade a wrapped version of the token (e.g. WBTC) on a supported network instead.
+                  </span>
+                </p>
+              </div>}
+
+              <div className="mt-2 flex items-center border-[1.3px] rounded-md border-accent/40 px-2 py-1 text-slate-300">
+                <Search className="size-4 inline-block" />
+                <input
+                  className="outline-none w-8/10 ml-2 text-xs"
+                  placeholder={`Search ${isSelecting.toLowerCase()}s...`}
+                  value={selectQuery}
+                  onChange={handleSelectQuery}
+                />
+              </div>
+
+              {
+                isSelecting === "Network"
+                && <NetworkSelector networks={networksSelect} query={selectQuery} selectRef={networkRef} />
+                //: <PoolSelector pools={ } query={selectQuery} />
+              }
+
+            </div>
+
             <button
               type="button"
               className="hover-card flex h-9 min-w-26 items-center justify-center gap-1.5 rounded-lg border border-card-border bg-card-hover/60 px-4 text-xs font-semibold text-gray-200 transition hover:text-white"
@@ -238,9 +304,9 @@ export default function AssetDetails() {
                 </span>
               </p>
 
-              <button 
-              className="w-full text-sm bg-accent rounded-md mt-4"
-              type="submit"
+              <button
+                className="w-full text-sm bg-accent rounded-md mt-4"
+                type="submit"
               >
                 Confirm
               </button>

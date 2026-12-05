@@ -17,7 +17,7 @@ import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPools } from "../../../../services/gecko-terminal";
 import type { Pool } from "../../../../types/trade";
-import { PoolSelector } from "../../../../components/PoolSelector";
+import { MarketSelectorBar } from "../../../../components/MarketSelectorBar";
 import PoolIcon from "../../../../components/icons/PoolIcon";
 import { fetchCurrencyRate } from "../../../../services/other";
 import { convertToINR } from "../../../../utils/calc";
@@ -206,7 +206,7 @@ export default function TrendingTerminal() {
       <div className="min-h-screen bg-canvas text-white font-body px-4 p-2 md:p-4">
         <div className="max-w-360 mx-auto space-y-4">
           {/* Top Selector Bar */}
-          <PoolSelector
+          <MarketSelectorBar
             setSearchParams={setSearchParams}
             currentNetwork={currentNetwork}
             networksSelect={networksSelect}
