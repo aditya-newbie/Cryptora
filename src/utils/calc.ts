@@ -89,12 +89,12 @@ export function getRsiData(data: ChartData[], time: string): ChartData[] {
 
   if (time === "24H") {
     return rsiData.slice(-24);
-  } else if (time === "7D" || time === "90D") {
+  } else if (time === "7D") {
     return rsiData.slice(-168);
-  } else if (time === "30D") {
-    return rsiData.slice(-168)
+  } else if (time === "1M" || time === "30D") {
+    return rsiData.slice(-720);
   } else {
-    return rsiData
+    return rsiData;
   }
 }
 

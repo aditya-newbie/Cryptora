@@ -25,13 +25,14 @@ import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
 import { changeTextClass } from "../../../../utils/other";
 import Description from "../../../../components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/AssetCharts";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getCurrentRsi } from "../../../../utils/calc";
 import { dbPromise, updateUser } from "../../../../db";
 import useNetwork from "../../../../hooks/useNetwork";
 import NetworkSelector from "../../../../components/NetworkSelector";
-import PoolSelector from "../../../../components/PoolSelector";
 import { fetchSelectedPools } from "../../../../services/gecko-terminal";
+import useTokenAddress from "../../../../hooks/useTokenAddress";
+import PoolSelector from "../../../../components/PoolSelector";
 
 
 export interface TimeSpan {
@@ -60,14 +61,14 @@ export default function AssetDetails() {
   const [isSelecting, setIsSelecting] = useState<"Network" | "Pool">("Network");
   const { networksSelect, isLoading } = useNetwork();
   const [selectQuery, setSelectQuery] = useState("");
-  const networkRef = useRef<string>(null);
-  const selectedNetwork = networkRef.current;
-  const tokenAddress = ""
+  const [selectedNetwork, setSelectedNetwork] = useState("")
+  const cg_platId = networksSelect.find(network => network.id === selectedNetwork)?.cg_platId;
+  const tokenAddress = useTokenAddress(coinId, cg_platId) ?? ""
 
-  const { data: selectedPools } = useQuery({
+  const { data: selectedPools, isPending: poolsPending } = useQuery({
     queryKey: ["selectedPools", selectedNetwork, tokenAddress],
-    queryFn: () => fetchSelectedPools(selectedNetwork, tokenAddress,),
-    enabled: Boolean(selectedNetwork) && Boolean(tokenAddress)
+    queryFn: () => fetchSelectedPools(selectedNetwork, tokenAddress),
+    enabled: !!selectedNetwork && !!tokenAddress
   })
 
   const coinDetailQuery = useQuery({
@@ -208,17 +209,19 @@ export default function AssetDetails() {
                 }
               </p>
 
-              {coinDetailQuery.data?.categories[1] === "Layer 1 (L1)" && <div className="border border-amber-400/70 rounded px-1.5 bg-amber-500/15">
-                <Info className="text-amber-400/70 size-4 inline-block -translate-y-3" />
-                <p className="inline-block leading-1 w-9/10 mt-2 ml-1">
-                  <p className="text-yellow-200 text-[7.5px] nowrap mb-1">
-                    Layer 1 native coins aren't available for direct trading.
-                  </p>
-                  <span className="text-gray-300 text-[6.6px] ">
-                    Trade a wrapped version of the token (e.g. WBTC) on a supported network instead.
-                  </span>
-                </p>
-              </div>}
+              {coinDetailQuery.data?.categories[1] === "Layer 1 (L1)" && isSelecting === "Network" && (
+                <div className="mt-2 flex items-start gap-2 rounded-md border border-amber-400/70 bg-amber-500/15 p-2">
+                  <Info className="mt-0.5 size-4 shrink-0 text-amber-400/70" />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[10px] font-medium leading-tight text-yellow-200">
+                      Layer 1 native coins aren't available for direct trading.
+                    </p>
+                    <p className="text-[9px] leading-tight text-gray-300">
+                      Trade a wrapped version of the token (e.g. WBTC) on a supported network instead.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="mt-2 flex items-center border-[1.3px] rounded-md border-accent/40 px-2 py-1 text-slate-300">
                 <Search className="size-4 inline-block" />
@@ -232,8 +235,20 @@ export default function AssetDetails() {
 
               {
                 isSelecting === "Network"
-                && <NetworkSelector networks={networksSelect} query={selectQuery} selectRef={networkRef} />
-                //: <PoolSelector pools={ } query={selectQuery} />
+                  ? <NetworkSelector
+                    networks={networksSelect}
+                    query={selectQuery}
+                    selectedNetwork={selectedNetwork}
+                    setSelectedNetwork={setSelectedNetwork}
+                    setIsSelecting={setIsSelecting}
+                  />
+                  : <PoolSelector
+                    pools={selectedPools}
+                    query={selectQuery}
+                    networkId={selectedNetwork}
+                    poolsPending={poolsPending}
+                    setIsSelecting={setIsSelecting}
+                  />
               }
 
             </div>

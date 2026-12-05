@@ -2,7 +2,7 @@ import type { TrendingResponse } from "../types/TrendingCoin";
 import type { CategoryMarkets } from "../types/Dashboard";
 import type GlobalMarketResponse from "../types/GlobalMarket";
 import type MarketCoin from "../types/MarketCoin";
-import type { ApiMarketData, CoinDetail, MarketChartData } from "../types/Coin";
+import type { ApiMarketData, Coin, CoinDetail, MarketChartData } from "../types/Coin";
 
 
 const API_KEY = import.meta.env.VITE_COINGECKO_API_KEY
@@ -115,4 +115,17 @@ export async function fetchCoinDetail(coinId: string | undefined): Promise<CoinD
   }
 
   return coinData.json()
+}
+
+
+export async function fetchCoinsList(): Promise<Coin[]> {
+  const response = await fetchCoinGecko(
+    "https://api.coingecko.com/api/v3/coins/list?include_platform=true"
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch coins: ${response.status}`);
+  }
+
+  return response.json();
 }

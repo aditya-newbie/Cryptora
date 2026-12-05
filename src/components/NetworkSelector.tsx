@@ -2,6 +2,7 @@ import { NetworkIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "../assets/not-available-network.svg";
 import type { Network } from "../types/trade";
 import type React from "react";
+import { ArrowRight } from "lucide-react";
 
 export interface NetworkOption {
   id: string;
@@ -13,14 +14,16 @@ export type NetworkItem = NetworkOption | Network;
 interface NetworkSelectorProps {
   query: string;
   networks: NetworkItem[];
-  selectRef: React.RefObject<string | null>
+  selectedNetwork: string;
+  setSelectedNetwork: React.Dispatch<React.SetStateAction<string>>;
+  setIsSelecting: React.Dispatch<React.SetStateAction<"Network" | "Pool">>;
 }
 
 function getNetworkName(network: NetworkItem): string {
   return "name" in network ? network.name : network.attributes.name;
 }
 
-export function NetworkSelector({ query, networks, selectRef }: NetworkSelectorProps) {
+export function NetworkSelector({ query, networks, setSelectedNetwork, setIsSelecting }: NetworkSelectorProps) {
   const normalizedQuery = query.toLowerCase().trim();
 
   const filteredNetworks = networks.filter((network) => {
@@ -31,13 +34,20 @@ export function NetworkSelector({ query, networks, selectRef }: NetworkSelectorP
     );
   });
 
-  function handleNetworkSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    selectRef.current = event.target.value
+  function handleNetworkSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget)
+    const network = formData.get("network-selector")
+    if (typeof network === "string") {
+
+      setSelectedNetwork(network);
+      setIsSelecting("Pool");
+    }
   }
 
   return (
-    <div className="h-35 overflow-hidden py-1 flex flex-col gap-1.5">
-      {filteredNetworks.map((network) => {
+    <form onSubmit={handleNetworkSubmit} className="h-auto overflow-hidden py-1 flex flex-col gap-1.5">
+      {filteredNetworks.slice(0, 4).map((network) => {
         const name = getNetworkName(network);
 
         return (
@@ -68,13 +78,16 @@ export function NetworkSelector({ query, networks, selectRef }: NetworkSelectorP
               type="radio"
               name="network-selector"
               value={network.id}
-              onChange={handleNetworkSelect}
               className="h-4 w-4 shrink-0 cursor-pointer accent-accent"
             />
           </label>
         );
       })}
-    </div>
+      <button type="submit" className="py-1 bg-accent flex items-center justify-center rounded-lg font-bold">
+        Next
+        <ArrowRight className="stroke-2.5 ml-2 size-4.5" />
+      </button>
+    </form>
   );
 }
 

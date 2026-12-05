@@ -51,22 +51,36 @@ export async function fetchPool(networkId: string, poolAddress: string) {
 
 
 export async function fetchSelectedPools(
-  networkId: string,
-  tokenAddress: string,
-  page = 1
-) {
-  const url = new URL(
-    `https://api.geckoterminal.com/api/v2/networks/${networkId}/tokens/${tokenAddress}/pools`
-  );
+  network: string,
+  tokenAddress: string
+): Promise<Pools> {
+  const url = `https://api.geckoterminal.com/api/v2/networks/${network}/tokens/${tokenAddress}/pools`;
 
-  url.searchParams.set("include", "base_token,quote_token,dex");
-  url.searchParams.set("page", String(page));
+  const pools: Pools = {
+    data: [],
+    included: [],
+  };
 
-  const response = await fetch(url);
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch pools: ${response.status}`);
+  for (let page = 1; page <= 3; page++) {
+    const response = await fetch(
+      `${url}?include=base_token,quote_token,dex&page=${page}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch pools");
+    }
+
+    const result: Pools = await response.json();
+
+    pools.data.push(...result.data);
+    pools.included.push(...(result.included ?? []));
+
+    if (result.data.length < 20) break;
+
   }
 
-  return response.json();
+
+
+  return pools;
 }
