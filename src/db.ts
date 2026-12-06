@@ -12,10 +12,21 @@ export interface Users {
   }
 }
 
+export interface RecentPool {
+  id: string;
+  name: string;
+  networkId: string;
+}
+
 interface CryptoraDB extends DBSchema {
   queryCache: {
     key: string,
     value: string
+  }
+
+  recentPools: {
+    key: string,
+    value: RecentPool[],
   }
 
   users: {
@@ -26,8 +37,9 @@ interface CryptoraDB extends DBSchema {
 
 export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
   upgrade(db) {
-    db.createObjectStore("queryCache")
-    db.createObjectStore("users", { keyPath: "key" })
+    db.createObjectStore("queryCache");
+    db.createObjectStore("recentPools");
+    db.createObjectStore("users", { keyPath: "key" });
   }
 })
 

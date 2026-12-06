@@ -35,13 +35,12 @@ export default function useTokenNetwork(coinId: string | undefined): Api {
 
   const coin = coinsMap.get(coinId);
   const platforms = coin?.platforms;
-
-  if (!platforms) return {};
+  if (!platforms || Object.keys(platforms).length < 1) return {};
 
   const tokenNetworks: TokenNetwork[] = [];
 
   networks.forEach((network) => {
-    Object.hasOwn(platforms, network.cg_platId)
+    if (!Object.hasOwn(platforms, network.cg_platId)) return;
     tokenNetworks.push({
       id: network.id,
       name: network.name,

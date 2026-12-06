@@ -2,6 +2,7 @@ import PoolIcon from "./icons/PoolIcon";
 import type { Pool, Pools } from "../types/trade";
 import { useNavigate } from "react-router";
 import type React from "react";
+import { addRecentPool } from "../utils/other";
 
 interface PoolSelectorProps {
   query: string;
@@ -25,13 +26,19 @@ export function PoolSelector({ query, pools, networkId, poolsPending, setIsSelec
     );
   });
 
-  function handlePoolSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  async function handlePoolSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const pool = formData.get("pool-selector")
-    if (!pool) return;
+    const pool = formData.get("pool-selector");
+    if (typeof pool !== "string") return;
+
+    const selectedPool = poolList.find((item) => item.id === pool);
+    if (selectedPool) {
+      await addRecentPool(selectedPool, networkId ?? selectedPool.id.split("_")[0] ?? "");
+    }
+
     setIsSelecting("Network");
-    navigate(`/trade?network=${networkId}&pool=${pool}`)
+    navigate(`/trade?network=${networkId}&pool=${pool}`);
   }
 
   function handleBackToNetwork() {

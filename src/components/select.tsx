@@ -20,7 +20,7 @@ export function FilterSelect({
   icons = false,
 }: FilterSelectProps) {
   return (
-    <Select.Root value={value || undefined} onValueChange={onChange}>
+    <Select.Root value={value} onValueChange={onChange}>
       <Select.Trigger className={className}>
         {icons && <Layers className="h-4 w-4 text-cyan-600" />}
         <Select.Value placeholder={placeholder} />

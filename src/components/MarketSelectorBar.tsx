@@ -5,7 +5,8 @@ import type { Pool, Pools } from "../types/trade";
 import type { NavigateOptions, URLSearchParamsInit } from "react-router";
 import { useEventListener } from "../hooks/useEventListener";
 import notAvailableIcon from "../assets/not-available-network.svg"
-import { updateUser } from "../db";
+import { dbPromise, updateUser, type RecentPool } from "../db";
+import { addRecentPool } from "../utils/other";
 
 interface Network {
   name: string;
@@ -25,13 +26,6 @@ interface MarketSelectorBarProp {
   selectedPoolId: string | null;
 }
 
-interface RecentPool {
-  id: string;
-  name: string;
-  networkId: string;
-}
-
-
 export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, currentPool, pools, selectedNetworkId, selectedPoolId }: MarketSelectorBarProp) {
   const [networkQuery, setNetworkQuery] = useState("");
   const [isSearchingNetwork, setIsSearchingNetwork] = useState(false);
@@ -39,12 +33,27 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
   const [poolQuery, setPoolQuery] = useState("");
   const [isSearchingPool, setIsSearchingPool] = useState(false);
   const poolQueryRef = useRef<HTMLInputElement>(null);
-  const [recentPools, setRecentPools] = useState<RecentPool[]>(() => JSON.parse(localStorage.getItem("recent-pools") ?? "[]"))
-
+  const [recentPools, setRecentPools] = useState<RecentPool[]>([])
+  console.log(recentPools)
 
   useEffect(() => {
-    localStorage.setItem("recent-pools", JSON.stringify(recentPools))
-  }, [recentPools])
+    let cancelled = false;
+    async function getRecentPools() {
+      const db = await dbPromise;
+      const pools = await db.get("recentPools", "pools");
+      if (!cancelled && pools) {
+        setRecentPools(pools);
+      }
+    }
+    getRecentPools();
+    return () => {
+      cancelled = true;
+    };
+  }, [])
+
+  function handleAddRecentPool(pool: Pool) {
+    addRecentPool(pool, selectedNetworkId ?? "").then(setRecentPools);
+  }
 
   useEffect(() => {
     updateUser({
@@ -98,19 +107,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
         return prev;
       })
 
-      const recentPool: RecentPool = {
-        id: found.id,
-        name: found.attributes.name,
-        networkId: selectedNetworkId ?? ""
-      }
-
-      const exists = recentPools.find(p => p.id === recentPool.id)
-      if (exists) {
-        setRecentPools(prev => prev.filter(p => p.id !== exists.id))
-      } else if (recentPools.length >= 3) {
-        setRecentPools(prev => prev.slice(0, -1))
-      }
-      setRecentPools(prev => [recentPool, ...prev])
+      handleAddRecentPool(found);
     }
   }
 
@@ -121,19 +118,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
     })
     poolQueryRef.current?.blur()
 
-    const recentPool: RecentPool = {
-      id: pool.id,
-      name: pool.attributes.name,
-      networkId: selectedNetworkId ?? ""
-    }
-
-    const exists = recentPools.find(p => p.id === pool.id)
-    if (exists) {
-      setRecentPools(prev => prev.filter(p => p.id !== exists.id))
-    } else if (recentPools.length >= 3) {
-      setRecentPools(prev => prev.slice(0, -1))
-    }
-    setRecentPools(prev => [recentPool, ...prev])
+    handleAddRecentPool(pool);
   }
 
   function selectRecentPool(recentPool: RecentPool) {

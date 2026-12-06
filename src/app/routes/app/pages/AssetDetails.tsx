@@ -25,7 +25,7 @@ import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
 import { changeTextClass } from "../../../../utils/other";
 import Description from "../../../../components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/AssetCharts";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getCurrentRsi } from "../../../../utils/calc";
 import { dbPromise, updateUser } from "../../../../db";
 import NetworkSelector from "../../../../components/NetworkSelector";
@@ -33,6 +33,7 @@ import { fetchSelectedPools } from "../../../../services/gecko-terminal";
 import PoolSelector from "../../../../components/PoolSelector";
 import useTokenNetwork from "../../../../hooks/useTokenNetwork";
 import type { TokenNetwork } from "../../../../types/trade";
+import { useEventListener } from "../../../../hooks/useEventListener";
 
 
 export interface TimeSpan {
@@ -66,7 +67,9 @@ export default function AssetDetails() {
   const [isSelecting, setIsSelecting] = useState<"Network" | "Pool">("Network");
   const { tokenNetworks } = useTokenNetwork(coinId);
   const [selectQuery, setSelectQuery] = useState("");
-  const [selectedNetwork, setSelectedNetwork] = useState<TokenNetwork>(emptyTokenNetwork)
+  const [selectedNetwork, setSelectedNetwork] = useState(emptyTokenNetwork)
+  const convertDropdownRef = useRef<HTMLFormElement>(null);
+  const tradeDropdownRef = useRef<HTMLDivElement>(null);
 
 
   const { data: selectedPools, isPending: poolsPending } = useQuery({
@@ -93,6 +96,13 @@ export default function AssetDetails() {
     }
     getBalance()
   }, [])
+
+  useEventListener<MouseEvent>("mousedown", (event) => {
+    if ((!tradeDropdownRef.current?.contains(event.target as Node)) || (!convertDropdownRef.current?.contains(event.target as Node))) {
+      setIsConvertOpen(false);
+      setIsTradeOpen(false);
+    }
+  })
 
   const coin = coinDetailQuery.data;
   const marketData = coin?.market_data;
@@ -194,14 +204,24 @@ export default function AssetDetails() {
           <div className="relative ml-3 flex shrink-0 items-center gap-2">
             <button
               type="button"
-              className="flex h-9 min-w-24 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-semibold text-white transition hover:opacity-90"
-              onClick={() => { setIsTradeOpen(prev => !prev) }}
+              className={`flex h-9 min-w-24 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition hover:opacity-90 ${tokenNetworks
+                ? "bg-accent"
+                : "bg-purple-900/20 text-slate-400/50"
+                }`}
+              onClick={() => {
+                setIsTradeOpen(prev => !prev);
+                setIsConvertOpen(false)
+              }}
+              disabled={!tokenNetworks}
             >
               <TrendingUp className="h-3.5 w-3.5" />
               <span>Trade</span>
             </button>
 
-            <div className={`absolute h-auto w-60 bg-card border border-card top-13 right-31 rounded-xl px-3 py-2 ${isTradeOpen ? "visible" : "hidden"}`}>
+            <div
+              className={`absolute h-auto w-60 bg-card border border-card top-13 right-31 rounded-xl px-3 py-2 ${isTradeOpen ? "visible" : "hidden"}`}
+              ref={tradeDropdownRef}
+            >
               <p className="font-semibold text-sm">
                 Select {isSelecting}
               </p>
@@ -238,9 +258,9 @@ export default function AssetDetails() {
               </div>
 
               {
-                isSelecting === "Network"
+                isSelecting === "Network" && tokenNetworks
                   ? <NetworkSelector
-                    networks={tokenNetworks ?? [emptyTokenNetwork]}
+                    networks={tokenNetworks}
                     query={selectQuery}
                     setSelectedNetwork={setSelectedNetwork}
                     setIsSelecting={setIsSelecting}
@@ -259,7 +279,10 @@ export default function AssetDetails() {
             <button
               type="button"
               className="hover-card flex h-9 min-w-26 items-center justify-center gap-1.5 rounded-lg border border-card-border bg-card-hover/60 px-4 text-xs font-semibold text-gray-200 transition hover:text-white"
-              onClick={() => setIsConvertOpen(prev => !prev)}
+              onClick={() => {
+                setIsConvertOpen(prev => !prev);
+                setIsTradeOpen(false)
+              }}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span>Convert</span>
@@ -271,6 +294,7 @@ export default function AssetDetails() {
                 : "hidden"
                 }`}
               onSubmit={handleConvert}
+              ref={convertDropdownRef}
             >
               <p className="text-slate-400 text-xs font-semibold flex items-center justify-between">
                 <span>
