@@ -132,9 +132,9 @@ const emptyPool: Pool = {
 
 export default function TrendingTerminal() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { networksSelect, isLoading } = useNetwork();
+  const { networks, isLoading } = useNetwork();
   const selectedNetworkId = searchParams.get("network");
-  const currentNetwork = networksSelect.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
+  const currentNetwork = networks.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
   const {
     data: rateData,
     isError: isRateError,
@@ -209,7 +209,7 @@ export default function TrendingTerminal() {
           <MarketSelectorBar
             setSearchParams={setSearchParams}
             currentNetwork={currentNetwork}
-            networksSelect={networksSelect}
+            networks={networks}
             currentPool={currentPool}
             pools={pools}
             selectedNetworkId={selectedNetworkId}

@@ -28,11 +28,11 @@ import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/As
 import React, { useEffect, useState } from "react";
 import { getCurrentRsi } from "../../../../utils/calc";
 import { dbPromise, updateUser } from "../../../../db";
-import useNetwork from "../../../../hooks/useNetwork";
 import NetworkSelector from "../../../../components/NetworkSelector";
 import { fetchSelectedPools } from "../../../../services/gecko-terminal";
-import useTokenAddress from "../../../../hooks/useTokenAddress";
 import PoolSelector from "../../../../components/PoolSelector";
+import useTokenNetwork from "../../../../hooks/useTokenNetwork";
+import type { TokenNetwork } from "../../../../types/trade";
 
 
 export interface TimeSpan {
@@ -49,6 +49,11 @@ const timeSpans: TimeSpan[] = [
 ]
 
 const primaryChartOptions = ["Price", "Market Cap"]
+const emptyTokenNetwork: TokenNetwork = {
+  id: "",
+  name: "",
+  tokenAddress: "",
+}
 
 export default function AssetDetails() {
   const { coinId } = useParams();
@@ -59,16 +64,15 @@ export default function AssetDetails() {
   const [reciveAmount, setReciveAmount] = useState<number | null>(0.00)
   const [isTradeOpen, setIsTradeOpen] = useState(false);
   const [isSelecting, setIsSelecting] = useState<"Network" | "Pool">("Network");
-  const { networksSelect, isLoading } = useNetwork();
+  const { tokenNetworks } = useTokenNetwork(coinId);
   const [selectQuery, setSelectQuery] = useState("");
-  const [selectedNetwork, setSelectedNetwork] = useState("")
-  const cg_platId = networksSelect.find(network => network.id === selectedNetwork)?.cg_platId;
-  const tokenAddress = useTokenAddress(coinId, cg_platId) ?? ""
+  const [selectedNetwork, setSelectedNetwork] = useState<TokenNetwork>(emptyTokenNetwork)
+
 
   const { data: selectedPools, isPending: poolsPending } = useQuery({
-    queryKey: ["selectedPools", selectedNetwork, tokenAddress],
-    queryFn: () => fetchSelectedPools(selectedNetwork, tokenAddress),
-    enabled: !!selectedNetwork && !!tokenAddress
+    queryKey: ["selectedPools", selectedNetwork.id, selectedNetwork.tokenAddress],
+    queryFn: () => fetchSelectedPools(selectedNetwork.id, selectedNetwork.tokenAddress),
+    enabled: !!selectedNetwork.id && !!selectedNetwork?.tokenAddress
   })
 
   const coinDetailQuery = useQuery({
@@ -236,16 +240,15 @@ export default function AssetDetails() {
               {
                 isSelecting === "Network"
                   ? <NetworkSelector
-                    networks={networksSelect}
+                    networks={tokenNetworks ?? [emptyTokenNetwork]}
                     query={selectQuery}
-                    selectedNetwork={selectedNetwork}
                     setSelectedNetwork={setSelectedNetwork}
                     setIsSelecting={setIsSelecting}
                   />
                   : <PoolSelector
                     pools={selectedPools}
                     query={selectQuery}
-                    networkId={selectedNetwork}
+                    networkId={selectedNetwork.id}
                     poolsPending={poolsPending}
                     setIsSelecting={setIsSelecting}
                   />

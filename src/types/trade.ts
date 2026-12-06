@@ -7,6 +7,12 @@ export interface Network {
   }
 }
 
+export interface TokenNetwork {
+  id: string;
+  name: string;
+  tokenAddress: string;
+}
+
 export interface Networks {
   data: Network[];
 }

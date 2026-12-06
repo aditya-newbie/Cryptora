@@ -1,6 +1,6 @@
 import { NetworkIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "../assets/not-available-network.svg";
-import type { Network } from "../types/trade";
+import type { Network, TokenNetwork } from "../types/trade";
 import type React from "react";
 import { ArrowRight } from "lucide-react";
 
@@ -13,9 +13,8 @@ export type NetworkItem = NetworkOption | Network;
 
 interface NetworkSelectorProps {
   query: string;
-  networks: NetworkItem[];
-  selectedNetwork: string;
-  setSelectedNetwork: React.Dispatch<React.SetStateAction<string>>;
+  networks: TokenNetwork[];
+  setSelectedNetwork: React.Dispatch<React.SetStateAction<TokenNetwork>>;
   setIsSelecting: React.Dispatch<React.SetStateAction<"Network" | "Pool">>;
 }
 
@@ -37,9 +36,10 @@ export function NetworkSelector({ query, networks, setSelectedNetwork, setIsSele
   function handleNetworkSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget)
-    const network = formData.get("network-selector")
-    if (typeof network === "string") {
-
+    const networkId = formData.get("network-selector")
+    if (typeof networkId === "string") {
+      const network = networks.find(network => network.id === networkId)
+      if (!network) return;
       setSelectedNetwork(network);
       setIsSelecting("Pool");
     }

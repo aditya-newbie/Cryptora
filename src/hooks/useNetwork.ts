@@ -8,9 +8,9 @@ export default function useNetwork() {
     queryFn: fetchNetworks,
     staleTime: 1000 * 60 * 60 * 24
   })
-  const networksSelect = useMemo(() => ((networkQuery.data?.data ?? []).map(network => {
+  const networks = useMemo(() => ((networkQuery.data?.data ?? []).map(network => {
     return { name: network.attributes.name, id: network.id, cg_platId: network.attributes.coingecko_asset_platform_id }
-  })),[networkQuery.data]) 
+  })), [networkQuery.data])
 
-  return {networksSelect, isLoading: networkQuery?.isLoading}
+  return { networks, isLoading: networkQuery?.isLoading }
 }

@@ -18,7 +18,7 @@ interface MarketSelectorBarProp {
     navigateOpts?: NavigateOptions
   ) => void;
   currentNetwork: Network;
-  networksSelect: Network[];
+  networks: Network[];
   currentPool: Pool;
   pools: Pools | undefined;
   selectedNetworkId: string | null;
@@ -32,7 +32,7 @@ interface RecentPool {
 }
 
 
-export function MarketSelectorBar({ setSearchParams, currentNetwork, networksSelect, currentPool, pools, selectedNetworkId, selectedPoolId }: MarketSelectorBarProp) {
+export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, currentPool, pools, selectedNetworkId, selectedPoolId }: MarketSelectorBarProp) {
   const [networkQuery, setNetworkQuery] = useState("");
   const [isSearchingNetwork, setIsSearchingNetwork] = useState(false);
   const networkQueryRef = useRef<HTMLInputElement>(null);
@@ -66,7 +66,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networksSel
     const value = event.target.value
     setNetworkQuery(value);
     const trimmed = value.trim().toLowerCase();
-    const found = networksSelect.find(network => (network.name.toLowerCase() === trimmed))
+    const found = networks.find(network => (network.name.toLowerCase() === trimmed))
     if (found) {
       setSearchParams((prev) => {
         prev.set("network", found.id)
@@ -137,7 +137,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networksSel
   }
 
   function selectRecentPool(recentPool: RecentPool) {
-    const network = networksSelect.find(network => network.id === recentPool.networkId) ?? { name: "", id: "" }
+    const network = networks.find(network => network.id === recentPool.networkId) ?? { name: "", id: "" }
     setNetworkQuery(network?.name);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -155,7 +155,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networksSel
   }
 
 
-  const searchedNetwork = networksSelect.filter(network => (
+  const searchedNetwork = networks.filter(network => (
     network.name.toLowerCase().includes(networkQuery.toLowerCase())
     || network.id.toLowerCase().includes(networkQuery.toLowerCase())
   ))

@@ -27,9 +27,10 @@ export function PoolSelector({ query, pools, networkId, poolsPending, setIsSelec
 
   function handlePoolSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setIsSelecting("Network");
     const formData = new FormData(event.currentTarget);
     const pool = formData.get("pool-selector")
+    if (!pool) return;
+    setIsSelecting("Network");
     navigate(`/trade?network=${networkId}&pool=${pool}`)
   }
 
