@@ -7,16 +7,17 @@ import type { ApiMarketData, Coin, CoinDetail, MarketChartData } from "../types/
 
 const API_KEY = import.meta.env.VITE_COINGECKO_API_KEY
 
-function fetchCoinGecko(url: string) {
+function fetchCoinGecko(url: string, signal?: AbortSignal) {
   return fetch(url, {
+    signal,
     headers: {
       "x-cg-demo-api-key": API_KEY,
     },
   });
 }
 
-export async function fetchGlobal(): Promise<GlobalMarketResponse> {
-  const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/global?vs_currency=inr");
+export async function fetchGlobal(signal?: AbortSignal): Promise<GlobalMarketResponse> {
+  const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/global?vs_currency=inr", signal);
 
   if (!res.ok) {
     throw new Error("Failed to fetch global data")
@@ -26,9 +27,9 @@ export async function fetchGlobal(): Promise<GlobalMarketResponse> {
   return res.json();
 }
 
-export async function fetchMarket(): Promise<MarketCoin[]> {
+export async function fetchMarket(signal?: AbortSignal): Promise<MarketCoin[]> {
 
-  const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&order=market_cap_desc&per_page=250&page=1&sparkline=true&price_change_percentage=1h,24h,7d");
+  const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&order=market_cap_desc&per_page=250&page=1&sparkline=true&price_change_percentage=1h,24h,7d", signal);
 
   if (!res.ok) {
     throw new Error("Failed to fetch market data")
@@ -38,17 +39,17 @@ export async function fetchMarket(): Promise<MarketCoin[]> {
   return res.json();
 }
 
-export async function fetchCategory(): Promise<CategoryMarkets> {
+export async function fetchCategory(signal?: AbortSignal): Promise<CategoryMarkets> {
 
   const categories = await Promise.all([
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-1"),
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-2"),
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=decentralized-finance-defi"),
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=meme-token"),
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=gaming"),
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=stablecoins"),
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=real-world-assets-rwa"),
-    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=privacy-coins"),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-1", signal),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=layer-2", signal),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=decentralized-finance-defi", signal),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=meme-token", signal),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=gaming", signal),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=stablecoins", signal),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=real-world-assets-rwa", signal),
+    fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=privacy-coins", signal),
   ])
 
   if (categories.some((category) => !category.ok)) {
@@ -72,8 +73,8 @@ export async function fetchCategory(): Promise<CategoryMarkets> {
 
 
 
-export async function fetchTrending(): Promise<TrendingResponse> {
-  const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/search/trending?vs_currency=inr");
+export async function fetchTrending(signal?: AbortSignal): Promise<TrendingResponse> {
+  const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/search/trending?vs_currency=inr", signal);
 
   if (!res.ok) {
     throw new Error("Failed to fetch trending data")
@@ -82,12 +83,12 @@ export async function fetchTrending(): Promise<TrendingResponse> {
   return res.json();
 }
 
-export async function fetchCoinMarket(coinId: string | undefined, days: string):
+export async function fetchCoinMarket(coinId: string | undefined, days: string, signal?: AbortSignal):
   Promise<MarketChartData> {
   if (!coinId) {
     throw new Error("Coin id is not defined")
   }
-  const coinMarketData = await fetchCoinGecko(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=inr&days=${days}`)
+  const coinMarketData = await fetchCoinGecko(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=inr&days=${days}`, signal)
   if (!coinMarketData.ok) {
     throw new Error("Failed to fetch asset market")
   }
@@ -103,12 +104,12 @@ export async function fetchCoinMarket(coinId: string | undefined, days: string):
 
 }
 
-export async function fetchCoinDetail(coinId: string | undefined): Promise<CoinDetail> {
+export async function fetchCoinDetail(coinId: string | undefined, signal?: AbortSignal): Promise<CoinDetail> {
   if (!coinId) {
     throw new Error("Coin id is not defined")
   }
 
-  const coinData = await fetchCoinGecko(`https://api.coingecko.com/api/v3/coins/${coinId}?vs_currency=inr`)
+  const coinData = await fetchCoinGecko(`https://api.coingecko.com/api/v3/coins/${coinId}?vs_currency=inr`, signal)
 
   if (!coinData.ok) {
     throw new Error("Failed to fetch asset details")
@@ -118,9 +119,10 @@ export async function fetchCoinDetail(coinId: string | undefined): Promise<CoinD
 }
 
 
-export async function fetchCoinsList(): Promise<Coin[]> {
+export async function fetchCoinsList(signal?: AbortSignal): Promise<Coin[]> {
   const response = await fetchCoinGecko(
-    "https://api.coingecko.com/api/v3/coins/list?include_platform=true"
+    "https://api.coingecko.com/api/v3/coins/list?include_platform=true",
+    signal
   );
 
   if (!response.ok) {

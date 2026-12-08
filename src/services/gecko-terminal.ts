@@ -1,12 +1,14 @@
 import type { Networks } from "../types/trade";
 import type { Pools } from "../types/trade";
 
+const url = "https://api.geckoterminal.com";
 
-export async function fetchNetworks(): Promise<Networks> {
+
+export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
   const pages = await Promise.all([
-    fetch("https://api.geckoterminal.com/api/v2/networks?page=1"),
-    fetch("https://api.geckoterminal.com/api/v2/networks?page=2"),
-    fetch("https://api.geckoterminal.com/api/v2/networks?page=3"),
+    fetch(`${url}/api/v2/networks?page=1`, { signal }),
+    fetch(`${url}/api/v2/networks?page=2`, { signal }),
+    fetch(`${url}/api/v2/networks?page=3`, { signal }),
   ])
 
   if (pages.some(page => !page.ok)) {
@@ -20,11 +22,11 @@ export async function fetchNetworks(): Promise<Networks> {
   return { data: [...page1Data.data, ...page2Data.data, ...page3Data.data] }
 }
 
-export async function fetchPools(networkId: string): Promise<Pools> {
+export async function fetchPools(networkId: string, signal?: AbortSignal): Promise<Pools> {
   const pages = await Promise.all([
-    fetch(`https://api.geckoterminal.com/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=1`),
-    fetch(`https://api.geckoterminal.com/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=2`),
-    fetch(`https://api.geckoterminal.com/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=3`),
+    fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=1`, { signal }),
+    fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=2`, { signal }),
+    fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=3`, { signal }),
   ]);
 
   if (pages.some((page) => !page.ok)) {
@@ -39,8 +41,8 @@ export async function fetchPools(networkId: string): Promise<Pools> {
   };
 }
 
-export async function fetchPool(networkId: string, poolAddress: string) {
-  const pool = await fetch(`https://api.geckoterminal.com/api/v2/networks/${networkId}/pools/${poolAddress}`)
+export async function fetchPool(networkId: string, poolAddress: string, signal?: AbortSignal) {
+  const pool = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}`, { signal })
 
   if (!pool.ok) {
     throw new Error("Failed to fetch the pool")
@@ -52,9 +54,10 @@ export async function fetchPool(networkId: string, poolAddress: string) {
 
 export async function fetchSelectedPools(
   network: string,
-  tokenAddress: string
+  tokenAddress: string,
+  signal?: AbortSignal
 ): Promise<Pools> {
-  const url = `https://api.geckoterminal.com/api/v2/networks/${network}/tokens/${tokenAddress}/pools`;
+  const poolsUrl = `${url}/api/v2/networks/${network}/tokens/${tokenAddress}/pools`;
 
   const pools: Pools = {
     data: [],
@@ -64,7 +67,8 @@ export async function fetchSelectedPools(
 
   for (let page = 1; page <= 3; page++) {
     const response = await fetch(
-      `${url}?include=base_token,quote_token,dex&page=${page}`
+      `${poolsUrl}?include=base_token,quote_token,dex&page=${page}`,
+      { signal }
     );
 
     if (!response.ok) {
@@ -84,3 +88,5 @@ export async function fetchSelectedPools(
 
   return pools;
 }
+
+

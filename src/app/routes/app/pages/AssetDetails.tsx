@@ -20,7 +20,6 @@ import {
   X,
 } from "lucide-react";
 import { useParams } from "react-router";
-import { fetchCoinDetail, fetchCoinMarket } from "../../../../services/coingecko";
 import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
 import { changeTextClass } from "../../../../utils/other";
 import Description from "../../../../components/Description";
@@ -29,11 +28,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { getCurrentRsi } from "../../../../utils/calc";
 import { dbPromise, updateUser } from "../../../../db";
 import NetworkSelector from "../../../../components/NetworkSelector";
-import { fetchSelectedPools } from "../../../../services/gecko-terminal";
 import PoolSelector from "../../../../components/PoolSelector";
 import useTokenNetwork from "../../../../hooks/useTokenNetwork";
 import type { TokenNetwork } from "../../../../types/trade";
 import { useEventListener } from "../../../../hooks/useEventListener";
+import { selectedPoolQuery } from "../../../../queries/gecko-terminal";
+import { coinDetailQuery, marketChartQuery } from "../../../../queries/coingecko";
 
 
 export interface TimeSpan {
@@ -72,21 +72,12 @@ export default function AssetDetails() {
   const tradeDropdownRef = useRef<HTMLDivElement>(null);
 
 
-  const { data: selectedPools, isPending: poolsPending } = useQuery({
-    queryKey: ["selectedPools", selectedNetwork.id, selectedNetwork.tokenAddress],
-    queryFn: () => fetchSelectedPools(selectedNetwork.id, selectedNetwork.tokenAddress),
-    enabled: !!selectedNetwork.id && !!selectedNetwork?.tokenAddress
-  })
-
-  const coinDetailQuery = useQuery({
-    queryKey: ["coinDetail", coinId],
-    queryFn: () => fetchCoinDetail(coinId),
-  });
-
-  const MarketChartQuery = useQuery({
-    queryKey: ["MarketChart", coinId, activeTimeSpan],
-    queryFn: () => fetchCoinMarket(coinId, activeTimeSpan),
-  });
+  const {
+    data: selectedPools,
+    isPending: poolsPending
+  } = useQuery(selectedPoolQuery(selectedNetwork))
+  const coinDetail = useQuery(coinDetailQuery(coinId));
+  const marketChart = useQuery(marketChartQuery(coinId, activeTimeSpan));
 
   useEffect(() => {
     async function getBalance() {
@@ -104,7 +95,7 @@ export default function AssetDetails() {
     }
   })
 
-  const coin = coinDetailQuery.data;
+  const coin = coinDetail.data;
   const marketData = coin?.market_data;
   const athChange = marketData?.ath_change_percentage.inr;
   const atlChange = marketData?.atl_change_percentage.inr;
@@ -136,7 +127,7 @@ export default function AssetDetails() {
     event.currentTarget.reset();
   }
   function handleConvertAmount(event: React.ChangeEvent<HTMLInputElement>) {
-    const currentPrice = coinDetailQuery?.data?.market_data.current_price.inr;
+    const currentPrice = coinDetail?.data?.market_data.current_price.inr;
     if (!currentPrice) return;
     const reciveAmmount = Number((Number(event.target.value) * 1 / currentPrice).toFixed(6));
     setReciveAmount(reciveAmmount);
@@ -159,7 +150,7 @@ export default function AssetDetails() {
 
         <section className="flex min-h-18 flex-wrap items-center justify-between gap-y-3 rounded-xl border border-card-border bg-card px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
-            <img className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" src={coinDetailQuery?.data?.image.large} />
+            <img className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" src={coinDetail?.data?.image.large} />
 
             <div className="min-w-0">
               <h1 className="text-lg font-bold">{coin?.name}</h1>
@@ -229,11 +220,11 @@ export default function AssetDetails() {
                 {
                   isSelecting === "Network"
                     ? "Choose the bolckchain to trade on."
-                    : `Choose a trading pool for ${coinDetailQuery.data?.symbol}`
+                    : `Choose a trading pool for ${coinDetail.data?.symbol}`
                 }
               </p>
 
-              {coinDetailQuery.data?.categories[1] === "Layer 1 (L1)" && isSelecting === "Network" && (
+              {coinDetail.data?.categories[1] === "Layer 1 (L1)" && isSelecting === "Network" && (
                 <div className="mt-2 flex items-start gap-2 rounded-md border border-amber-400/70 bg-amber-500/15 p-2">
                   <Info className="mt-0.5 size-4 shrink-0 text-amber-400/70" />
                   <div className="min-w-0 space-y-0.5">
@@ -299,7 +290,7 @@ export default function AssetDetails() {
               <p className="text-slate-400 text-xs font-semibold flex items-center justify-between">
                 <span>
                   <ArrowLeftRight className="size-3 inline-block mr-2 -translate-y-[1px]" />
-                  Convert {coinDetailQuery.data?.symbol.toUpperCase()}
+                  Convert {coinDetail.data?.symbol.toUpperCase()}
                 </span>
                 <button>
                   <X className="size-3" />
@@ -335,14 +326,14 @@ export default function AssetDetails() {
                 </span>
                 <div className="border border-accent/40 bg-accent/5 rounded-md px-1 h-8 text-gray-200 text-xs pt-2">
                   <span className="mr-25">{reciveAmount}</span>
-                  {coinDetailQuery.data?.symbol.toUpperCase()}
+                  {coinDetail.data?.symbol.toUpperCase()}
                 </div>
               </div>
 
               <p className="text-slate-300 text-[8px] mt-3">
                 Rate:
                 <span className="ml-12">
-                  1 {coinDetailQuery.data?.symbol.toUpperCase()} = {coinDetailQuery.data?.market_data.current_price.inr ?? 0} INR
+                  1 {coinDetail.data?.symbol.toUpperCase()} = {coinDetail.data?.market_data.current_price.inr ?? 0} INR
                 </span>
               </p>
 
@@ -424,8 +415,8 @@ export default function AssetDetails() {
               <MarketTrend
                 marketTrendData={
                   activePrimaryChart === "Price"
-                    ? MarketChartQuery?.data?.price
-                    : MarketChartQuery?.data?.market_caps
+                    ? marketChart?.data?.price
+                    : marketChart?.data?.market_caps
                 }
                 timeSpan={activeTime}
               />
@@ -441,21 +432,21 @@ export default function AssetDetails() {
                   Market Cap
                   <Info className="h-2.5 w-2.5 text-gray-500" />
                 </span>
-                <span className="shrink-0">₹{formatMatricPrefix(coinDetailQuery?.data?.market_data.market_cap.inr)}</span>
+                <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.market_cap.inr)}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
                 <span className="flex items-center gap-2 text-gray-200">
                   <Coins className="size-3 shrink-0" />
                   Fully Diluted Valuation
                 </span>
-                <span className="shrink-0">₹{formatMatricPrefix(coinDetailQuery?.data?.market_data.fully_diluted_valuation.inr)}</span>
+                <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.fully_diluted_valuation.inr)}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
                 <span className="flex items-center gap-2 text-gray-200">
                   <Wallet className="h-3 w-3 shrink-0" />
                   24h Volume
                 </span>
-                <span className="shrink-0">₹{formatMatricPrefix(coinDetailQuery?.data?.market_data.total_volume.inr)}</span>
+                <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.total_volume.inr)}</span>
               </div>
 
               <div className="my-1 border-t border-card-border" />
@@ -465,21 +456,21 @@ export default function AssetDetails() {
                   <CircleDot className="h-3 w-3 shrink-0" />
                   Circulating Supply
                 </span>
-                <span className="shrink-0">{formatMatricPrefix(coinDetailQuery?.data?.market_data.circulating_supply)} {coinDetailQuery?.data?.symbol.toUpperCase()}</span>
+                <span className="shrink-0">{formatMatricPrefix(coinDetail?.data?.market_data.circulating_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
                 <span className="flex items-center gap-2 text-gray-200">
                   <CircleDot className="h-3 w-3 shrink-0" />
                   Total Supply
                 </span>
-                <span>{formatMatricPrefix(coinDetailQuery?.data?.market_data.total_supply)} {coinDetailQuery?.data?.symbol.toUpperCase()}</span>
+                <span>{formatMatricPrefix(coinDetail?.data?.market_data.total_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
                 <span className="flex items-center gap-2 text-gray-200">
                   <Coins className="h-3 w-3 shrink-0" />
                   Max Supply
                 </span>
-                <span>{formatMatricPrefix(coinDetailQuery?.data?.market_data.max_supply)} {coinDetailQuery?.data?.symbol.toUpperCase()}</span>
+                <span>{formatMatricPrefix(coinDetail?.data?.market_data.max_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
 
               <div className="my-2 border-t border-card-border" />
@@ -525,7 +516,7 @@ export default function AssetDetails() {
 
               </div>
               <div className="h-[105px]">
-                <TreadingVolume volumeData={MarketChartQuery?.data?.total_volumes} timeSpan={activeTime} />
+                <TreadingVolume volumeData={marketChart?.data?.total_volumes} timeSpan={activeTime} />
               </div>
             </div>
 
@@ -536,7 +527,7 @@ export default function AssetDetails() {
                   <Info className="h-3 w-3 text-gray-400" />
                 </span>
                 <span className="font-bold">
-                  {getCurrentRsi(MarketChartQuery?.data?.price, activeTime?.time)}
+                  {getCurrentRsi(marketChart?.data?.price, activeTime?.time)}
                   <span className="ml-1 rounded-full border border-card-border px-2 py-0.5 text-[9px] font-normal text-gray-300">
                     Neutral
                   </span>
@@ -552,40 +543,40 @@ export default function AssetDetails() {
         <section className="mt-2.5 rounded-xl border border-card-border bg-card p-3 sm:p-4">
           <h2 className="text-base font-bold">About Bitcoin</h2>
           <div className="mt-1.5 grid gap-4 text-[10px] sm:grid-cols-[1.15fr_1fr_0.7fr]">
-            <Description description={coinDetailQuery?.data?.description.en ?? ''} />
+            <Description description={coinDetail?.data?.description.en ?? ''} />
 
             <div className="space-y-0.5 sm:border-r sm:border-card-border sm:pr-4">
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                 <Globe className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Website</span>
-                <a className="truncate text-purple-300 underline" href={coinDetailQuery?.data?.links.homepage[0]} target="blank">
-                  {coinDetailQuery?.data?.links.homepage[0]}
+                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.homepage[0]} target="blank">
+                  {coinDetail?.data?.links.homepage[0]}
                 </a>
               </div>
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                 <Blocks className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Whitepaper</span>
-                <a className="truncate text-purple-300 underline" href={coinDetailQuery?.data?.links.whitepaper} target="blank">
-                  {coinDetailQuery?.data?.links.whitepaper}
+                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.whitepaper} target="blank">
+                  {coinDetail?.data?.links.whitepaper}
                 </a>
               </div>
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                 <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Blockchain</span>
-                <a className="w-70 truncate text-purple-300 underline whitespace-nowrap overflow-hidden" href={coinDetailQuery?.data?.links.blockchain_site[0]} target="blank">
-                  {coinDetailQuery?.data?.links.blockchain_site[0]}...
+                <a className="w-70 truncate text-purple-300 underline whitespace-nowrap overflow-hidden" href={coinDetail?.data?.links.blockchain_site[0]} target="blank">
+                  {coinDetail?.data?.links.blockchain_site[0]}...
                 </a>
               </div>
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                 <CalendarDays className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Genesis Date</span>
-                <span className="truncate text-purple-300">{coinDetailQuery?.data?.genesis_date}</span>
+                <span className="truncate text-purple-300">{coinDetail?.data?.genesis_date}</span>
               </div>
               <div className="flex min-h-5 items-center gap-2">
                 <Link2 className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Categories</span>
                 <span className="min-h-[18px] min-w-10 rounded-full border border-card-border px-2 py-0.5 text-[9px]">
-                  {coinDetailQuery?.data?.categories[1]}
+                  {coinDetail?.data?.categories[1]}
                 </span>
                 <span className="rounded-full border border-card-border px-2 py-0.5 text-[9px]">
                   Store of Value
@@ -599,22 +590,22 @@ export default function AssetDetails() {
                 <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                   <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                   <span className="w-14 shrink-0 text-gray-200">X</span>
-                  <span className="truncate text-purple-300">{coinDetailQuery?.data?.links.twitter_screen_name}</span>
+                  <span className="truncate text-purple-300">{coinDetail?.data?.links.twitter_screen_name}</span>
                 </div>
                 <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                   <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                   <span className="w-14 shrink-0 text-gray-200">Reddit</span>
-                  <a href={coinDetailQuery?.data?.links.subreddit_url ?? ""} target="blank" className="truncate text-purple-300">{coinDetailQuery?.data?.links.subreddit_url}</a>
+                  <a href={coinDetail?.data?.links.subreddit_url ?? ""} target="blank" className="truncate text-purple-300">{coinDetail?.data?.links.subreddit_url}</a>
                 </div>
                 <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                   <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                   <span className="w-14 shrink-0 text-gray-200">GitHub</span>
-                  <a href={coinDetailQuery.data?.links.repos_url.github[0] ?? ""} target="blank" className="truncate text-purple-300">{coinDetailQuery.data?.links.repos_url.github[0]}</a>
+                  <a href={coinDetail.data?.links.repos_url.github[0] ?? ""} target="blank" className="truncate text-purple-300">{coinDetail.data?.links.repos_url.github[0]}</a>
                 </div>
                 <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                   <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                   <span className="w-14 shrink-0 text-gray-200">Telegram</span>
-                  <span className="truncate text-purple-300">{coinDetailQuery?.data?.links.telegram_channel_identifier}</span>
+                  <span className="truncate text-purple-300">{coinDetail?.data?.links.telegram_channel_identifier}</span>
                 </div>
               </div>
             </div>

@@ -15,14 +15,14 @@ import {
 import useNetwork from "../../../../hooks/useNetwork";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { fetchPools } from "../../../../services/gecko-terminal";
 import type { Pool } from "../../../../types/trade";
 import { MarketSelectorBar } from "../../../../components/MarketSelectorBar";
 import PoolIcon from "../../../../components/icons/PoolIcon";
-import { fetchCurrencyRate } from "../../../../services/other";
 import { convertToINR } from "../../../../utils/calc";
 import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
 import BuySellCard from "../../../../components/BuySellCard";
+import { poolQuery } from "../../../../queries/gecko-terminal";
+import { RateQuery } from "../../../../queries/other";
 
 const emptyPool: Pool = {
   id: "",
@@ -131,41 +131,22 @@ const emptyPool: Pool = {
 };
 
 export default function TrendingTerminal() {
+
   const [searchParams, setSearchParams] = useSearchParams();
   const { networks, isLoading } = useNetwork();
   const selectedNetworkId = searchParams.get("network");
-  const currentNetwork = networks.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
-  const {
-    data: rateData,
-    isError: isRateError,
-  } = useQuery({ queryKey: ["ruppeRate"], queryFn: fetchCurrencyRate });
-  const inrRate = rateData?.rates?.INR;
-  const formatInr = (usd: string) => {
-    if (typeof inrRate !== "number") {
-      return isRateError ? "Rate unavailable" : "Loading rate...";
-    }
-
-    const amountInr = convertToINR(Number(usd), inrRate);
-    if (!Number.isFinite(amountInr)) return "Invalid amount";
-
-    const formattedAmount = amountInr >= 1_000_000
-      ? formatMatricPrefix(amountInr)
-      : amountInr.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-
-    return `₹${formattedAmount}`;
-  };
-  const { data: pools, isLoading: isPoolsLoading } = useQuery({
-    queryKey: ["pools", selectedNetworkId],
-    queryFn: () => fetchPools(selectedNetworkId ?? ""),
-    enabled: Boolean(selectedNetworkId)
-  })
   const selectedPoolId = searchParams.get("pool");
+  const currentNetwork = networks.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
+
+  const { data: rateData, isError: isRateError } = useQuery(RateQuery());
+  const { data: pools, isLoading: isPoolsLoading } = useQuery(poolQuery.all(selectedNetworkId));
+  const { data: included } = useQuery(poolQuery.included(selectedNetworkId, selectedPoolId))
+
+  const inrRate = rateData?.rates?.INR;
   const currentPool = pools?.data?.find(pool => (pool.id === selectedPoolId)) ?? emptyPool;
-  const tokens = pools?.included.filter(Value => Value.type === "token");
-  const baseToken = tokens?.find(token => token.id === currentPool.relationships.base_token.data.id);
-  const quoteToken = tokens?.find(token => token.id === currentPool.relationships.quote_token.data.id);
-  const dexs = pools?.included.filter(Value => Value.type === "dex");
-  const dex = dexs?.find(dex => dex.id == currentPool.relationships.dex.data.id) ?? {
+  const baseToken =  included?.baseToken;
+  const quoteToken = included?.quoteToken;
+  const dex = included?.dex ?? {
     id: "",
     type: "dex",
     attributes: {
@@ -178,6 +159,21 @@ export default function TrendingTerminal() {
   const buySellRatio = sells > 0
     ? (buys / sells).toFixed(2)
     : null;
+
+  function formatInr(usd: string) {
+    if (typeof inrRate !== "number") {
+      return isRateError ? "Rate unavailable" : "Loading rate...";
+    }
+
+    const amountInr = convertToINR(Number(usd), inrRate);
+    if (!Number.isFinite(amountInr)) return "Invalid amount";
+
+    const formattedAmount = amountInr >= 1_000_000
+      ? formatMatricPrefix(amountInr)
+      : amountInr.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+    return `₹${formattedAmount}`;
+  }
 
   async function handleShare() {
     const url = window.location.href;

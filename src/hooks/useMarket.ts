@@ -1,42 +1,32 @@
 import { useQuery } from "@tanstack/react-query"
-import { fetchMarket, fetchTrending, fetchCategory } from "../services/coingecko";
+import { marketQuery, trendingQuery, categoryQuery } from "../queries/coingecko";
 
 
 export default function useMarket() {
 
-  const trendingQuery = useQuery({
-    queryKey: ["trending"],
-    queryFn: fetchTrending
-  })
-  const marketQuery = useQuery({
-    queryKey: ["market"],
-    queryFn: fetchMarket
-  })
-  const categoryQuery = useQuery({
-    queryKey: ["categories"],
-    queryFn: fetchCategory,
-    staleTime: 1000 * 60 * 60 * 24 * 14,
-  })
+  const trending = useQuery(trendingQuery())
+  const market = useQuery(marketQuery())
+  const category = useQuery(categoryQuery())
 
   let error = null;
 
-  if (marketQuery.isError) {
-    error = marketQuery.error
+  if (market.isError) {
+    error = market.error
   }
-  if (trendingQuery.isError) {
-    error = trendingQuery.error
+  if (trending.isError) {
+    error = trending.error
   }
-  if (categoryQuery.isError) {
-    error = categoryQuery.error
+  if (category.isError) {
+    error = category.error
   }
 
   return {
-    market: marketQuery.data,
-    trending: trendingQuery.data,
-    categories: categoryQuery.data,
-    isLoading: marketQuery.isLoading || trendingQuery.isLoading || categoryQuery.isLoading,
+    market: market.data,
+    trending: trending.data,
+    categories: category.data,
+    isLoading: market.isLoading || trending.isLoading || category.isLoading,
     error,
-    isError: marketQuery.isError || trendingQuery.isError || categoryQuery.isError,
-    isPending: marketQuery.isPending || trendingQuery.isPending || categoryQuery.isPending,
+    isError: market.isError || trending.isError || category.isError,
+    isPending: market.isPending || trending.isPending || category.isPending,
   }
 }

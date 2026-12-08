@@ -1,0 +1,48 @@
+import { queryOptions } from "@tanstack/react-query";
+import { fetchNetworks, fetchPools, fetchSelectedPools } from "../services/gecko-terminal";
+import type { TokenNetwork } from "../types/trade";
+
+export const networkQuery = () => {
+  return queryOptions({
+    queryKey: ["network"],
+    queryFn: ({ signal }) => fetchNetworks(signal),
+    staleTime: 1000 * 60 * 60 * 24
+  })
+}
+
+export const poolQuery = {
+  all(selectedNetworkId: string | null) {
+    return queryOptions({
+      queryKey: ["pools", selectedNetworkId],
+      queryFn: ({ signal }) => fetchPools(selectedNetworkId ?? "", signal),
+      enabled: !!selectedNetworkId,
+    })
+  },
+  included(selectedNetworkId: string | null, poolId: string | null) {
+    return queryOptions({
+      ...poolQuery.all(selectedNetworkId),
+      select: (res) => {
+        const pool = res.data.find(pool => pool.id === poolId)
+        const tokens = res.included.filter(value => value.type === "token") ?? [];
+        const dexs = res.included.filter(value => value.type === "dex") ?? [];
+        const baseToken = tokens.find(token => token.id === pool?.relationships.base_token.data.id)
+        const quoteToken = tokens.find(token => token.id === pool?.relationships.quote_token.data.id)
+        const dex = dexs.find(dex => dex.id === pool?.relationships.dex.data.id)
+
+        return {
+          baseToken,
+          quoteToken,
+          dex
+        }
+      }
+    })
+  },
+}
+
+export const selectedPoolQuery = (selectedNetwork: TokenNetwork) => {
+  return queryOptions({
+    queryKey: ["selectedPools", selectedNetwork.id, selectedNetwork.tokenAddress],
+    queryFn: ({ signal }) => fetchSelectedPools(selectedNetwork.id, selectedNetwork.tokenAddress, signal),
+    enabled: !!selectedNetwork.id && !!selectedNetwork?.tokenAddress
+  })
+}

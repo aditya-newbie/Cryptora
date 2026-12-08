@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchCoinsList } from "../services/coingecko";
 import type { Coin } from "../types/Coin";
 import { useMemo } from "react";
 import useNetwork from "./useNetwork";
 import type { TokenNetwork } from "../types/trade";
+import { coinsListQuery } from "../queries/coingecko";
 
 interface Api {
   tokenNetworks?: TokenNetwork[];
@@ -14,11 +14,7 @@ interface Api {
 
 export default function useTokenNetwork(coinId: string | undefined): Api {
 
-  const { data: coins } = useQuery({
-    queryKey: ["coinsList"],
-    queryFn: fetchCoinsList,
-    staleTime: 1000 * 60 * 60 * 24,
-  });
+  const { data: coins } = useQuery(coinsListQuery());
   const { networks, isLoading } = useNetwork();
 
   const coinsMap = useMemo(() => {

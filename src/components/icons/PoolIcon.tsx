@@ -1,7 +1,7 @@
 import { TokenIcon } from "@web3icons/react/dynamic";
-import { fetchPools } from "../../services/gecko-terminal";
 import { useQuery } from "@tanstack/react-query";
 import notAvailableIcon from "../../assets/not-available-network.svg"
+import { poolQuery } from "../../queries/gecko-terminal";
 
 interface PoolIconProp {
   className?: string;
@@ -51,20 +51,11 @@ function PoolTokenIcon({ symbol, imageUrl, size }: PoolTokenIconProps) {
 }
 
 export default function PoolIcon({ className = "", networkId, poolId, size = 36 }: PoolIconProp) {
-  const { data: pools } = useQuery({
-    queryKey: ["pools", networkId],
-    queryFn: () => fetchPools(networkId),
-    enabled: Boolean(networkId),
-  });
-  const tokenIncluded = pools?.included?.filter(value => value.type === "token")
+  const { data: tokens } = useQuery(poolQuery.included(networkId,poolId));
 
-  const pool = pools?.data?.find((pool) => pool.id === poolId);
-  const baseTokenId = pool?.relationships.base_token.data.id ?? "";
-  const quoteTokenId = pool?.relationships.quote_token.data.id ?? "";
-  const baseToken = tokenIncluded?.find((token) => token.id === baseTokenId);
-  const quoteToken = tokenIncluded?.find((token) => token.id === quoteTokenId);
-  const baseTokenSymbol = baseToken?.attributes.symbol ?? "";
-  const quoteTokenSymbol = quoteToken?.attributes.symbol ?? "";
+
+  const baseTokenSymbol = tokens?.baseToken?.attributes.symbol ?? "";
+  const quoteTokenSymbol = tokens?.quoteToken?.attributes.symbol ?? "";
   const iconSize = Math.round((size * 2) / 3);
 
   return (
@@ -75,7 +66,7 @@ export default function PoolIcon({ className = "", networkId, poolId, size = 36 
       >
         <PoolTokenIcon
           symbol={baseTokenSymbol}
-          imageUrl={baseToken?.attributes.image_url ?? null}
+          imageUrl={tokens?.baseToken?.attributes.image_url ?? null}
           size={iconSize}
         />
       </div>
@@ -86,7 +77,7 @@ export default function PoolIcon({ className = "", networkId, poolId, size = 36 
       >
         <PoolTokenIcon
           symbol={quoteTokenSymbol}
-          imageUrl={quoteToken?.attributes.image_url ?? null}
+          imageUrl={tokens?.quoteToken?.attributes.image_url ?? null}
           size={iconSize}
         />
       </div>

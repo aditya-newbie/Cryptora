@@ -1,7 +1,7 @@
 
-export async function fetchCurrencyRate() {
+export async function fetchCurrencyRate(signal?: AbortSignal) {
   const res = await fetch(
-    "https://open.er-api.com/v6/latest/USD"
+    "https://open.er-api.com/v6/latest/USD", {signal}
   );
 
   if (!res.ok) {

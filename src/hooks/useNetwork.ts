@@ -1,16 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
-import { fetchNetworks } from "../services/gecko-terminal"
 import { useMemo } from "react"
+import { networkQuery } from "../queries/gecko-terminal"
 
 export default function useNetwork() {
-  const networkQuery = useQuery({
-    queryKey: ["network"],
-    queryFn: fetchNetworks,
-    staleTime: 1000 * 60 * 60 * 24
-  })
-  const networks = useMemo(() => ((networkQuery.data?.data ?? []).map(network => {
+  const network = useQuery(networkQuery())
+  const networks = useMemo(() => ((network.data?.data ?? []).map(network => {
     return { name: network.attributes.name, id: network.id, cg_platId: network.attributes.coingecko_asset_platform_id }
-  })), [networkQuery.data])
+  })), [network.data])
 
-  return { networks, isLoading: networkQuery?.isLoading }
+  return { networks, isLoading: network?.isLoading }
 }

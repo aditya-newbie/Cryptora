@@ -3,7 +3,7 @@ import type MarketCoin from "../types/MarketCoin";
 import type { TrendingResponse } from "../types/TrendingCoin";
 import type GlobalMarketResponse from "../types/GlobalMarket";
 import type { CategoryMarkets } from "../types/Dashboard";
-import { fetchMarket, fetchTrending, fetchGlobal, fetchCategory } from "../services/coingecko";
+import { marketQuery, trendingQuery, globalQuery, categoryQuery } from "../queries/coingecko";
 
 interface DashboardApi {
   market: MarketCoin[] | undefined,
@@ -18,48 +18,35 @@ interface DashboardApi {
 
 export default function useDashboard(): DashboardApi {
 
-  const marketQuery = useQuery({
-    queryKey: ["market"],
-    queryFn: fetchMarket
-  })
-  const trendingQuery = useQuery({
-    queryKey: ["trending"],
-    queryFn: fetchTrending
-  })
-  const globalQuery = useQuery({
-    queryKey: ["global"],
-    queryFn: fetchGlobal
-  })
-  const categoryQuery = useQuery({
-    queryKey: ["categories"],
-    queryFn: fetchCategory,
-    staleTime: 1000 * 60 * 60 * 24 * 14,
-  })
+  const market = useQuery(marketQuery())
+  const trending = useQuery(trendingQuery())
+  const global = useQuery(globalQuery())
+  const category = useQuery(categoryQuery())
 
   let error = null;
 
-  if (marketQuery.isError) {
-    error = marketQuery.error
+  if (market.isError) {
+    error = market.error
   }
-  if (trendingQuery.isError) {
-    error = trendingQuery.error
+  if (trending.isError) {
+    error = trending.error
   }
-  if (globalQuery.isError) {
-    error = globalQuery.error
+  if (global.isError) {
+    error = global.error
   }
-  if (categoryQuery.isError) {
-    error = categoryQuery.error
+  if (category.isError) {
+    error = category.error
   }
 
   return {
-    market: marketQuery.data,
-    trending: trendingQuery.data,
-    global: globalQuery.data,
-    categories: categoryQuery.data,
-    isLoading: marketQuery.isLoading || trendingQuery.isLoading || globalQuery.isLoading || categoryQuery.isLoading,
+    market: market.data,
+    trending: trending.data,
+    global: global.data,
+    categories: category.data,
+    isLoading: market.isLoading || trending.isLoading || global.isLoading || category.isLoading,
     error,
-    isError: marketQuery.isError || trendingQuery.isError || globalQuery.isError || categoryQuery.isError,
-    isPending: marketQuery.isPending || trendingQuery.isPending || globalQuery.isPending || categoryQuery.isPending,
+    isError: market.isError || trending.isError || global.isError || category.isError,
+    isPending: market.isPending || trending.isPending || global.isPending || category.isPending,
   }
 
 }
