@@ -22,9 +22,9 @@ export const poolQuery = {
     return queryOptions({
       ...poolQuery.all(selectedNetworkId),
       select: (res) => {
-        const pool = res.data.find(pool => pool.id === poolId)
-        const tokens = res.included.filter(value => value.type === "token") ?? [];
-        const dexs = res.included.filter(value => value.type === "dex") ?? [];
+        const pool = res.data?.find(pool => pool.id === poolId)
+        const tokens = res.included?.filter(value => value.type === "token") ?? [];
+        const dexs = res.included?.filter(value => value.type === "dex") ?? [];
         const baseToken = tokens.find(token => token.id === pool?.relationships.base_token.data.id)
         const quoteToken = tokens.find(token => token.id === pool?.relationships.quote_token.data.id)
         const dex = dexs.find(dex => dex.id === pool?.relationships.dex.data.id)

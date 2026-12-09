@@ -5,8 +5,8 @@ import { getPriceTicks, getTimeTicks } from "../utils/format";
 import type { TimeSpan } from "../app/routes/app/pages/AssetDetails";
 import { getBarChartData } from "../utils/mutate";
 import { useQuery } from "@tanstack/react-query";
-import { fetchCoinMarket } from "../services/coingecko";
 import { getRsiData } from "../utils/calc";
+import { marketChartQuery } from "../queries/coingecko";
 
 interface MarketTrendProp {
   marketTrendData: ChartData[] | undefined;
@@ -204,14 +204,8 @@ export function TreadingVolume({ volumeData, timeSpan }: TreadingVolumeProp) {
 
 export function RsiChart({ coinId, timeSpan }: RsiProp) {
 
-  const { data: hourlyData } = useQuery({
-    queryKey: ["MarketChart", coinId, "90"],
-    queryFn: () => fetchCoinMarket(coinId, "90"),
-  })
-  const { data: dailyData } = useQuery({
-    queryKey: ["MarketChart", coinId, "365"],
-    queryFn: () => fetchCoinMarket(coinId, "365"),
-  })
+  const { data: hourlyData } = useQuery(marketChartQuery(coinId, "90"))
+  const { data: dailyData } = useQuery(marketChartQuery(coinId, "365"))
 
   if (!coinId) return null;
   if (!timeSpan || !hourlyData || !dailyData) return null;
