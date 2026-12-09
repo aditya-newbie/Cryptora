@@ -8,11 +8,12 @@ interface PoolSelectorProps {
   query: string;
   pools: Pool[] | Pools | undefined;
   networkId?: string;
-  poolsPending: boolean;
+  poolIsPending: boolean;
+  poolIsError: boolean;
   setIsSelecting: React.Dispatch<React.SetStateAction<"Network" | "Pool">>;
 }
 
-export function PoolSelector({ query, pools, networkId, poolsPending, setIsSelecting }: PoolSelectorProps) {
+export function PoolSelector({ query, pools, networkId, poolIsPending, poolIsError, setIsSelecting }: PoolSelectorProps) {
   const poolList = Array.isArray(pools) ? pools : (pools?.data ?? []);
   const normalizedQuery = query.toLowerCase().replace(/\s+/g, "");
   const trimmedQuery = query.toLowerCase().trim();
@@ -45,48 +46,51 @@ export function PoolSelector({ query, pools, networkId, poolsPending, setIsSelec
     setIsSelecting("Network")
   }
 
+  if (poolIsPending) return (<div>loading...</div>);
+  if (poolIsError) return (<div>error</div>)
+
+
 
   return (
-    poolsPending ? <div>loading...</div> :
-      <form onSubmit={handlePoolSubmit} className="flex flex-col gap-1.5">
-        {filteredPools.slice(0, 4).map((pool) => {
-          const resolvedNetworkId = networkId ?? pool.id.split("_")[0] ?? "";
+    <form onSubmit={handlePoolSubmit} className="flex flex-col gap-1.5">
+      {filteredPools.slice(0, 4).map((pool) => {
+        const resolvedNetworkId = networkId ?? pool.id.split("_")[0] ?? "";
 
-          return (
-            <label
-              key={pool.id}
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-card-border bg-card px-3  transition-colors hover:bg-card-hover has-checked:border-accent has-checked:bg-accent/15"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <PoolIcon
-                  poolId={pool.id}
-                  networkId={resolvedNetworkId}
-                  size={32}
-                />
-                <span className="truncate text-sm font-semibold text-white/90">
-                  {pool.attributes.name}
-                </span>
-              </div>
-
-              <input
-                type="radio"
-                name="pool-selector"
-                value={pool.id}
-                className="h-4 w-4 shrink-0 cursor-pointer accent-accent"
+        return (
+          <label
+            key={pool.id}
+            className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-card-border bg-card px-3  transition-colors hover:bg-card-hover has-checked:border-accent has-checked:bg-accent/15"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <PoolIcon
+                poolId={pool.id}
+                networkId={resolvedNetworkId}
+                size={32}
               />
-            </label>
-          );
-        })}
+              <span className="truncate text-sm font-semibold text-white/90">
+                {pool.attributes.name}
+              </span>
+            </div>
 
-        <div className="grid grid-cols-12 gap-0.5 h-8">
-          <button className="col-span-5 rounded-lg border border-accent/40 px-4" type="button" onClick={handleBackToNetwork}>
-            Back
-          </button>
-          <button className="col-span-7 bg-accent/90 rounded-lg mx-2" type="submit">
-            Confirm
-          </button>
-        </div>
-      </form>
+            <input
+              type="radio"
+              name="pool-selector"
+              value={pool.id}
+              className="h-4 w-4 shrink-0 cursor-pointer accent-accent"
+            />
+          </label>
+        );
+      })}
+
+      <div className="grid grid-cols-12 gap-0.5 h-8">
+        <button className="col-span-5 rounded-lg border border-accent/40 px-4" type="button" onClick={handleBackToNetwork}>
+          Back
+        </button>
+        <button className="col-span-7 bg-accent/90 rounded-lg mx-2" type="submit">
+          Confirm
+        </button>
+      </div>
+    </form>
   );
 }
 
