@@ -154,6 +154,8 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
     )
   }) ?? []
 
+  
+
   return (
     <div className="bg-card border border-card rounded-xl px-3 py-2">
       <div className="grid grid-cols-17 gap-2.5 items-center">
@@ -198,7 +200,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
                 <div
                   key={network.id}
                   onClick={() => { selectNetwork(network) }}
-                  className="cursor-pointer rounded-lg transition-all duration-150 hover:bg-accent/70">
+                  className="cursor-pointer rounded-lg transition-all duration-150 hover:bg-accent/70 z-20">
                   <NetworkIcon
                     name={network.name}
                     variant="branded"

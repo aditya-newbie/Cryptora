@@ -24,13 +24,12 @@ import { changeTextClass } from "../../../../utils/other";
 import Description from "../../../../components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/AssetCharts";
 import React, { useEffect, useRef, useState } from "react";
-import { getCurrentRsi } from "../../../../utils/calc";
 import { dbPromise, updateUser } from "../../../../db";
 import { useEventListener } from "../../../../hooks/useEventListener";
-import { coinDetailQuery, marketChartQuery } from "../../../../queries/coingecko";
+import { coinDetailQuery } from "../../../../queries/coingecko";
 import AssetTrade from "../../../../components/AssetTrade";
 import useTokenNetwork from "../../../../hooks/useTokenNetwork";
-
+import Pending from "../../../../components/Pending";
 
 export interface TimeSpan {
   time: string,
@@ -45,14 +44,8 @@ const timeSpans: TimeSpan[] = [
   { time: "1Y", days: "365" },
 ]
 
-const primaryChartOptions = ["Price", "Market Cap"]
-
-
 export default function AssetDetails() {
   const { coinId } = useParams();
-  const [activeTimeSpan, setActiveTimeSpan] = useState(timeSpans[0].days);
-  const [activePrimaryChart, setActivePrimaryChart] = useState("Price");
-
   const [isConvertOpen, setIsConvertOpen] = useState(false);
   const [availableBalance, setAvailableBalance] = useState<number | undefined>();
   const [reciveAmount, setReciveAmount] = useState<number | null>(0.00)
@@ -62,7 +55,6 @@ export default function AssetDetails() {
   const tradeDropdownRef = useRef<HTMLDivElement>(null);
 
   const coinDetail = useQuery(coinDetailQuery(coinId));
-  const marketChart = useQuery(marketChartQuery(coinId, activeTimeSpan));
 
   useEffect(() => {
     async function getBalance() {
@@ -86,7 +78,6 @@ export default function AssetDetails() {
   const marketData = coin?.market_data;
   const athChange = marketData?.ath_change_percentage.inr;
   const atlChange = marketData?.atl_change_percentage.inr;
-  const activeTime = timeSpans.find(timeSpan => timeSpan.days === activeTimeSpan);
   const priceChangeTimeframes = [
     { label: "24H", value: marketData?.price_change_percentage_24h },
     { label: "7D", value: marketData?.price_change_percentage_7d },
@@ -119,6 +110,8 @@ export default function AssetDetails() {
     const reciveAmmount = Number((Number(event.target.value) * 1 / currentPrice).toFixed(6));
     setReciveAmount(reciveAmmount);
   }
+
+  if (coinDetail.isPending) return <Pending />
 
   return (
     <main className="min-h-screen bg-canvas px-3 pb-7 text-white sm:px-6">
@@ -296,64 +289,10 @@ export default function AssetDetails() {
         </section>
 
         <section className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,2fr)_minmax(245px,1fr)]">
-          <div className="rounded-xl border border-card-border bg-card p-3 sm:p-4">
-            <div className="flex items-center justify-between pb-1">
-              <div className="flex items-center gap-1.5">
-
-                {primaryChartOptions.map(option => {
-                  return (
-                    <label key={option} className={`rounded-lg border bg-accent/20 px-3.5 py-1 ${activePrimaryChart === option
-                      ? "border-accent bg-accent/20"
-                      : "border-card-border text-gray-300"
-                      }`} >
-                      <span className="text-xs">{option}</span>
-                      <input
-                        type="radio"
-                        name="primary-chart-option"
-                        className="hidden"
-                        value={option}
-                        onChange={e => { setActivePrimaryChart(e.target.value) }}
-                      />
-
-                    </label>
-                  )
-                })}
-
-              </div>
-              <div className="flex items-center rounded-xl border-2 border-card-border">
-                {timeSpans.map(timeSpan => {
-                  return (
-                    <label key={timeSpan.time} className={`px-1.5 rounded-lg ${timeSpan.days === activeTimeSpan
-                      ? "bg-violet-500"
-                      : ""
-                      }`}>
-                      <span className="text-xs text-gray-300">
-                        {timeSpan.time}
-                      </span>
-                      <input
-                        type="radio"
-                        name="time-span"
-                        className="hidden"
-                        value={timeSpan.days}
-                        onChange={(e) => setActiveTimeSpan(e.target.value)}
-                      />
-                    </label>
-                  )
-                })}
-              </div>
-            </div>
-
-            <div className="mt-1 h-50 sm:h-[250px]">
-              <MarketTrend
-                marketTrendData={
-                  activePrimaryChart === "Price"
-                    ? marketChart?.data?.price
-                    : marketChart?.data?.market_caps
-                }
-                timeSpan={activeTime}
-              />
-            </div>
-          </div>
+          <MarketTrend
+            coinId={coinId}
+            timeSpans={timeSpans}
+          />
 
           <aside className="rounded-xl border border-card-border bg-card p-3 sm:p-4">
             <h2 className="text-sm font-bold">Market Statistics</h2>
@@ -448,27 +387,10 @@ export default function AssetDetails() {
 
               </div>
               <div className="h-[105px]">
-                <TreadingVolume volumeData={marketChart?.data?.total_volumes} timeSpan={activeTime} />
+                <TreadingVolume coinId={coinId} timeSpans={timeSpans} />
               </div>
             </div>
-
-            <div className="rounded-xl border border-card-border p-2.5">
-              <div className="mb-1 flex items-center justify-between text-[10px]">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  RSI (14)
-                  <Info className="h-3 w-3 text-gray-400" />
-                </span>
-                <span className="font-bold">
-                  {getCurrentRsi(marketChart?.data?.price, activeTime?.time)}
-                  <span className="ml-1 rounded-full border border-card-border px-2 py-0.5 text-[9px] font-normal text-gray-300">
-                    Neutral
-                  </span>
-                </span>
-              </div>
-              <div className="h-[105px]">
-                <RsiChart coinId={coinId} timeSpan={activeTime} />
-              </div>
-            </div>
+            <RsiChart coinId={coinId} timeSpans={timeSpans} />
           </div>
         </section>
 

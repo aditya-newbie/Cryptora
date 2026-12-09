@@ -3,6 +3,7 @@ import type { Pool, Pools } from "../types/trade";
 import { useNavigate } from "react-router";
 import type React from "react";
 import { addRecentPool } from "../utils/other";
+import { CardPending } from "./Pending";
 
 interface PoolSelectorProps {
   query: string;
@@ -46,10 +47,8 @@ export function PoolSelector({ query, pools, networkId, poolIsPending, poolIsErr
     setIsSelecting("Network")
   }
 
-  if (poolIsPending) return (<div>loading...</div>);
+  if (poolIsPending) return <CardPending />;
   if (poolIsError) return (<div>error</div>)
-
-
 
   return (
     <form onSubmit={handlePoolSubmit} className="flex flex-col gap-1.5">

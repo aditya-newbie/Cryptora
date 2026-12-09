@@ -20,6 +20,7 @@ import {
 } from "../../../../utils/mutate";
 import { useMemo } from "react";
 import AssetTable from "../../../../components/AssetTable";
+import Pending from "../../../../components/Pending";
 
 export default function Dashboard() {
 
@@ -43,11 +44,10 @@ export default function Dashboard() {
     return filter24hChange(change24h, filteredByMarketCap);
   }, [category, categories, market, marketCap, change24h])
 
-
-  if (isPending) {
-    return <div className="p-6 text-gray-300">Loading market data...</div>;
-  }
-
+  const marketBreadth = getMarketBreadth(market);
+  const marketCapChangePercentage = global?.data.market_cap_change_percentage_24h_usd;
+  const fearGreedIndex = global?.data.fear_and_greed_index;
+  
   if (error) {
     return (
       <div className="p-6 text-loss">
@@ -55,10 +55,8 @@ export default function Dashboard() {
       </div>
     );
   }
-
-  const marketBreadth = getMarketBreadth(market);
-  const marketCapChangePercentage = global?.data?.market_cap_change_percentage_24h_usd;
-  const fearGreedIndex = global?.data?.fear_and_greed_index;
+  
+  if (isPending) return <Pending />
 
   return (
     <div className="font-body min-h-screen bg-canvas text-white">
@@ -107,14 +105,14 @@ export default function Dashboard() {
                 <span>Market Breadth</span>
                 <Info className="h-3.5 w-3.5 text-gray-500" />
                 <span className="ml-4 text-gray-400">
-                  <span className="text-gain text-xs">{formatNumber(marketBreadth.advancing)}%</span>
+                  <span className="text-gain text-xs">{formatNumber(marketBreadth?.advancing)}%</span>
                   <span className="mx-1">·</span>
-                  <span className="text-loss text-xs">{formatNumber(marketBreadth.declining)}%</span>
+                  <span className="text-loss text-xs">{formatNumber(marketBreadth?.declining)}%</span>
                 </span>
               </div>
               <div className="mt-2.5 flex h-2 w-64 overflow-hidden rounded-full">
-                <div className="bg-gain" style={{ width: `${marketBreadth.advancing}%` }}></div>
-                <div className="bg-loss" style={{ width: `${marketBreadth.declining}%` }}></div>
+                <div className="bg-gain" style={{ width: `${marketBreadth?.advancing}%` }}></div>
+                <div className="bg-loss" style={{ width: `${marketBreadth?.declining}%` }}></div>
               </div>
             </div>
           </div>

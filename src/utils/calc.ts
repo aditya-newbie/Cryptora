@@ -6,11 +6,9 @@ interface MarketBreadth {
   declining: number,
 }
 
-export function getMarketBreadth(market: MarketCoin[] | undefined): MarketBreadth {
+export function getMarketBreadth(market: MarketCoin[] | undefined): MarketBreadth | undefined {
 
-  if (!market) {
-    throw new Error("Market is undefined")
-  }
+  if (!market) return;
 
   const total = market.length;
   const advancing = Number(((market.filter(coin => {

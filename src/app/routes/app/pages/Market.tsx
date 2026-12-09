@@ -12,10 +12,11 @@ import { useFilterStore } from "../../../../stores/dashboard-filter-store";
 import React, { useMemo, useState } from "react";
 import useMarket from "../../../../hooks/useMarket";
 import AssetTable from "../../../../components/AssetTable";
+import Pending from "../../../../components/Pending";
 
 export default function Market() {
 
-  const { market, trending, categories } = useMarket();
+  const { market, trending, categories, isPending } = useMarket();
 
   const [selectedTabPill, setSelectedTabPill] = useState("all")
   const [search, setSearch] = useState("");
@@ -62,6 +63,8 @@ export default function Market() {
     setSearch(event.target.value)
   }
 
+  if (isPending) return <Pending/>
+  
   return (
     <div className="font-body min-h-screen bg-canvas text-white">
       <div className="mx-auto max-w-350 px-6 py-4">
