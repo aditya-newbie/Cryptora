@@ -7,26 +7,27 @@ export default function useMarket() {
   const trending = useQuery(trendingQuery())
   const market = useQuery(marketQuery())
   const category = useQuery(categoryQuery())
-
-  let error = null;
-
-  if (market.isError) {
-    error = market.error
-  }
-  if (trending.isError) {
-    error = trending.error
-  }
-  if (category.isError) {
-    error = category.error
-  }
-
+  
   return {
-    market: market.data,
-    trending: trending.data,
-    categories: category.data,
-    isLoading: market.isLoading || trending.isLoading || category.isLoading,
-    error,
-    isError: market.isError || trending.isError || category.isError,
-    isPending: market.isPending || trending.isPending || category.isPending,
+    market: {
+      marketData: market.data,
+      marketIsPending: market.isPending,
+      marketError: market.error,
+      marketIsError: market.isError,
+      marketReFetch: market.refetch
+    },
+    trending: {
+      trendingData: trending.data,
+      trendingIsPending: trending.isPending,
+      trendingError: trending.error,
+      trendingIsError: trending.isError,
+      trendingReFetch: trending.refetch
+    },
+    categories: {
+      categoriesData: category.data,
+      categoriesIsPending: category.isPending,
+      categoriesError: category.error,
+      categoriesIsError: category.isError,
+    },
   }
 }

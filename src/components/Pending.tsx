@@ -38,12 +38,9 @@ export function CardPending({ message, className = "" }: CardPendingProps) {
     <div
       role="status"
       aria-live="polite"
-      className={`font-body relative h-full w-full min-h-16 overflow-hidden rounded-xl border border-card-border bg-card/70 ${className}`}
+      className={`font-body flex h-full w-full flex-col p-2 ${className}`}
     >
-      <div
-        aria-hidden="true"
-        className="animate-shimmer pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/10 to-transparent"
-      />
+      <div className="w-full flex-1 animate-pulse rounded-xl border border-card-border bg-card/70" />
       <span className="sr-only">{message ?? "Loading..."}</span>
     </div>
   );

@@ -12,11 +12,14 @@ import { useFilterStore } from "../../../../stores/dashboard-filter-store";
 import React, { useMemo, useState } from "react";
 import useMarket from "../../../../hooks/useMarket";
 import AssetTable from "../../../../components/AssetTable";
-import Pending from "../../../../components/Pending";
 
 export default function Market() {
 
-  const { market, trending, categories, isPending } = useMarket();
+  const {
+    market: { marketData, marketIsPending, marketError, marketIsError, marketReFetch },
+    trending: { trendingData },
+    categories: { categoriesData },
+  } = useMarket();
 
   const [selectedTabPill, setSelectedTabPill] = useState("all")
   const [search, setSearch] = useState("");
@@ -35,12 +38,12 @@ export default function Market() {
   const volume24hFilters = useFilterStore((state) => state.volume24hFilters);
 
   const filteredSelected = useMemo(() => {
-    const filteredTab = filterTabPill(selectedTabPill, market, trending)
-    const filteredCategory = filterCategory(category, categories, filteredTab);
+    const filteredTab = filterTabPill(selectedTabPill, marketData, trendingData)
+    const filteredCategory = filterCategory(category, categoriesData, filteredTab);
     const filteredMarketCap = filterMarketCap(marketCap, filteredCategory);
     const filteredVolume24h = filterVolume24h(volume24h, filteredMarketCap);
     return filter24hChange(change24h, filteredVolume24h);
-  }, [selectedTabPill, trending, market, categories, category, marketCap, volume24h, change24h])
+  }, [selectedTabPill, trendingData, marketData, categoriesData, category, marketCap, volume24h, change24h])
 
   function filterSearch(search: string,) {
     return filteredSelected.filter((coin) => {
@@ -63,7 +66,7 @@ export default function Market() {
     setSearch(event.target.value)
   }
 
-  if (isPending) return <Pending/>
+
   
   return (
     <div className="font-body min-h-screen bg-canvas text-white">
@@ -178,7 +181,13 @@ export default function Market() {
 
         </div>
 
-        <AssetTable marketData={filteredMarket} />
+        <AssetTable
+          marketData={filteredMarket}
+          isPending={marketIsPending}
+          isError={marketIsError}
+          error={marketError}
+          reFetch={marketReFetch}
+        />
       </div>
     </div>
   );

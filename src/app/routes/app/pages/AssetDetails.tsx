@@ -30,6 +30,7 @@ import { coinDetailQuery } from "../../../../queries/coingecko";
 import AssetTrade from "../../../../components/AssetTrade";
 import useTokenNetwork from "../../../../hooks/useTokenNetwork";
 import Pending from "../../../../components/Pending";
+import ErrorState from "../../../../components/ErrorState";
 
 export interface TimeSpan {
   time: string,
@@ -112,6 +113,14 @@ export default function AssetDetails() {
   }
 
   if (coinDetail.isPending) return <Pending />
+
+  if (coinDetail.isError) return (
+    <ErrorState
+      message={coinDetail.error.message ?? "Something went wrong"}
+      cols
+      onRetry={coinDetail.refetch}
+    />
+  )
 
   return (
     <main className="min-h-screen bg-canvas px-3 pb-7 text-white sm:px-6">
