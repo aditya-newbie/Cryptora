@@ -38,13 +38,13 @@ export function CardPending({ message, className = "" }: CardPendingProps) {
     <div
       role="status"
       aria-live="polite"
-      className={`font-body flex h-full w-full min-h-0 flex-col items-center justify-center gap-2 p-3 text-center ${className}`}
+      className={`font-body relative h-full w-full min-h-16 overflow-hidden rounded-xl border border-card-border bg-card/70 ${className}`}
     >
-      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-2 border-card-border" />
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-transparent border-t-accent border-r-accent/40" />
-      </div>
-      {message && <p className="text-xs font-medium text-gray-400">{message}</p>}
+      <div
+        aria-hidden="true"
+        className="animate-shimmer pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/10 to-transparent"
+      />
+      <span className="sr-only">{message ?? "Loading..."}</span>
     </div>
   );
 }

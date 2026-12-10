@@ -134,13 +134,13 @@ const emptyPool: Pool = {
 export default function TrendingTerminal() {
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const { networks, isPending: isNetworkPending } = useNetwork();
+  const { networks, isFetching: isNetworkFetching } = useNetwork();
   const selectedNetworkId = searchParams.get("network");
   const selectedPoolId = searchParams.get("pool");
   const currentNetwork = networks.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
 
   const { data: rateData, isError: isRateError } = useQuery(RateQuery());
-  const { data: pools, isPending: isPoolsPending } = useQuery(poolQuery.all(selectedNetworkId));
+  const { data: pools, isFetching: isPoolsFetching } = useQuery(poolQuery.all(selectedNetworkId));
   const { data: included } = useQuery(poolQuery.included(selectedNetworkId, selectedPoolId))
 
   const inrRate = rateData?.rates?.INR;
@@ -198,7 +198,7 @@ export default function TrendingTerminal() {
 
   }
 
-  if (isNetworkPending || isPoolsPending) return <Pending />
+  if (isNetworkFetching || isPoolsFetching) return <Pending />
 
   return (
     <div className="min-h-screen bg-canvas text-white font-body px-4 p-2 md:p-4">

@@ -20,11 +20,17 @@ import {
 } from "../../../../utils/mutate";
 import { useMemo } from "react";
 import AssetTable from "../../../../components/AssetTable";
-import Pending from "../../../../components/Pending";
+import { CardPending } from "../../../../components/Pending";
+
 
 export default function Dashboard() {
 
-  const { market, trending, global, categories, error, isPending } = useDashboard();
+  const {
+    market: { marketData },
+    trending: { trendingData, trendingIsPending },
+    global: { globalData },
+    categories: { categoriesData },
+  } = useDashboard();
 
   const { category, categoryFilters, setCategory, marketCap, marketCapFilters, setMarketCap, change24h, change24hFilters, setChange24h } = useFilterStore(useShallow((state) => ({
     category: state.category,
@@ -39,52 +45,45 @@ export default function Dashboard() {
   })))
 
   const filteredMarket = useMemo(() => {
-    const filteredCategory = filterCategory(category, categories, market);
+    const filteredCategory = filterCategory(category, categoriesData, marketData);
     const filteredByMarketCap = filterMarketCap(marketCap, filteredCategory);
     return filter24hChange(change24h, filteredByMarketCap);
-  }, [category, categories, market, marketCap, change24h])
+  }, [category, categoriesData, marketData, marketCap, change24h])
 
-  const marketBreadth = getMarketBreadth(market);
-  const marketCapChangePercentage = global?.data.market_cap_change_percentage_24h_usd;
-  const fearGreedIndex = global?.data.fear_and_greed_index;
-  
-  if (error) {
-    return (
-      <div className="p-6 text-loss">
-        Could not load market data: {error.message}
-      </div>
-    );
-  }
-  
-  if (isPending) return <Pending />
+  const marketBreadth = getMarketBreadth(marketData);
+  const marketCapChangePercentage = globalData?.data.market_cap_change_percentage_24h_usd;
+  const fearGreedIndex = globalData?.data.fear_and_greed_index;
+
 
   return (
     <div className="font-body min-h-screen bg-canvas text-white">
       {/* ── Ticker Tape ── */}
-      <div className="w-full overflow-x-auto scrollbar-hide border-b border-card bg-canvas">
-        <div className="flex items-center gap-8 px-6 py-2.5 whitespace-nowrap min-w-max">
 
-          {trending?.coins.map(coin => {
-            return (
-              <div key={coin.item.id} className="flex items-center gap-2">
-                <img
-                  className="flex h-5 w-5 items-center justify-center"
-                  src={coin.item.thumb}
-                  alt={coin.item.name}
-                />
-                <span className="text-sm text-gray-300">{coin.item.name}</span>
-                <span className="text-sm font-medium tabular-nums">₹{formatNumber(coin.item.data.price)}</span>
-                <span className={`text-sm 
+      {trendingIsPending ? <CardPending /> :
+        <div className="w-full overflow-x-auto scrollbar-hide border-b border-card bg-canvas">
+          <div className="flex items-center gap-8 px-6 py-2.5 whitespace-nowrap min-w-max">
+
+            {trendingData?.coins.map(coin => {
+              return (
+                <div key={coin.item.id} className="flex items-center gap-2">
+                  <img
+                    className="flex h-5 w-5 items-center justify-center"
+                    src={coin.item.thumb}
+                    alt={coin.item.name}
+                  />
+                  <span className="text-sm text-gray-300">{coin.item.name}</span>
+                  <span className="text-sm font-medium tabular-nums">₹{formatNumber(coin.item.data.price)}</span>
+                  <span className={`text-sm 
                   ${coin.item.data.price_change_percentage_24h.inr >= 0
-                    ? "text-gain"
-                    : "text-loss"
-                  } 
+                      ? "text-gain"
+                      : "text-loss"
+                    } 
                   tabular-nums`}>{formatNumber(coin.item.data.price_change_percentage_24h.inr)}%</span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>}
 
       {/* ── Main Content ── */}
       <div className="mx-auto max-w-350 px-6 py-8">
@@ -125,7 +124,7 @@ export default function Dashboard() {
                 <DollarSign className="h-4 w-4 text-accent" />
                 <span>Total Market Cap</span>
               </div>
-              <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(global?.data?.total_market_cap?.inr)}</p>
+              <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_market_cap?.inr)}</p>
               <p className={
                 `mt-1 text-sm tabular-nums 
                 ${(marketCapChangePercentage ?? 1) >= 0 ? "text-gain" : "text-loss"}`
@@ -138,15 +137,15 @@ export default function Dashboard() {
                 <BarChart3 className="h-4 w-4 text-accent" />
                 <span>24h Volume</span>
               </div>
-              <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(global?.data?.total_volume?.inr)}</p>
+              <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_volume?.inr)}</p>
               <p
                 className={
                   `mt-1 text-sm tabular-nums
-                   ${(global?.data?.volume_change_percentage_24h_usd ?? 1) >= 0
+                   ${(globalData?.data?.volume_change_percentage_24h_usd ?? 1) >= 0
                     ? "text-gain"
                     : "text-loss"}`
                 }
-              >{formatNumber(global?.data?.volume_change_percentage_24h_usd)}%</p>
+              >{formatNumber(globalData?.data?.volume_change_percentage_24h_usd)}%</p>
             </div>
 
             {/* Market Sentiment */}
@@ -170,7 +169,7 @@ export default function Dashboard() {
                 <Bitcoin className="h-4 w-4 text-accent" />
                 <span>BTC Dominance</span>
               </div>
-              <p className="mt-4 text-3xl font-bold tabular-nums">{(global?.data?.market_cap_percentage.btc)?.toFixed(1)}%</p>
+              <p className="mt-4 text-3xl font-bold tabular-nums">{(globalData?.data?.market_cap_percentage.btc)?.toFixed(1)}%</p>
             </div>
           </div>
         </div>

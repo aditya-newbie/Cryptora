@@ -1,8 +1,10 @@
 import React from "react";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
-import { QueryClient } from "@tanstack/react-query"
+import { QueryCache, QueryClient } from "@tanstack/react-query"
 import { storage } from "../db";
+import { toast, Toaster } from "sonner"
+
 
 interface ChildrenProps {
   children: React.ReactNode;
@@ -19,7 +21,14 @@ const queryClient = new QueryClient({
       staleTime: 1000 * 60 * 5,
       gcTime: 1000 * 60 * 60 * 24 * 15,
     }
-  }
+  },
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      if (query.state.data !== undefined) {
+        toast.error(error.message)
+      }
+    }
+  })
 })
 
 export default function AppProvider({ children }: ChildrenProps) {
@@ -29,6 +38,7 @@ export default function AppProvider({ children }: ChildrenProps) {
       maxAge: 1000 * 60 * 60 * 24 * 15,
     }}
     >
+      <Toaster theme="dark" position="bottom-right" richColors />
       {children}
     </PersistQueryClientProvider>
   )
