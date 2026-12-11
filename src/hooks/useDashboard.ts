@@ -11,21 +11,21 @@ interface DashboardApi {
     isMarketPending: boolean;
     marketError: Error | null;
     isMarketError: boolean;
-    marketReFetch(): void;
+    marketRefetch(): void;
   };
   trending: {
     trendingData: TrendingResponse | undefined;
     isTrendingPending: boolean;
     trendingError: Error | null;
     isTrendingError: boolean;
-    trendingReFetch(): void;
+    trendingRefetch(): void;
   };
   global: {
     globalData: GlobalMarketResponse | undefined;
     isGlobalPending: boolean;
     globalError: Error | null;
     isGlobalError: boolean;
-    globalReFetch(): void;
+    globalRefetch(): void;
   };
   categories: {
     categoriesData: CategoryMarkets | undefined;
@@ -49,21 +49,21 @@ export default function useDashboard(): DashboardApi {
       isMarketPending: market.isPending,
       marketError: market.error,
       isMarketError: market.isError,
-      marketReFetch: market.refetch
+      marketRefetch: market.refetch
     },
     trending: {
       trendingData: trending.data,
       isTrendingPending: trending.isPending,
       trendingError: trending.error,
       isTrendingError: trending.isError,
-      trendingReFetch: trending.refetch
+      trendingRefetch: trending.refetch
     },
     global: {
       globalData: global.data,
       isGlobalPending: global.isPending,
       globalError: global.error,
       isGlobalError: global.isError,
-      globalReFetch: global.refetch,
+      globalRefetch: global.refetch,
     },
     categories: {
       categoriesData: category.data,

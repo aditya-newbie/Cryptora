@@ -26,9 +26,9 @@ import ErrorState from "../../../../components/ErrorState";
 export default function Dashboard() {
 
   const {
-    market: { marketData, isMarketPending, marketError, isMarketError, marketReFetch },
-    trending: { trendingData, isTrendingPending, isTrendingError, trendingError, trendingReFetch },
-    global: { globalData, isGlobalPending, globalError, isGlobalError, globalReFetch },
+    market: { marketData, isMarketPending, marketError, isMarketError, marketRefetch },
+    trending: { trendingData, isTrendingPending, isTrendingError, trendingError, trendingRefetch },
+    global: { globalData, isGlobalPending, globalError, isGlobalError, globalRefetch },
     categories: { categoriesData },
   } = useDashboard();
 
@@ -63,7 +63,7 @@ export default function Dashboard() {
           !trendingData && isTrendingError ?
             <ErrorState
               message={trendingError?.message ?? "Something went wrong"}
-              onRetry={trendingReFetch}
+              onRetry={trendingRefetch}
             /> : (
               <div className="w-full overflow-x-auto scrollbar-hide border-b border-card bg-canvas">
                 <div className="flex items-center gap-8 px-2 py-1.5 whitespace-nowrap min-w-max">
@@ -97,100 +97,108 @@ export default function Dashboard() {
         {/* ── Overview Header + Stats Cards ── */}
         <section className="flex flex-col gap-6 lg:flex-row lg:items-stretch lg:justify-between">
 
-          {isGlobalPending ? <CardPending className="min-h-36 flex-1" /> : (
+          {isMarketPending ? <CardPending className="min-h-36 flex-2" /> : (
+            !marketData && isMarketError ? (
+              <ErrorState
+                message={marketError?.message ?? "Something went wrong"}
+                onRetry={marketRefetch}
+                cols
+                className="min-h-36 flex-2"
+              />
+            ) : (
+              <div className="flex flex-col justify-between gap-2.5">
+                <div>
+                  <h1 className="text-2xl font-bold leading-tight">Overview</h1>
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    Your portfolio, market overview and top assets.
+                  </p>
+                </div>
+
+                {/* Market Breadth Card */}
+                <div className="w-full rounded-xl border border-card bg-card px-4 py-3 sm:w-fit">
+                  <div className="flex items-center gap-2 text-xs text-gray-300">
+                    <span>Market Breadth</span>
+                    <Info className="h-3.5 w-3.5 text-gray-500" />
+                    <span className="ml-4 text-gray-400">
+                      <span className="text-xs text-gain">{formatNumber(marketBreadth?.advancing)}%</span>
+                      <span className="mx-1">·</span>
+                      <span className="text-xs text-loss">{formatNumber(marketBreadth?.declining)}%</span>
+                    </span>
+                  </div>
+                  <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full sm:w-60">
+                    <div className="bg-gain" style={{ width: `${marketBreadth?.advancing}%` }}></div>
+                    <div className="bg-loss" style={{ width: `${marketBreadth?.declining}%` }}></div>
+                  </div>
+                </div>
+              </div>
+            )
+          )}
+
+          {isGlobalPending ? <CardPending className="min-h-36 flex-7" /> : (
             !globalData && isGlobalError ? (
               <ErrorState
                 message={globalError?.message ?? "Something went wrong"}
-                onRetry={globalReFetch}
+                onRetry={globalRefetch}
                 cols
-                className="min-h-36 flex-1"
+                className="min-h-36 flex-7"
               />
             ) : (
-              <>
-                {/* Left: Title + Market Breadth */}
-                <div className="flex flex-col justify-between gap-2.5">
-                  <div>
-                    <h1 className="text-2xl font-bold leading-tight">Overview</h1>
-                    <p className="mt-0.5 text-xs text-gray-400">
-                      Your portfolio, market overview and top assets.
-                    </p>
+              <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+                {/* Total Market Cap */}
+                <div className="rounded-xl border border-card bg-card px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <DollarSign className="h-4 w-4 text-accent" />
+                    <span>Total Market Cap</span>
                   </div>
-
-                  {/* Market Breadth Card */}
-                  <div className="w-full rounded-xl border border-card bg-card px-4 py-3 sm:w-fit">
-                    <div className="flex items-center gap-2 text-xs text-gray-300">
-                      <span>Market Breadth</span>
-                      <Info className="h-3.5 w-3.5 text-gray-500" />
-                      <span className="ml-4 text-gray-400">
-                        <span className="text-xs text-gain">{formatNumber(marketBreadth?.advancing)}%</span>
-                        <span className="mx-1">·</span>
-                        <span className="text-xs text-loss">{formatNumber(marketBreadth?.declining)}%</span>
-                      </span>
-                    </div>
-                    <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full sm:w-60">
-                      <div className="bg-gain" style={{ width: `${marketBreadth?.advancing}%` }}></div>
-                      <div className="bg-loss" style={{ width: `${marketBreadth?.declining}%` }}></div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: Stats Cards */}
-                <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-                  {/* Total Market Cap */}
-                  <div className="rounded-xl border border-card bg-card px-6 py-5">
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <DollarSign className="h-4 w-4 text-accent" />
-                      <span>Total Market Cap</span>
-                    </div>
-                    <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_market_cap?.inr)}</p>
-                    <p className={
-                      `mt-1 text-sm tabular-nums 
+                  <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_market_cap?.inr)}</p>
+                  <p className={
+                    `mt-1 text-sm tabular-nums 
                   ${(marketCapChangePercentage ?? 1) >= 0 ? "text-gain" : "text-loss"}`
-                    }>{formatNumber(marketCapChangePercentage)}%</p>
-                  </div>
+                  }>{formatNumber(marketCapChangePercentage)}%</p>
+                </div>
 
-                  {/* 24h Volume */}
-                  <div className="rounded-xl border border-card bg-card px-6 py-5">
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <BarChart3 className="h-4 w-4 text-accent" />
-                      <span>24h Volume</span>
-                    </div>
-                    <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_volume?.inr)}</p>
-                    <p
-                      className={
-                        `mt-1 text-sm tabular-nums
+                {/* 24h Volume */}
+                <div className="rounded-xl border border-card bg-card px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <BarChart3 className="h-4 w-4 text-accent" />
+                    <span>24h Volume</span>
+                  </div>
+                  <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_volume?.inr)}</p>
+                  <p
+                    className={
+                      `mt-1 text-sm tabular-nums
                     ${(globalData?.data?.volume_change_percentage_24h_usd ?? 1) >= 0
-                          ? "text-gain"
-                          : "text-loss"}`
-                      }
-                    >{formatNumber(globalData?.data?.volume_change_percentage_24h_usd)}%</p>
-                  </div>
+                        ? "text-gain"
+                        : "text-loss"}`
+                    }
+                  >{formatNumber(globalData?.data?.volume_change_percentage_24h_usd)}%</p>
+                </div>
 
-                  {/* Market Sentiment */}
-                  <div className="rounded-xl border border-card bg-card px-6 py-5">
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <Gauge className="h-4 w-4 text-accent" />
-                      <span>Market Sentiment</span>
-                    </div>
-                    <div className="mt-3 flex flex-col items-center">
-                      <span className="text-3xl font-bold tabular-nums">{fearGreedIndex?.value}</span>
-                      <span className={
-                        `mt-1 text-sm 
+                {/* Market Sentiment */}
+                <div className="rounded-xl border border-card bg-card px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <Gauge className="h-4 w-4 text-accent" />
+                    <span>Market Sentiment</span>
+                  </div>
+                  <div className="mt-3 flex flex-col items-center">
+                    <span className="text-3xl font-bold tabular-nums">{fearGreedIndex?.value}</span>
+                    <span className={
+                      `mt-1 text-sm 
                     ${(fearGreedIndex?.sentiment === "fear") || (fearGreedIndex?.sentiment === "extreme_fear") ? "text-loss" : "text-gain"}`
-                      }>{capitalise(fearGreedIndex?.sentiment)}</span>
-                    </div>
-                  </div>
-
-                  {/* BTC Dominance */}
-                  <div className="rounded-xl border border-card bg-card px-6 py-5">
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <Bitcoin className="h-4 w-4 text-accent" />
-                      <span>BTC Dominance</span>
-                    </div>
-                    <p className="mt-4 text-3xl font-bold tabular-nums">{(globalData?.data?.market_cap_percentage.btc)?.toFixed(1)}%</p>
+                    }>{capitalise(fearGreedIndex?.sentiment)}</span>
                   </div>
                 </div>
-              </>
+
+                {/* BTC Dominance */}
+                <div className="rounded-xl border border-card bg-card px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <Bitcoin className="h-4 w-4 text-accent" />
+                    <span>BTC Dominance</span>
+                  </div>
+                  <p className="mt-4 text-3xl font-bold tabular-nums">{(globalData?.data?.market_cap_percentage.btc)?.toFixed(1)}%</p>
+                </div>
+              </div>
+
             ))}
         </section>
 
@@ -218,7 +226,7 @@ export default function Dashboard() {
           isPending={isMarketPending}
           isError={isMarketError}
           error={marketError}
-          reFetch={marketReFetch}
+          reFetch={marketRefetch}
         />
       </div>
     </main>

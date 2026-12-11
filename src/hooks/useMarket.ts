@@ -7,7 +7,7 @@ export default function useMarket() {
   const trending = useQuery(trendingQuery())
   const market = useQuery(marketQuery())
   const category = useQuery(categoryQuery())
-  
+
   return {
     market: {
       marketData: market.data,
