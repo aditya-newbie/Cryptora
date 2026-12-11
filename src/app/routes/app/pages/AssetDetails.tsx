@@ -119,6 +119,7 @@ export default function AssetDetails() {
       message={coinDetail.error.message ?? "Something went wrong"}
       cols
       onRetry={coinDetail.refetch}
+      className="min-h-[calc(100vh-4.5rem)]"
     />
   )
 
@@ -177,7 +178,7 @@ export default function AssetDetails() {
             ))}
           </div>
 
-          <div className="relative ml-3 flex shrink-0 items-center gap-2">
+          <div className="relative flex flex-wrap items-center gap-2 sm:ml-3">
             <button
               type="button"
               className={`flex h-9 min-w-24 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition hover:opacity-90 ${tokenNetworks
@@ -214,65 +215,70 @@ export default function AssetDetails() {
             </button>
 
             <form
-              className={`bg-card absolute top-13 right-12 h-58 w-44 border border-card rounded-xl px-3 py-2 ${isConvertOpen
+              className={`bg-card absolute top-12 right-0 z-30 w-64 border border-card-border rounded-xl p-3 shadow-2xl sm:right-12 ${isConvertOpen
                 ? "visible"
                 : "hidden"
                 }`}
               onSubmit={handleConvert}
               ref={convertDropdownRef}
             >
-              <p className="text-slate-400 text-xs font-semibold flex items-center justify-between">
+              <div className="text-slate-400 text-xs font-semibold flex items-center justify-between">
                 <span>
                   <ArrowLeftRight className="size-3 inline-block mr-2 -translate-y-[1px]" />
                   Convert {coinDetail.data?.symbol.toUpperCase()}
                 </span>
-                <button>
-                  <X className="size-3" />
+                <button
+                  type="button"
+                  aria-label="Close convert"
+                  onClick={() => setIsConvertOpen(false)}
+                  className="rounded p-0.5 text-slate-400 hover:text-white"
+                >
+                  <X className="size-3.5" />
                 </button>
-              </p>
+              </div>
               <p
-                className="text-[8px] text-slate-300 mt-2 text-right"
-              >Current Balance: {availableBalance}</p>
+                className="text-[10px] text-slate-300 mt-2 text-right"
+              >Current Balance: {availableBalance ?? 0}</p>
 
               <div className="relative mt-4">
-                <span className="absolute -top-2 left-1 text-slate-400 text-[10px] bg-card">
+                <span className="absolute -top-2 left-1.5 text-slate-400 text-[10px] bg-card px-1">
                   Amount
                 </span>
-                <div className="border border-accent/40 rounded-md px-1 h-8 text-gray-200  ">
+                <div className="flex items-center justify-between border border-accent/40 rounded-md px-2 h-8 text-gray-200">
                   <input
-                    className="outline-0 h-full text-xs leading-none w-3/4 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="outline-0 h-full text-xs leading-none w-full min-w-0 bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     name="amount"
                     type="number"
                     inputMode="decimal"
                     placeholder="0.00"
                     onChange={handleConvertAmount}
                   />
-                  <span className="text-xs">INR</span>
+                  <span className="ml-2 shrink-0 text-xs">INR</span>
                 </div>
               </div>
               <div
                 className="border border-accent/60 rounded-full size-5 flex items-center justify-center mx-auto mt-2">
-                <ArrowDown className="size-4 text-gray-100 stroke-2" />
+                <ArrowDown className="size-3.5 text-gray-100 stroke-2" />
               </div>
               <div className="relative mt-2">
-                <span className="absolute -top-2 left-1 text-slate-400 text-[10px] bg-card">
-                  You Recive
+                <span className="absolute -top-2 left-1.5 text-slate-400 text-[10px] bg-card px-1">
+                  You Receive
                 </span>
-                <div className="border border-accent/40 bg-accent/5 rounded-md px-1 h-8 text-gray-200 text-xs pt-2">
-                  <span className="mr-25">{reciveAmount}</span>
-                  {coinDetail.data?.symbol.toUpperCase()}
+                <div className="flex items-center justify-between border border-accent/40 bg-accent/5 rounded-md px-2 h-8 text-gray-200 text-xs">
+                  <span className="truncate tabular-nums">{reciveAmount}</span>
+                  <span className="ml-2 shrink-0">{coinDetail.data?.symbol.toUpperCase()}</span>
                 </div>
               </div>
 
-              <p className="text-slate-300 text-[8px] mt-3">
-                Rate:
-                <span className="ml-12">
+              <p className="flex items-center justify-between text-slate-300 text-[10px] mt-3">
+                <span>Rate:</span>
+                <span className="tabular-nums">
                   1 {coinDetail.data?.symbol.toUpperCase()} = {coinDetail.data?.market_data.current_price.inr ?? 0} INR
                 </span>
               </p>
 
               <button
-                className="w-full text-sm bg-accent rounded-md mt-4"
+                className="w-full py-1.5 text-xs font-semibold bg-accent hover:opacity-90 rounded-md mt-3 transition"
                 type="submit"
               >
                 Confirm
@@ -387,18 +393,7 @@ export default function AssetDetails() {
         <section className="mt-2.5 rounded-xl border border-card-border bg-card p-3 sm:p-4">
           <h2 className="text-sm font-bold">Technical &amp; Market Activity</h2>
           <div className="mt-2 grid grid-cols-1 gap-2.5 md:grid-cols-2">
-            <div className="rounded-xl border border-card-border p-2.5">
-              <div className="mb-1 flex items-center justify-between text-[10px]">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  Trading Volume
-                  <Info className="h-3 w-3 text-gray-400" />
-                </span>
-
-              </div>
-              <div className="h-[105px]">
-                <TreadingVolume coinId={coinId} timeSpans={timeSpans} />
-              </div>
-            </div>
+            <TreadingVolume coinId={coinId} timeSpans={timeSpans} />
             <RsiChart coinId={coinId} timeSpans={timeSpans} />
           </div>
         </section>

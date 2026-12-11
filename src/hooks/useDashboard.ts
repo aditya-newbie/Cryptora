@@ -8,30 +8,30 @@ import { marketQuery, trendingQuery, globalQuery, categoryQuery } from "../queri
 interface DashboardApi {
   market: {
     marketData: MarketCoin[] | undefined;
-    marketIsPending: boolean;
+    isMarketPending: boolean;
     marketError: Error | null;
-    marketIsError: boolean;
+    isMarketError: boolean;
     marketReFetch(): void;
   };
   trending: {
     trendingData: TrendingResponse | undefined;
-    trendingIsPending: boolean;
+    isTrendingPending: boolean;
     trendingError: Error | null;
-    trendingIsError: boolean;
+    isTrendingError: boolean;
     trendingReFetch(): void;
   };
   global: {
     globalData: GlobalMarketResponse | undefined;
-    globalIsPending: boolean;
+    isGlobalPending: boolean;
     globalError: Error | null;
-    globalIsError: boolean;
+    isGlobalError: boolean;
     globalReFetch(): void;
   };
   categories: {
     categoriesData: CategoryMarkets | undefined;
-    categoriesIsPending: boolean;
+    isCategoriesPending: boolean;
     categoriesError: Error | null;
-    categoriesIsError: boolean;
+    isCategoriesError: boolean;
   };
 }
 
@@ -46,30 +46,30 @@ export default function useDashboard(): DashboardApi {
   return {
     market: {
       marketData: market.data,
-      marketIsPending: market.isPending,
+      isMarketPending: market.isPending,
       marketError: market.error,
-      marketIsError: market.isError,
+      isMarketError: market.isError,
       marketReFetch: market.refetch
     },
     trending: {
       trendingData: trending.data,
-      trendingIsPending: trending.isPending,
+      isTrendingPending: trending.isPending,
       trendingError: trending.error,
-      trendingIsError: trending.isError,
+      isTrendingError: trending.isError,
       trendingReFetch: trending.refetch
     },
     global: {
       globalData: global.data,
-      globalIsPending: global.isPending,
+      isGlobalPending: global.isPending,
       globalError: global.error,
-      globalIsError: global.isError,
+      isGlobalError: global.isError,
       globalReFetch: global.refetch,
     },
     categories: {
       categoriesData: category.data,
-      categoriesIsPending: category.isPending,
+      isCategoriesPending: category.isPending,
       categoriesError: category.error,
-      categoriesIsError: category.isError,
+      isCategoriesError: category.isError,
     },
   }
 

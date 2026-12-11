@@ -9,12 +9,12 @@ interface PoolSelectorProps {
   query: string;
   pools: Pool[] | Pools | undefined;
   networkId?: string;
-  poolIsPending: boolean;
-  poolIsError: boolean;
+  isPoolPending: boolean;
+  isPoolError: boolean;
   setIsSelecting: React.Dispatch<React.SetStateAction<"Network" | "Pool">>;
 }
 
-export function PoolSelector({ query, pools, networkId, poolIsPending, poolIsError, setIsSelecting }: PoolSelectorProps) {
+export function PoolSelector({ query, pools, networkId, isPoolPending, isPoolError, setIsSelecting }: PoolSelectorProps) {
   const poolList = Array.isArray(pools) ? pools : (pools?.data ?? []);
   const normalizedQuery = query.toLowerCase().replace(/\s+/g, "");
   const trimmedQuery = query.toLowerCase().trim();
@@ -47,8 +47,8 @@ export function PoolSelector({ query, pools, networkId, poolIsPending, poolIsErr
     setIsSelecting("Network")
   }
 
-  if (poolIsPending) return <CardPending />;
-  if (poolIsError) return (<div>error</div>)
+  if (isPoolPending) return <CardPending />;
+  if (isPoolError) return (<div>error</div>)
 
   return (
     <form onSubmit={handlePoolSubmit} className="flex flex-col gap-1.5">

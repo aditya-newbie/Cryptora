@@ -38,7 +38,7 @@ export default function AssetTable({
   const virtualItems = virtualizer.getVirtualItems();
 
   if (isPending) {
-    return <CardPending className="min-h-[40vh]"/>;
+    return <CardPending className="mt-6 min-h-[55vh]" />;
   }
 
   if (marketData.length === 0 && isError) {
@@ -47,6 +47,7 @@ export default function AssetTable({
         message={error?.message ?? "Something went wrong"}
         cols
         onRetry={reFetch}
+        className="mt-6 min-h-[55vh]"
       />
     );
   }

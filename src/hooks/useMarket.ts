@@ -11,23 +11,23 @@ export default function useMarket() {
   return {
     market: {
       marketData: market.data,
-      marketIsPending: market.isPending,
+      isMarketPending: market.isPending,
       marketError: market.error,
-      marketIsError: market.isError,
+      isMarketError: market.isError,
       marketReFetch: market.refetch
     },
     trending: {
       trendingData: trending.data,
-      trendingIsPending: trending.isPending,
+      isTrendingPending: trending.isPending,
       trendingError: trending.error,
-      trendingIsError: trending.isError,
+      isTrendingError: trending.isError,
       trendingReFetch: trending.refetch
     },
     categories: {
       categoriesData: category.data,
-      categoriesIsPending: category.isPending,
+      isCategoriesPending: category.isPending,
       categoriesError: category.error,
-      categoriesIsError: category.isError,
+      isCategoriesError: category.isError,
     },
   }
 }

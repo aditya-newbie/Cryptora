@@ -26,9 +26,9 @@ import ErrorState from "../../../../components/ErrorState";
 export default function Dashboard() {
 
   const {
-    market: { marketData, marketIsPending, marketError, marketIsError, marketReFetch },
-    trending: { trendingData, trendingIsPending, trendingIsError, trendingError, trendingReFetch },
-    global: { globalData, globalIsPending, globalError, globalIsError, globalReFetch },
+    market: { marketData, isMarketPending, marketError, isMarketError, marketReFetch },
+    trending: { trendingData, isTrendingPending, isTrendingError, trendingError, trendingReFetch },
+    global: { globalData, isGlobalPending, globalError, isGlobalError, globalReFetch },
     categories: { categoriesData },
   } = useDashboard();
 
@@ -58,15 +58,15 @@ export default function Dashboard() {
   return (
     <main className="font-body min-h-screen bg-canvas text-white">
       {/* ── Ticker Tape ── */}
-      <section className="h-11">
-        {trendingIsPending ? <CardPending /> :
-          !trendingData && trendingIsError ?
+      <section className="h-11 px-3 py-1 sm:px-6">
+        {isTrendingPending ? <CardPending className="rounded-lg" /> :
+          !trendingData && isTrendingError ?
             <ErrorState
               message={trendingError?.message ?? "Something went wrong"}
               onRetry={trendingReFetch}
             /> : (
               <div className="w-full overflow-x-auto scrollbar-hide border-b border-card bg-canvas">
-                <div className="flex items-center gap-8 px-6 py-2.5 whitespace-nowrap min-w-max">
+                <div className="flex items-center gap-8 px-2 py-1.5 whitespace-nowrap min-w-max">
 
                   {trendingData?.coins.map(coin => {
                     return (
@@ -82,8 +82,7 @@ export default function Dashboard() {
                           ${coin.item.data.price_change_percentage_24h.inr >= 0
                             ? "text-gain"
                             : "text-loss"
-                          } 
-                  tabular-nums`}>{formatNumber(coin.item.data.price_change_percentage_24h.inr)}%</span>
+                          } tabular-nums`}>{formatNumber(coin.item.data.price_change_percentage_24h.inr)}%</span>
                       </div>
                     )
                   })}
@@ -94,17 +93,17 @@ export default function Dashboard() {
       </section>
 
       {/* ── Main Content ── */}
-      <div className="mx-auto max-w-350 px-6 py-8">
-        { }
+      <div className="mx-auto max-w-350 px-3 py-5 sm:px-6 sm:py-8">
         {/* ── Overview Header + Stats Cards ── */}
         <section className="flex flex-col gap-6 lg:flex-row lg:items-stretch lg:justify-between">
 
-          {globalIsPending ? <CardPending /> : (
-            !globalData && globalIsError ? (
+          {isGlobalPending ? <CardPending className="min-h-36 flex-1" /> : (
+            !globalData && isGlobalError ? (
               <ErrorState
                 message={globalError?.message ?? "Something went wrong"}
                 onRetry={globalReFetch}
                 cols
+                className="min-h-36 flex-1"
               />
             ) : (
               <>
@@ -118,7 +117,7 @@ export default function Dashboard() {
                   </div>
 
                   {/* Market Breadth Card */}
-                  <div className="w-fit rounded-xl border border-card bg-card px-4 py-3">
+                  <div className="w-full rounded-xl border border-card bg-card px-4 py-3 sm:w-fit">
                     <div className="flex items-center gap-2 text-xs text-gray-300">
                       <span>Market Breadth</span>
                       <Info className="h-3.5 w-3.5 text-gray-500" />
@@ -128,7 +127,7 @@ export default function Dashboard() {
                         <span className="text-xs text-loss">{formatNumber(marketBreadth?.declining)}%</span>
                       </span>
                     </div>
-                    <div className="mt-2 flex h-1.5 w-60 overflow-hidden rounded-full">
+                    <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full sm:w-60">
                       <div className="bg-gain" style={{ width: `${marketBreadth?.advancing}%` }}></div>
                       <div className="bg-loss" style={{ width: `${marketBreadth?.declining}%` }}></div>
                     </div>
@@ -136,7 +135,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Right: Stats Cards */}
-                <div className="flex-1 grid grid-cols-2 gap-4 xl:grid-cols-4">
+                <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                   {/* Total Market Cap */}
                   <div className="rounded-xl border border-card bg-card px-6 py-5">
                     <div className="flex items-center gap-2 text-xs text-gray-400">
@@ -196,9 +195,9 @@ export default function Dashboard() {
         </section>
 
         {/* ── Filter Bar ── */}
-        <div className="mt-8 flex items-center justify-between">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           {/* Left: Filters */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
 
             {/* Category Dropdown */}
             <FilterSelect value={category} onChange={setCategory} values={categoryFilters} placeholder="Category" />
@@ -216,8 +215,8 @@ export default function Dashboard() {
         {/* ── Asset Table ── */}
         <AssetTable
           marketData={filteredMarket.slice(0, 10)}
-          isPending={marketIsPending}
-          isError={marketIsError}
+          isPending={isMarketPending}
+          isError={isMarketError}
           error={marketError}
           reFetch={marketReFetch}
         />

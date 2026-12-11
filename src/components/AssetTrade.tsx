@@ -29,8 +29,8 @@ export default function AssetTrade({ coinId, isTradeOpen, tradeDropdownRef, toke
 
   const {
     data: selectedPools,
-    isPending: poolIsPending,
-    isError: poolsIsError
+    isPending: isPoolPending,
+    isError: isPoolError
   } = useQuery(selectedPoolQuery(selectedNetwork))
   const coinDetail = useQuery(coinDetailQuery(coinId))
 
@@ -90,8 +90,8 @@ export default function AssetTrade({ coinId, isTradeOpen, tradeDropdownRef, toke
             pools={selectedPools}
             query={selectQuery}
             networkId={selectedNetwork.id}
-            poolIsPending={poolIsPending}
-            poolIsError={poolsIsError}
+            isPoolPending={isPoolPending}
+            isPoolError={isPoolError}
             setIsSelecting={setIsSelecting}
           />
       }

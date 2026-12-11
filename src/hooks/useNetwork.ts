@@ -8,5 +8,5 @@ export default function useNetwork() {
     return { name: network.attributes.name, id: network.id, cg_platId: network.attributes.coingecko_asset_platform_id }
   })), [network.data])
 
-  return { networks, isLoading: network.isLoading, isPending: network.isPending, isFetching: network.isFetching }
+  return { networks, isFetching: network.isFetching, isError: network.isError, error: network.error, refetch: network.refetch }
 }

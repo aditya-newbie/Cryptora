@@ -12,7 +12,7 @@ export default function Pending({
       role="status"
       aria-live="polite"
       className={`font-body flex flex-col items-center justify-center gap-4 bg-canvas text-white ${
-        fullScreen ? "min-h-screen px-6" : "min-h-64 rounded-xl border border-card-border bg-card/40 p-6"
+        fullScreen ? "min-h-[calc(100vh-4.5rem)] px-6" : "min-h-64 rounded-xl border border-card-border bg-card/40 p-6"
       }`}
     >
       <div className="relative flex h-12 w-12 items-center justify-center">
@@ -38,9 +38,12 @@ export function CardPending({ message, className = "" }: CardPendingProps) {
     <div
       role="status"
       aria-live="polite"
-      className={`font-body flex h-full w-full flex-col p-2 ${className}`}
+      className={`font-body relative flex h-full w-full flex-1 flex-col overflow-hidden rounded-xl border border-card-border bg-card/70 ${className}`}
     >
-      <div className="w-full flex-1 animate-pulse rounded-xl border border-card-border bg-card/70" />
+      <div
+        aria-hidden="true"
+        className="animate-shimmer pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/10 to-transparent"
+      />
       <span className="sr-only">{message ?? "Loading..."}</span>
     </div>
   );

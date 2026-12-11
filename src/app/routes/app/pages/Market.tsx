@@ -16,7 +16,7 @@ import AssetTable from "../../../../components/AssetTable";
 export default function Market() {
 
   const {
-    market: { marketData, marketIsPending, marketError, marketIsError, marketReFetch },
+    market: { marketData, isMarketPending, marketError, isMarketError, marketReFetch },
     trending: { trendingData },
     categories: { categoriesData },
   } = useMarket();
@@ -70,7 +70,7 @@ export default function Market() {
   
   return (
     <div className="font-body min-h-screen bg-canvas text-white">
-      <div className="mx-auto max-w-350 px-6 py-4">
+      <div className="mx-auto max-w-350 px-3 py-4 sm:px-6">
         {/* ── Page Title ── */}
         <h1 className="text-3xl font-bold">Markets</h1>
         <p className="mt-1 text-sm text-gray-400">
@@ -78,7 +78,7 @@ export default function Market() {
         </p>
 
         {/* ── Tab Pills ── */}
-        <div className="mt-6 flex items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
           <label className="flex items-center gap-2 rounded-full border border-card px-4 py-2 text-sm text-gray-400 hover:text-white cursor-pointer has-checked:bg-accent has-checked:border-accent has-checked:text-white">
             <input
               type="radio"
@@ -154,9 +154,9 @@ export default function Market() {
         </div>
 
         {/* ── Search + Filter Bar ── */}
-        <div className="mt-6 flex items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           {/* Search Input */}
-          <div className="flex flex-1 items-center gap-3 rounded-lg border border-card bg-card px-4 py-2.5">
+          <div className="flex w-full items-center gap-3 rounded-lg border border-card bg-card px-4 py-2.5 sm:min-w-64 sm:flex-1">
             <Search className="h-4 w-4 text-gray-500" />
             <input
               type="search"
@@ -183,8 +183,8 @@ export default function Market() {
 
         <AssetTable
           marketData={filteredMarket}
-          isPending={marketIsPending}
-          isError={marketIsError}
+          isPending={isMarketPending}
+          isError={isMarketError}
           error={marketError}
           reFetch={marketReFetch}
         />

@@ -22,7 +22,10 @@ interface Connectivity {
 }
 
 export function Header() {
-  const [selectedConnectivity, setSelectedConnectivity] = useState<Connectivity | undefined>()
+  const [selectedConnectivity, setSelectedConnectivity] = useState<Connectivity>({
+    network: "eth",
+    pool: "eth_0x96c711603887913f45bc06de445cb1cbdee1bd73"
+  })
 
   useEffect(() => {
     async function loadSelectedConnectivity() {
@@ -30,7 +33,7 @@ export function Header() {
       const user = await db.get("users", "local-user")
       setSelectedConnectivity({
         network: user?.trade.selectedNetwork ?? "eth",
-        pool: user?.trade.selectedPool ?? "eth_0xe9c19e5bd10e5096519fe1d2a9d783f79b8211da"
+        pool: user?.trade.selectedPool ?? "eth_0x96c711603887913f45bc06de445cb1cbdee1bd73"
       })
     }
 

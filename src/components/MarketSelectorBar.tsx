@@ -158,18 +158,18 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
 
   return (
     <div className="bg-card border border-card rounded-xl px-3 py-2">
-      <div className="grid grid-cols-17 gap-2.5 items-center">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-12 xl:grid-cols-17 items-center">
         {/* 01 Network */}
-        <div className="relative col-span-4">
+        <div className="relative md:col-span-4 xl:col-span-4">
           <p className="text-xs text-slate-300 mb-1 leading-none font-medium">Network</p>
-          <div className={`border-card border bg-canvas/70 rounded-lg h-12 w-75 ${isSearchingNetwork ? "border-accent" : ""}`} >
+          <div className={`flex items-center border-card border bg-canvas/70 rounded-lg h-12 w-full px-2 ${isSearchingNetwork ? "border-accent" : ""}`} >
             {currentNetwork.name && <NetworkIcon
               name={currentNetwork.name}
               key={currentNetwork.id}
               variant="branded"
               size={28}
-              fallback={<img src={notAvailableIcon} className="m-2 inline-block" style={{ height: "28px" }} ></img>}
-              className="m-2 inline-block"
+              fallback={<img src={notAvailableIcon} className="shrink-0" style={{ height: "28px" }} ></img>}
+              className="shrink-0"
             />}
             <input
               value={
@@ -178,7 +178,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
                   : currentNetwork.name
               }
               onChange={handleNetworkChange}
-              className="pl-2 text-white/90 w-60 outline-0 h-full"
+              className="pl-2 text-white/90 flex-1 min-w-0 bg-transparent outline-0 h-full"
               placeholder="Select Network..."
               onFocus={() => {
                 setNetworkQuery("")
@@ -190,7 +190,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
           </div>
           <div
             className={
-              `h-auto w-75 bg-canvas/90 rounded-lg border border-accent absolute top-16 p-1 flex flex-col gap-1 max-h-100 overflow-auto scrollbar-thin scrollbar-thumb-slate-700/90
+              `z-30 h-auto w-full min-w-60 bg-canvas/95 rounded-lg border border-accent absolute top-16 p-1 flex flex-col gap-1 max-h-100 overflow-auto scrollbar-thin scrollbar-thumb-slate-700/90
                   ${isSearchingNetwork ? "visible" : "hidden"}`
             }
             onMouseDown={(e) => { e.preventDefault() }}
@@ -216,9 +216,9 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
         </div>
 
         {/* O2 Market */}
-        <div className="relative col-span-5 pl-4">
+        <div className="relative md:col-span-4 xl:col-span-5 xl:pl-4">
           <p className="text-xs text-slate-300 mb-1 leading-none font-medium">Market</p>
-          <div className={`flex items-center gap-2 px-2.5 border-card border bg-canvas/70 rounded-lg h-12 w-86 ${isSearchingPool ? "border-accent" : ""}`}>
+          <div className={`flex items-center gap-2 px-2.5 border-card border bg-canvas/70 rounded-lg h-12 w-full ${isSearchingPool ? "border-accent" : ""}`}>
             {selectedNetworkId && selectedPoolId && <PoolIcon
               networkId={selectedNetworkId}
               poolId={selectedPoolId}
@@ -231,7 +231,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
               }
               className="flex-1 min-w-0 h-full bg-transparent text-white/90 outline-0"
               ref={poolQueryRef}
-              placeholder="Search pair, tolen, contract or pool..."
+              placeholder="Search pair, token, contract or pool..."
               onChange={handlePoolChange}
               onFocus={() => {
                 setPoolQuery("")
@@ -242,7 +242,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
           </div>
           <div
             className={
-              `h-auto w-120 bg-canvas/90 rounded-lg border border-accent absolute top-16 p-1 flex flex-col gap-1 max-h-100 overflow-auto scrollbar-thin scrollbar-thumb-slate-700/90 ${isSearchingPool ? "visible" : "hidden"}`
+              `z-30 h-auto w-full min-w-64 bg-canvas/95 rounded-lg border border-accent absolute top-16 p-1 flex flex-col gap-1 max-h-100 overflow-auto scrollbar-thin scrollbar-thumb-slate-700/90 ${isSearchingPool ? "visible" : "hidden"}`
             }
             onMouseDown={(e) => { e.preventDefault() }}
           >
@@ -266,9 +266,9 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
         </div>
 
         {/* 03 Recent */}
-        <div className="reative col-span-8 h-full px-2">
+        <div className="relative md:col-span-4 xl:col-span-8 h-full px-1 xl:px-2">
           <p className="text-xs text-slate-300 mb-1 leading-none font-medium">Recent markets</p>
-          <div className="grid grid-cols-3 gap-5 mt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 xl:gap-5 mt-2">
             {recentPools.slice(0, 3).map(pool => {
               return (
                 <div

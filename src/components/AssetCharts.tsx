@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useActiveTimeStore } from "../stores/asset-datails-store";
 import { Info } from "lucide-react";
 import { CardPending } from "./Pending";
+import ErrorState from "./ErrorState";
 
 interface MarketTrendProp {
   coinId: string | undefined;
@@ -46,7 +47,16 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
     setActiveTimeSpan(event.target.value)
   }
 
-  if (marketChart.isPending) return <CardPending />
+  if (marketChart.isPending) return <CardPending className="min-h-[260px] sm:min-h-[310px]" />
+
+  if (marketChart.isError) return (
+    <ErrorState
+      message={marketChart.error.message}
+      cols
+      onRetry={marketChart.refetch}
+      className="min-h-[260px] sm:min-h-[310px]"
+    />
+  )
 
   return (
     <div className="rounded-xl border border-card-border bg-card p-3 sm:p-4">
@@ -216,62 +226,82 @@ export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
 
   const aggregatedData = getBarChartData(volumeData);
 
-  if (marketChart.isPending) return <CardPending />
+  if (marketChart.isPending) return <CardPending className="min-h-[150px] sm:min-h-[150x]" />
+
+  if (marketChart.isError) return (
+    <ErrorState
+      message={marketChart.error.message}
+      cols
+      onRetry={marketChart.refetch}
+      className="min-h-[250px] sm:min-h-[150px]"
+    />
+  )
 
   return (
-    <ResponsiveContainer>
-      <BarChart data={aggregatedData}>
-        <XAxis
-          dataKey="time"
-          tick={{ fill: "#64748B", fontSize: 12 }}
-          ticks={getTimeTicks(aggregatedData)}
-          tickFormatter={(timeMs) => {
-            switch (time) {
-              case "24H":
-                return dayjs(timeMs).format("ha");
-              case "7D":
-                return dayjs(timeMs).format("ddd");
-              case "1M":
-                return dayjs(timeMs).format("D MMM");
-              case "3M":
-                return dayjs(timeMs).format("D MMM");
-              case "1Y":
-                return dayjs(timeMs).format("MMM");
-              default:
-                return dayjs(timeMs).format("DD MMM YYYY")
-            }
-          }}
-        />
-        <YAxis
-          type="number"
-          tick={{ fill: "#64748B", fontSize: 12 }}
-          ticks={getPriceTicks(aggregatedData)}
-          tickFormatter={(price) => {
-            if (price < 1) {
-              return String(price.toFixed(6))
-            } else if (price < 10) {
-              return String(price.toFixed(4))
-            } else if (price < 1000) {
-              return String(price.toFixed(2))
-            } else if (price < 10 ** 6) {
-              return `${(price / 1000).toFixed(1)}k`
-            } else if (price < 10 ** 9) {
-              return `${(price / 10 ** 6).toFixed(2)}M`
-            } else if (price < 10 ** 12) {
-              return `${(price / 10 ** 9).toFixed(2)}B`
-            } else {
-              return `${(price / 10 ** 12).toFixed(2)}T`
-            }
-          }}
-        />
-        <Bar
-          dataKey="price"
-          fill="#8B5CF6"
-          radius={[3, 3, 0, 0]}
-          maxBarSize={16}
-        />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="rounded-xl border border-card-border p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[10px]">
+        <span className="flex items-center gap-1.5 font-semibold">
+          Trading Volume
+          <Info className="h-3 w-3 text-gray-400" />
+        </span>
+      </div>
+
+      <div className="h-[105px]">
+        <ResponsiveContainer>
+          <BarChart data={aggregatedData}>
+            <XAxis
+              dataKey="time"
+              tick={{ fill: "#64748B", fontSize: 12 }}
+              ticks={getTimeTicks(aggregatedData)}
+              tickFormatter={(timeMs) => {
+                switch (time) {
+                  case "24H":
+                    return dayjs(timeMs).format("ha");
+                  case "7D":
+                    return dayjs(timeMs).format("ddd");
+                  case "1M":
+                    return dayjs(timeMs).format("D MMM");
+                  case "3M":
+                    return dayjs(timeMs).format("D MMM");
+                  case "1Y":
+                    return dayjs(timeMs).format("MMM");
+                  default:
+                    return dayjs(timeMs).format("DD MMM YYYY")
+                }
+              }}
+            />
+            <YAxis
+              type="number"
+              tick={{ fill: "#64748B", fontSize: 12 }}
+              ticks={getPriceTicks(aggregatedData)}
+              tickFormatter={(price) => {
+                if (price < 1) {
+                  return String(price.toFixed(6))
+                } else if (price < 10) {
+                  return String(price.toFixed(4))
+                } else if (price < 1000) {
+                  return String(price.toFixed(2))
+                } else if (price < 10 ** 6) {
+                  return `${(price / 1000).toFixed(1)}k`
+                } else if (price < 10 ** 9) {
+                  return `${(price / 10 ** 6).toFixed(2)}M`
+                } else if (price < 10 ** 12) {
+                  return `${(price / 10 ** 9).toFixed(2)}B`
+                } else {
+                  return `${(price / 10 ** 12).toFixed(2)}T`
+                }
+              }}
+            />
+            <Bar
+              dataKey="price"
+              fill="#8B5CF6"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={16}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   )
 }
 
@@ -285,12 +315,21 @@ export function RsiChart({ coinId, timeSpans }: RsiProp) {
   const isPending = isHourlyDataPending || isDailyDataPending || marketChart.isPending
   const time = timeSpans.find(timeSpan => timeSpan.days === activeTimeSpan)?.time;
 
+  if (isPending) return <CardPending className="min-h-[150px]" />
+
+  if (marketChart.isError) return (
+    <ErrorState
+      message={marketChart.error.message}
+      cols
+      onRetry={marketChart.refetch}
+      className="min-h-[150px]"
+    />
+  )
+
   if (!coinId) return null;
   if (!hourlyData || !dailyData) return null;
   const rsiData = time === "365D" ? getRsiData(dailyData.price, time) : getRsiData(hourlyData.price, time ?? "")
 
-  if (isPending) return <CardPending />
-  
   return (
     <div className="rounded-xl border border-card-border p-2.5">
       <div className="mb-1 flex items-center justify-between text-[10px]">
