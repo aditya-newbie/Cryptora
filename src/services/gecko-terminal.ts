@@ -1,16 +1,27 @@
 import type { Networks } from "../types/trade";
 import type { Pools } from "../types/trade";
 import { ApiError } from "../utils/api-error";
+import { useRequestCountStore } from "../stores/request-count-store";
 
 const url = "https://api.geckoterminal.com";
 
-
 export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
+
+  while (!useRequestCountStore.getState().canMakeRequest(3)) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100)
+    })
+  }
+
   const pages = await Promise.all([
     fetch(`${url}/api/v2/networks?page=1`, { signal }),
     fetch(`${url}/api/v2/networks?page=2`, { signal }),
     fetch(`${url}/api/v2/networks?page=3`, { signal }),
   ])
+
+  for (let i = 0; i < 3; i++) {
+    useRequestCountStore.getState().addRequest();
+  }
 
   const failedPage = pages.find((page) => !page.ok);
   if (failedPage) {
@@ -25,11 +36,22 @@ export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
 }
 
 export async function fetchPools(networkId: string, signal?: AbortSignal): Promise<Pools> {
+
+  while (!useRequestCountStore.getState().canMakeRequest(3)) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100)
+    })
+  }
+
   const pages = await Promise.all([
     fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=1`, { signal }),
     fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=2`, { signal }),
     fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=3`, { signal }),
   ]);
+
+  for (let i = 0; i < 3; i++) {
+    useRequestCountStore.getState().addRequest();
+  }
 
   const failedPage = pages.find((page) => !page.ok);
   if (failedPage) {
@@ -44,22 +66,18 @@ export async function fetchPools(networkId: string, signal?: AbortSignal): Promi
   };
 }
 
-export async function fetchPool(networkId: string, poolAddress: string, signal?: AbortSignal) {
-  const pool = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}`, { signal })
-
-  if (!pool.ok) {
-    throw new ApiError("Failed to fetch the pool", pool.status);
-  }
-
-  return pool.json()
-}
-
-
 export async function fetchSelectedPools(
   network: string,
   tokenAddress: string,
   signal?: AbortSignal
 ): Promise<Pools> {
+
+  while (!useRequestCountStore.getState().canMakeRequest(3)) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100)
+    })
+  }
+
   const poolsUrl = `${url}/api/v2/networks/${network}/tokens/${tokenAddress}/pools`;
 
   const pools: Pools = {
@@ -67,12 +85,13 @@ export async function fetchSelectedPools(
     included: [],
   };
 
-
   for (let page = 1; page <= 3; page++) {
     const response = await fetch(
       `${poolsUrl}?include=base_token,quote_token,dex&page=${page}`,
       { signal }
     );
+    
+    useRequestCountStore.getState().addRequest();
 
     if (!response.ok) {
       throw new ApiError("Failed to fetch pools", response.status);
@@ -84,10 +103,7 @@ export async function fetchSelectedPools(
     pools.included.push(...(result.included ?? []));
 
     if (result.data.length < 20) break;
-
   }
-
-
 
   return pools;
 }

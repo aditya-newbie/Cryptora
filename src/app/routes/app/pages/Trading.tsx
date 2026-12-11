@@ -202,6 +202,7 @@ export default function TrendingTerminal() {
 
 
   }
+  console.log(`network is fetching: ${isNetworkFetching}, pools are fetching: ${isPoolsFetching} `)
 
   if (isNetworkFetching || isPoolsFetching) return <Pending />
 
