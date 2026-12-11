@@ -1,9 +1,10 @@
 import { ArrowUpDown, ChevronDown } from "lucide-react"
 import type { Pool, Token } from "../types/trade"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { TokenIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "../assets/not-available-network.svg"
 import { formatNumber } from "../utils/format";
+import { dbPromise, type Holding } from "../db";
 
 
 interface CardProp {
@@ -14,11 +15,23 @@ interface CardProp {
 
 export default function BuySellCard({ currentPool, baseToken, quoteToken }: CardProp) {
   const [tradeType, setTradeType] = useState<"Buy" | "Sell">("Buy");
-  const [ amountInput, setAmountInput ] = useState("0")
+  const [amountInput, setAmountInput] = useState("0")
   const inputToken = tradeType === "Buy" ? quoteToken : baseToken;
   const outputToken = tradeType === "Sell" ? quoteToken : baseToken;
+  const [inputTokenHoldingAmount, setInputTokenHoldingAmount] = useState(0);
+
+  useEffect(() => {
+    async function getInputToken() {
+      const db = await dbPromise;
+      const inputTokenHolding = await db.get("holdings", inputToken?.id ?? "")
+      setInputTokenHoldingAmount(inputTokenHolding?.amount ?? 0)
+    }
+    getInputToken();
+  }, [inputToken])
+
+
   const exchangeRate = tradeType === "Buy" ? currentPool.attributes.base_token_price_quote_token : currentPool.attributes.quote_token_price_base_token;
-  const receiveAmount= formatNumber(Number(amountInput) / Number(exchangeRate)) || 0;
+  const receiveAmount = formatNumber(Number(amountInput) / Number(exchangeRate)) || 0;
 
   function getIconSymbol(symbol: string) {
     return symbol.toUpperCase() === "WETH" ? "ETH" : symbol;
@@ -26,6 +39,39 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
 
   function handleAmountChange(event: React.ChangeEvent<HTMLInputElement>) {
     setAmountInput(event.target.value)
+  }
+
+  async function executeTrade() {
+    const db = await dbPromise;
+    const tx = db.transaction("holdings", "readwrite");
+
+    const savedInputToken = await tx.store.get(inputToken?.id ?? "");
+    const savedOutputToken = await tx.store.get(outputToken?.id ?? "");
+    if (!savedInputToken || Number(amountInput) > savedInputToken.amount) return;
+    if (!savedOutputToken) {
+      const newOutputToken: Holding = {
+        key: outputToken?.id ?? "",
+        address: outputToken?.attributes.address ?? "",
+        name: outputToken?.attributes.name ?? "",
+        symbol: outputToken?.attributes.symbol ?? "",
+        coinGeckoCoinId: outputToken?.attributes.coingecko_coin_id ?? "",
+        amount: receiveAmount,
+      }
+      await tx.store.add(newOutputToken)
+    } else {
+      tx.store.put({
+        ...savedOutputToken,
+        amount: savedOutputToken.amount + Number(receiveAmount)
+      })
+    }
+
+    const newInputToken: Holding = {
+      ...savedInputToken,
+      amount: savedInputToken.amount - Number(amountInput)
+    }
+    await tx.store.put(newInputToken);
+
+
   }
 
   return (
@@ -70,7 +116,7 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
         <div>
           <label className="flex text-xs text-slate-400 mb-1.5">
             Amount
-            <span className="ml-auto">Balance: 12,500 USDC</span>
+            <span className="ml-auto">Balance: {inputTokenHoldingAmount} {inputToken?.attributes.symbol}</span>
           </label>
           <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
             <input
@@ -152,7 +198,7 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
               1 {baseToken?.attributes.symbol} = {formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.symbol}
             </span>
           </div>
-          
+
           <div className="flex items-center justify-between">
             <span className="text-slate-400">Slippage Tolerance</span>
             <button
@@ -168,7 +214,9 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
 
       <button
         type="button"
-        className="mt-5 w-full bg-accent hover:opacity-90 text-white text-sm font-semibold py-3 rounded-xl transition"
+        className="mt-5 w-full hover:opacity-90 text-white text-sm bg-accent font-semibold py-3 rounded-xl transition disabled:cursor-not-allowed"
+        disabled={inputTokenHoldingAmount <= 0}
+        onChange={executeTrade}
       >
         BUY {baseToken?.attributes.symbol}
       </button>
