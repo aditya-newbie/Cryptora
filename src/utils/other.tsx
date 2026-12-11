@@ -1,5 +1,3 @@
-
-
 import { dbPromise, type RecentPool } from "../db";
 import type { Pool } from "../types/trade";
 

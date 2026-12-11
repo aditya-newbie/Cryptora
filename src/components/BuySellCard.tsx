@@ -1,6 +1,6 @@
 import { ArrowUpDown, ChevronDown } from "lucide-react"
 import type { Pool, Token } from "../types/trade"
-import { useState } from "react"
+import React, { useState } from "react"
 import { TokenIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "../assets/not-available-network.svg"
 import { formatNumber } from "../utils/format";
@@ -14,11 +14,18 @@ interface CardProp {
 
 export default function BuySellCard({ currentPool, baseToken, quoteToken }: CardProp) {
   const [tradeType, setTradeType] = useState<"Buy" | "Sell">("Buy");
+  const [ amountInput, setAmountInput ] = useState("0")
   const inputToken = tradeType === "Buy" ? quoteToken : baseToken;
   const outputToken = tradeType === "Sell" ? quoteToken : baseToken;
+  const exchangeRate = tradeType === "Buy" ? currentPool.attributes.base_token_price_quote_token : currentPool.attributes.quote_token_price_base_token;
+  const receiveAmount= formatNumber(Number(amountInput) / Number(exchangeRate)) || 0;
 
   function getIconSymbol(symbol: string) {
     return symbol.toUpperCase() === "WETH" ? "ETH" : symbol;
+  }
+
+  function handleAmountChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setAmountInput(event.target.value)
   }
 
   return (
@@ -67,10 +74,12 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
           </label>
           <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
             <input
-              className="w-2/3 outline-0"
+              className="w-2/3 outline-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               type="number"
               inputMode="decimal"
               placeholder="0.00"
+              value={amountInput}
+              onChange={handleAmountChange}
             />
             <button
               type="button"
@@ -110,7 +119,7 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
         <div className="mt-1 grid grid-rows-2 w-full bg-accent/10 border border-accent rounded-lg px-4 py-2">
           <div className="row-span-1">
             <div className="flex justify-between">
-              <span className="font-bold text-xl">0.423718</span>
+              <span className="font-bold text-xl">{receiveAmount}</span>
               <div className="flex">
                 <TokenIcon
                   key={outputToken?.attributes.symbol || "unknown"}
@@ -131,7 +140,7 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
 
           </div>
           <div className="row-span-1 mt-1.5 text-[11px] text-gray-100">
-            Minimum received: 0.421662 WETH (-0.50%)
+            Minimum received: {receiveAmount} {outputToken?.attributes.symbol} (-0.50%)
           </div>
         </div>
 
@@ -143,16 +152,7 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
               1 {baseToken?.attributes.symbol} = {formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.symbol}
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400">Price Impact</span>
-            <span className="text-gain font-medium tabular-nums">
-              &lt; 0.01%
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400">Trading Fee (0.30%)</span>
-            <span className="font-medium tabular-nums">≈ 0.00 USDC</span>
-          </div>
+          
           <div className="flex items-center justify-between">
             <span className="text-slate-400">Slippage Tolerance</span>
             <button

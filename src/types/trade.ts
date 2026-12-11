@@ -106,6 +106,7 @@ export interface Token {
     name: string;
     symbol: string;
     image_url: string | null;
+    coingecko_coin_id: string | null | undefined;
   };
 }
 
