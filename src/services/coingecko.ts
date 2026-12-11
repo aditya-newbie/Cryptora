@@ -3,6 +3,7 @@ import type { CategoryMarkets } from "../types/Dashboard";
 import type GlobalMarketResponse from "../types/GlobalMarket";
 import type MarketCoin from "../types/MarketCoin";
 import type { ApiMarketData, Coin, CoinDetail, MarketChartData } from "../types/Coin";
+import { ApiError } from "../utils/api-error";
 
 
 const API_KEY = import.meta.env.VITE_COINGECKO_API_KEY
@@ -20,7 +21,7 @@ export async function fetchGlobal(signal?: AbortSignal): Promise<GlobalMarketRes
   const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/global?vs_currency=inr", signal);
 
   if (!res.ok) {
-    throw new Error("Failed to fetch global data")
+    throw new ApiError("Failed to fetch global data", res.status);
   }
 
 
@@ -32,7 +33,7 @@ export async function fetchMarket(signal?: AbortSignal): Promise<MarketCoin[]> {
   const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&order=market_cap_desc&per_page=250&page=1&sparkline=true&price_change_percentage=1h,24h,7d", signal);
 
   if (!res.ok) {
-    throw new Error("Failed to fetch market data")
+    throw new ApiError("Failed to fetch market data", res.status);
   }
 
 
@@ -52,8 +53,9 @@ export async function fetchCategory(signal?: AbortSignal): Promise<CategoryMarke
     fetchCoinGecko("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&category=privacy-coins", signal),
   ])
 
-  if (categories.some((category) => !category.ok)) {
-    throw Error("Failed to fetch market category data")
+  const failedCategory = categories.find((category) => !category.ok);
+  if (failedCategory) {
+    throw new ApiError("Failed to fetch market category data", failedCategory.status);
   }
 
   const [layer1, layer2, defi, memeCoins, gaming, stablecoins, rwa, privacyCoins] =
@@ -77,7 +79,7 @@ export async function fetchTrending(signal?: AbortSignal): Promise<TrendingRespo
   const res = await fetchCoinGecko("https://api.coingecko.com/api/v3/search/trending?vs_currency=inr", signal);
 
   if (!res.ok) {
-    throw new Error("Failed to fetch trending data")
+    throw new ApiError("Failed to fetch trending data", res.status);
   }
 
   return res.json();
@@ -86,11 +88,11 @@ export async function fetchTrending(signal?: AbortSignal): Promise<TrendingRespo
 export async function fetchCoinMarket(coinId: string | undefined, days: string, signal?: AbortSignal):
   Promise<MarketChartData> {
   if (!coinId) {
-    throw new Error("Coin id is not defined")
+    throw new ApiError("Coin id is not defined", 400);
   }
   const coinMarketData = await fetchCoinGecko(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=inr&days=${days}`, signal)
   if (!coinMarketData.ok) {
-    throw new Error("Failed to fetch asset market")
+    throw new ApiError("Failed to fetch asset market", coinMarketData.status);
   }
   const data: Record<string, ApiMarketData> = await coinMarketData.json()
 
@@ -106,13 +108,13 @@ export async function fetchCoinMarket(coinId: string | undefined, days: string, 
 
 export async function fetchCoinDetail(coinId: string | undefined, signal?: AbortSignal): Promise<CoinDetail> {
   if (!coinId) {
-    throw new Error("Coin id is not defined")
+    throw new ApiError("Coin id is not defined", 400);
   }
 
   const coinData = await fetchCoinGecko(`https://api.coingecko.com/api/v3/coins/${coinId}?vs_currency=inr`, signal)
 
   if (!coinData.ok) {
-    throw new Error("Failed to fetch asset details")
+    throw new ApiError("Failed to fetch asset details", coinData.status);
   }
 
   return coinData.json()
@@ -126,7 +128,7 @@ export async function fetchCoinsList(signal?: AbortSignal): Promise<Coin[]> {
   );
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch coins: ${response.status}`);
+    throw new ApiError(`Failed to fetch coins: ${response.status}`, response.status);
   }
 
   return response.json();

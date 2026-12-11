@@ -4,6 +4,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { QueryCache, QueryClient } from "@tanstack/react-query"
 import { storage } from "../db";
 import { toast, Toaster } from "sonner"
+import { ApiError } from "../utils/api-error";
 
 
 interface ChildrenProps {
@@ -20,6 +21,12 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 1000 * 60 * 5,
       gcTime: 1000 * 60 * 60 * 24 * 15,
+      retry: function (failureCount, error) {
+        if (error instanceof ApiError && [400, 404, 429].includes(error.status)) {
+          return false;
+        }
+        return failureCount < 2;
+      }
     }
   },
   queryCache: new QueryCache({

@@ -31,6 +31,7 @@ import AssetTrade from "../../../../components/AssetTrade";
 import useTokenNetwork from "../../../../hooks/useTokenNetwork";
 import Pending from "../../../../components/Pending";
 import ErrorState from "../../../../components/ErrorState";
+import { getErrorMessage } from "../../../../utils/api-error";
 
 export interface TimeSpan {
   time: string,
@@ -114,9 +115,9 @@ export default function AssetDetails() {
 
   if (coinDetail.isPending) return <Pending />
 
-  if (coinDetail.isError) return (
+  if (!coinDetail.data && coinDetail.isError) return (
     <ErrorState
-      message={coinDetail.error.message ?? "Something went wrong"}
+      message={getErrorMessage(coinDetail.error)}
       cols
       onRetry={coinDetail.refetch}
       className="min-h-[calc(100vh-4.5rem)]"

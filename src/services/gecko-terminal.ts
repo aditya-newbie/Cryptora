@@ -1,5 +1,6 @@
 import type { Networks } from "../types/trade";
 import type { Pools } from "../types/trade";
+import { ApiError } from "../utils/api-error";
 
 const url = "https://api.geckoterminal.com";
 
@@ -11,8 +12,9 @@ export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
     fetch(`${url}/api/v2/networks?page=3`, { signal }),
   ])
 
-  if (pages.some(page => !page.ok)) {
-    throw new Error("Failed to fetch networks")
+  const failedPage = pages.find((page) => !page.ok);
+  if (failedPage) {
+    throw new ApiError("Failed to fetch networks", failedPage.status);
   }
 
   const page1Data = await pages[0].json()
@@ -29,8 +31,9 @@ export async function fetchPools(networkId: string, signal?: AbortSignal): Promi
     fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=3`, { signal }),
   ]);
 
-  if (pages.some((page) => !page.ok)) {
-    throw new Error("Failed to fetch pools")
+  const failedPage = pages.find((page) => !page.ok);
+  if (failedPage) {
+    throw new ApiError("Failed to fetch pools", failedPage.status);
   }
 
   const poolPages: Pools[] = await Promise.all(pages.map((page) => page.json()));
@@ -45,7 +48,7 @@ export async function fetchPool(networkId: string, poolAddress: string, signal?:
   const pool = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}`, { signal })
 
   if (!pool.ok) {
-    throw new Error("Failed to fetch the pool")
+    throw new ApiError("Failed to fetch the pool", pool.status);
   }
 
   return pool.json()
@@ -72,7 +75,7 @@ export async function fetchSelectedPools(
     );
 
     if (!response.ok) {
-      throw new Error("Failed to fetch pools");
+      throw new ApiError("Failed to fetch pools", response.status);
     }
 
     const result: Pools = await response.json();

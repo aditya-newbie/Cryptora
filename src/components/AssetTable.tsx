@@ -7,6 +7,7 @@ import type MarketCoin from "../types/MarketCoin";
 import { Link } from "react-router";
 import { CardPending } from "./Pending";
 import ErrorState from "./ErrorState";
+import { getErrorMessage } from "../utils/api-error";
 
 interface AssetTableProps {
   marketData: MarketCoin[];
@@ -44,7 +45,7 @@ export default function AssetTable({
   if (marketData.length === 0 && isError) {
     return (
       <ErrorState
-        message={error?.message ?? "Something went wrong"}
+        message={getErrorMessage(error)}
         cols
         onRetry={reFetch}
         className="mt-6 min-h-[55vh]"

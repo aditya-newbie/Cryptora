@@ -26,6 +26,7 @@ import { RateQuery } from "../../../../queries/other";
 import Pending from "../../../../components/Pending";
 import ErrorState from "../../../../components/ErrorState";
 import { EmptyState, InvalidState } from "../../../../components/TradingStates";
+import { getErrorMessage } from "../../../../utils/api-error";
 
 const emptyPool: Pool = {
   id: "",
@@ -142,9 +143,10 @@ export default function TrendingTerminal() {
   const currentNetwork = networks.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
 
   const { data: rateData, isError: isRateError } = useQuery(RateQuery());
-  const { data: pools, isFetching: isPoolsFetching } = useQuery(poolQuery.all(selectedNetworkId));
+  const { data: pools, isFetching: isPoolsFetching, isError: isPoolsError, error: poolError } = useQuery(poolQuery.all(selectedNetworkId));
   const { data: included } = useQuery(poolQuery.included(selectedNetworkId, selectedPoolId))
 
+  const error = networkError || poolError
   const inrRate = rateData?.rates?.INR;
   const matchedPool = pools?.data?.find(pool => (pool.id === selectedPoolId));
   const currentPool = matchedPool ?? emptyPool;
@@ -203,9 +205,9 @@ export default function TrendingTerminal() {
 
   if (isNetworkFetching || isPoolsFetching) return <Pending />
 
-  if (networks.length === 0 && isNetworkError) return (
+  if (networks.length === 0 && isNetworkError || (pools?.data.length === 0 || pools?.included?.length === 0) && isPoolsError) return (
     <ErrorState
-      message={networkError?.message ?? "Something went wrong"}
+      message={getErrorMessage(error)}
       cols
       onRetry={networkRefetch}
       className="min-h-[calc(100vh-4.5rem)]"

@@ -21,6 +21,7 @@ import { useMemo } from "react";
 import AssetTable from "../../../../components/AssetTable";
 import { CardPending } from "../../../../components/Pending";
 import ErrorState from "../../../../components/ErrorState";
+import { getErrorMessage } from "../../../../utils/api-error";
 
 
 export default function Dashboard() {
@@ -62,7 +63,7 @@ export default function Dashboard() {
         {isTrendingPending ? <CardPending className="rounded-lg" /> :
           !trendingData && isTrendingError ?
             <ErrorState
-              message={trendingError?.message ?? "Something went wrong"}
+              message={getErrorMessage(trendingError)}
               onRetry={trendingRefetch}
             /> : (
               <div className="w-full overflow-x-auto scrollbar-hide border-b border-card bg-canvas">
@@ -100,7 +101,7 @@ export default function Dashboard() {
           {isMarketPending ? <CardPending className="min-h-36 flex-2" /> : (
             !marketData && isMarketError ? (
               <ErrorState
-                message={marketError?.message ?? "Something went wrong"}
+                message={getErrorMessage(marketError)}
                 onRetry={marketRefetch}
                 cols
                 className="min-h-36 flex-2"
@@ -137,7 +138,7 @@ export default function Dashboard() {
           {isGlobalPending ? <CardPending className="min-h-36 flex-7" /> : (
             !globalData && isGlobalError ? (
               <ErrorState
-                message={globalError?.message ?? "Something went wrong"}
+                message={getErrorMessage(globalError)}
                 onRetry={globalRefetch}
                 cols
                 className="min-h-36 flex-7"
