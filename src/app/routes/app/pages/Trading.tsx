@@ -202,7 +202,6 @@ export default function TrendingTerminal() {
 
 
   }
-  console.log(`network is fetching: ${isNetworkFetching}, pools are fetching: ${isPoolsFetching} `)
 
   if (isNetworkFetching || isPoolsFetching) return <Pending />
 
@@ -302,6 +301,7 @@ export default function TrendingTerminal() {
 
               {/* Buy / Sell Swap Card */}
               <BuySellCard
+                networkId={selectedNetworkId}
                 currentPool={currentPool}
                 baseToken={baseToken}
                 quoteToken={quoteToken}

@@ -8,7 +8,7 @@ import { dbPromise, type Holding } from "../db";
 
 
 interface CardProp {
-  networkId: string | undefined;
+  networkId: string | null;
   currentPool: Pool
   baseToken: Token | undefined;
   quoteToken: Token | undefined;
@@ -23,6 +23,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
   useEffect(() => {
     async function getInputToken() {
+      if(!networkId) return;
       const db = await dbPromise;
       const inputTokenHolding = await db.get("holdings", [networkId ?? "", inputToken?.attributes.address ?? ""])
       setInputTokenHoldingAmount(inputTokenHolding?.amount ?? 0)
@@ -48,10 +49,10 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
     const db = await dbPromise;
     const tx = db.transaction("holdings", "readwrite");
     const savedInputToken = await tx.store.get([networkId ?? "", inputToken?.attributes.address ?? ""]);
-    const savedOutputToken = await tx.store.get([networkId ?? "", inputToken?.attributes.address ?? ""]);
+    const savedOutputToken = await tx.store.get([networkId ?? "", outputToken?.attributes.address ?? ""]);
 
     if (!savedInputToken || inputAmountNumber > savedInputToken.amount) return;
-    if (!Number.isFinite(inputAmountNumber) || inputAmountNumber <= 0)
+    if (!Number.isFinite(inputAmountNumber) || inputAmountNumber <= 0) return;
 
       if (!savedOutputToken) {
 
@@ -64,6 +65,11 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
       } else {
         tx.store.put({
+          ...savedOutputToken,
+          amount: savedOutputToken.amount + Number(receiveAmount)
+        })
+
+        console.log({
           ...savedOutputToken,
           amount: savedOutputToken.amount + Number(receiveAmount)
         })

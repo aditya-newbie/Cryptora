@@ -34,7 +34,6 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
   const [isSearchingPool, setIsSearchingPool] = useState(false);
   const poolQueryRef = useRef<HTMLInputElement>(null);
   const [recentPools, setRecentPools] = useState<RecentPool[]>([])
-  console.log(recentPools)
 
   useEffect(() => {
     let cancelled = false;
