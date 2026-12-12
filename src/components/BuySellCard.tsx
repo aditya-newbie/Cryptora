@@ -1,6 +1,6 @@
 import { ArrowUpDown, ChevronDown } from "lucide-react"
 import type { Pool, Token } from "../types/trade"
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { TokenIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "../assets/not-available-network.svg"
 import { formatNumber } from "../utils/format";
@@ -20,10 +20,12 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   const inputToken = tradeType === "Buy" ? quoteToken : baseToken;
   const outputToken = tradeType === "Sell" ? quoteToken : baseToken;
   const [inputTokenHoldingAmount, setInputTokenHoldingAmount] = useState(0);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const isLockedRef = useRef(false)
 
   useEffect(() => {
     async function getInputToken() {
-      if(!networkId) return;
+      if (!networkId) return;
       const db = await dbPromise;
       const inputTokenHolding = await db.get("holdings", [networkId ?? "", inputToken?.attributes.address ?? ""])
       setInputTokenHoldingAmount(inputTokenHolding?.amount ?? 0)
@@ -32,9 +34,9 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   }, [inputToken, networkId])
 
 
-  const exchangeRate = tradeType === "Buy" ? currentPool.attributes.base_token_price_quote_token : currentPool.attributes.quote_token_price_base_token;
+  const exchangeRate = tradeType === "Buy" ? Number(currentPool.attributes.base_token_price_quote_token) : Number(currentPool.attributes.quote_token_price_base_token);
   const inputAmountNumber = Number(inputAmount);
-  const receiveAmount = formatNumber(inputAmountNumber / Number(exchangeRate)) || 0;
+  const receiveAmount = inputAmountNumber / exchangeRate || 0;
 
 
   function getIconSymbol(symbol: string) {
@@ -46,13 +48,27 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   }
 
   async function executeTrade() {
-    const db = await dbPromise;
-    const tx = db.transaction("holdings", "readwrite");
-    const savedInputToken = await tx.store.get([networkId ?? "", inputToken?.attributes.address ?? ""]);
-    const savedOutputToken = await tx.store.get([networkId ?? "", outputToken?.attributes.address ?? ""]);
 
-    if (!savedInputToken || inputAmountNumber > savedInputToken.amount) return;
-    if (!Number.isFinite(inputAmountNumber) || inputAmountNumber <= 0) return;
+    if(isLockedRef.current) return;
+
+    isLockedRef.current = true;
+    setIsProcessing(true)
+
+    try {
+      if (!networkId) return;
+      if (!inputToken?.attributes.address || !outputToken?.attributes.address || !baseToken?.attributes.address || !quoteToken?.attributes.address) return;
+
+      const db = await dbPromise;
+      const tx = db.transaction(["holdings", "transaction"], "readwrite");
+      const holdingsStore = tx.objectStore("holdings");
+      const transactionStore = tx.objectStore("transaction")
+      const savedInputToken = await holdingsStore.get([networkId, inputToken?.attributes.address]);
+      const savedOutputToken = await holdingsStore.get([networkId, outputToken?.attributes.address]);
+      const transactionId = "tx-" + crypto.randomUUID();
+      const now = Date.now();
+
+      if (!savedInputToken || inputAmountNumber > savedInputToken.amount) return;
+      if (!Number.isFinite(inputAmountNumber) || inputAmountNumber <= 0) return;
 
       if (!savedOutputToken) {
 
@@ -61,29 +77,51 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
           tokenAddress: outputToken?.attributes.address ?? "",
           amount: receiveAmount,
         }
-        await tx.store.add(newOutputToken)
+        await holdingsStore.add(newOutputToken)
 
       } else {
-        tx.store.put({
+        await holdingsStore.put({
           ...savedOutputToken,
-          amount: savedOutputToken.amount + Number(receiveAmount)
-        })
-
-        console.log({
-          ...savedOutputToken,
-          amount: savedOutputToken.amount + Number(receiveAmount)
+          amount: savedOutputToken.amount + receiveAmount
         })
       }
 
-    const newInputToken: Holding = {
-      ...savedInputToken,
-      amount: savedInputToken.amount - Number(inputAmount)
-    }
-    await tx.store.put(newInputToken);
+      const newInputToken: Holding = {
+        ...savedInputToken,
+        amount: savedInputToken.amount - inputAmountNumber
+      }
+      await holdingsStore.put(newInputToken);
 
-    await tx.done;
-    setInputTokenHoldingAmount(newInputToken.amount)
-    setInputAmount("0")
+      await transactionStore.add({
+        key: transactionId,
+
+        type: tradeType,
+        timestamp: now,
+
+        networkId: networkId,
+        poolAddress: currentPool.attributes.address,
+
+        tokenAddress: baseToken.attributes.address,
+        tokenName: baseToken.attributes.name,
+        tokenSymbol: baseToken.attributes.symbol,
+
+        quoteTokenAddress: quoteToken.attributes.address,
+        quoteTokenSymbol: quoteToken.attributes.symbol,
+
+        tokenAmount: inputAmountNumber,
+        quoteAmount: receiveAmount,
+      })
+
+      await tx.done;
+      setInputTokenHoldingAmount(newInputToken.amount)
+      setInputAmount("0")
+
+
+    } finally {
+      isLockedRef.current = false;
+      setIsProcessing(false)
+    }
+
   }
 
   return (
@@ -99,7 +137,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
                 ? "left-1 bg-gain"
                 : "left-1/2 bg-loss"
               }
-    `}
+            `}
           />
           <button
             type="button"
@@ -128,7 +166,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         <div>
           <label className="flex text-xs text-slate-400 mb-1.5">
             Amount
-            <span className="ml-auto">Balance: {inputTokenHoldingAmount} {inputToken?.attributes.symbol}</span>
+            <span className="ml-auto">Balance: {inputTokenHoldingAmount.toFixed(8)} {inputToken?.attributes.symbol}</span>
           </label>
           <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
             <input
@@ -177,7 +215,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         <div className="mt-1 grid grid-rows-2 w-full bg-accent/10 border border-accent rounded-lg px-4 py-2">
           <div className="row-span-1">
             <div className="flex justify-between">
-              <span className="font-bold text-xl">{receiveAmount}</span>
+              <span className="font-bold text-xl">{formatNumber(receiveAmount)}</span>
               <div className="flex">
                 <TokenIcon
                   key={outputToken?.attributes.symbol || "unknown"}
@@ -198,7 +236,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
           </div>
           <div className="row-span-1 mt-1.5 text-[11px] text-gray-100">
-            Minimum received: {receiveAmount} {outputToken?.attributes.symbol} (-0.50%)
+            Minimum received: {formatNumber(receiveAmount)} {outputToken?.attributes.symbol} (-0.50%)
           </div>
         </div>
 
@@ -226,11 +264,11 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
       <button
         type="button"
-        className="mt-5 w-full hover:opacity-90 text-white text-sm bg-accent font-semibold py-3 rounded-xl transition disabled:cursor-not-allowed"
-        disabled={inputTokenHoldingAmount < inputAmountNumber}
+        className="mt-5 w-full hover:opacity-90 text-white text-sm bg-accent font-semibold py-3 rounded-xl transition disabled:cursor-not-allowed "
+        disabled={inputTokenHoldingAmount < inputAmountNumber  || inputAmountNumber <= 0 || isProcessing}
         onClick={executeTrade}
       >
-        {tradeType.toUpperCase()} {baseToken?.attributes.symbol}
+        {isProcessing ? "Processing" : tradeType.toUpperCase()} {baseToken?.attributes.symbol}
       </button>
     </div>
   )

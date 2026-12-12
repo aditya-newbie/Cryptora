@@ -55,7 +55,7 @@ export default function AssetDetails() {
   const [isConvertOpen, setIsConvertOpen] = useState(false);
   const [isConvertNetworkOpen, setIsConvertNetworkOpen] = useState(false);
   const [convertSelectedNetwork, setConverSelectedNetwork] = useState<TokenNetwork | null>(null);
-  const [availableBalance, setAvailableBalance] = useState<number | undefined>();
+  const [availableBalance, setAvailableBalance] = useState<number>(0);
   const [inputAmount, setInputAmount] = useState("0");
   const { tokenNetworks } = useTokenNetwork(coinId);
   const [isTradeOpen, setIsTradeOpen] = useState(false);
@@ -65,16 +65,20 @@ export default function AssetDetails() {
   const convertButtonRef = useRef<HTMLButtonElement>(null);
   const tradeButtonRef = useRef<HTMLButtonElement>(null);
 
+  const [isConverting, setIsConverting] = useState(false);
+  const isConvertingRef = useRef(false);
+
   const coinDetail = useQuery(coinDetailQuery(coinId));
 
   useEffect(() => {
     async function getBalance() {
       const db = await dbPromise
-      const user = await db.get("users", "local-user")
+      const user = await db.get("users", "local-user");
+      if (!user) return;
       setAvailableBalance(user?.paperCurrency)
     }
     getBalance()
-  }, [])
+  }, [isConvertOpen])
 
   useEventListener<MouseEvent>("mousedown", (event) => {
     if ((!tradeDropdownRef.current?.contains(event.target as Node)) && (!tradeButtonRef.current?.contains(event.target as Node))) {
@@ -109,56 +113,67 @@ export default function AssetDetails() {
   }
   async function handleConvert(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setIsConvertOpen(false);
-    const formData = new FormData(event.currentTarget);
-    const amount = Number(formData.get("amount"))
 
-    if (availableBalance === undefined || availableBalance < inputAmountNumber) return;
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    if (!convertSelectedNetwork) return;
-    if (!convertSelectedNetwork.id || !convertSelectedNetwork.name || !convertSelectedNetwork.tokenAddress) return;
+    if (isConverting) return;
+    isConvertingRef.current= true;
+    setIsConverting(true)
 
-    const newBalance = availableBalance - amount;
-    const reciveToken = amount / exchangeRate;
+    try {
+      const formData = new FormData(event.currentTarget);
+      const amount = Number(formData.get("amount"))
 
-    const db = await dbPromise;
-    const tx = db.transaction(["users", "holdings"], "readwrite");
-    const userStore = tx.objectStore("users");
-    const holdingsStore = tx.objectStore("holdings");
+      if (availableBalance === undefined || availableBalance < inputAmountNumber) return;
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      if (!convertSelectedNetwork) return;
+      if (!convertSelectedNetwork.id || !convertSelectedNetwork.name || !convertSelectedNetwork.tokenAddress) return;
 
-    const users = await userStore.get("local-user");
+      const db = await dbPromise;
+      const tx = db.transaction(["users", "holdings"], "readwrite");
+      const userStore = tx.objectStore("users");
+      const holdingsStore = tx.objectStore("holdings");
+      const users = await userStore.get("local-user");
 
-    if (!users) {
-      await tx.done;
-      return;
-    }
-
-    userStore.put({
-      ...users,
-      paperCurrency: newBalance
-    })
-
-    const savedToken = await holdingsStore.get([convertSelectedNetwork?.id, convertSelectedNetwork?.tokenAddress])
-
-    if (!savedToken) {
-      const newToken: Holding = {
-        networkId: convertSelectedNetwork?.id,
-        tokenAddress: convertSelectedNetwork?.tokenAddress,
-        amount: reciveToken,
+      if (!users) {
+        await tx.done;
+        return;
       }
 
-      holdingsStore.add(newToken)
-    } else {
-      holdingsStore.put({
-        ...savedToken,
-        amount: savedToken.amount + reciveAmount
+      const newBalance = users.paperCurrency - amount;
+      const reciveToken = amount / exchangeRate;
+
+      userStore.put({
+        ...users,
+        paperCurrency: newBalance
       })
+
+      const savedToken = await holdingsStore.get([convertSelectedNetwork?.id, convertSelectedNetwork?.tokenAddress])
+
+      if (!savedToken) {
+        const newToken: Holding = {
+          networkId: convertSelectedNetwork.id,
+          tokenAddress: convertSelectedNetwork.tokenAddress,
+          amount: reciveToken,
+        }
+
+        holdingsStore.add(newToken)
+      } else {
+        holdingsStore.put({
+          ...savedToken,
+          amount: savedToken.amount + reciveToken
+        })
+      }
+      
+      await tx.done;
+      setAvailableBalance(newBalance);
+
+    } finally {
+      setIsConvertOpen(false);
+      setInputAmount("0");
+      isConvertingRef.current = false;
+      setIsConverting(false);
     }
 
-    await tx.done;
-    setAvailableBalance(newBalance)
 
-    event.currentTarget.reset();
   }
 
   function handleConvertAmount(event: React.ChangeEvent<HTMLInputElement>) {
@@ -409,8 +424,9 @@ export default function AssetDetails() {
               </p>
 
               <button
-                className="w-full py-1.5 text-xs font-semibold bg-accent hover:opacity-90 rounded-md mt-3 transition"
+                className="w-full py-1.5 text-xs font-semibold bg-accent hover:opacity-90 rounded-md mt-3 transition disabled:cursor-not-allowed"
                 type="submit"
+                disabled={isConverting || inputAmountNumber > availableBalance || inputAmountNumber <= 0 }
               >
                 Confirm
               </button>

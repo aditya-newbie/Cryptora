@@ -199,8 +199,6 @@ export default function TrendingTerminal() {
         )
       }
     }
-
-
   }
 
   if (isNetworkFetching || isPoolsFetching) return <Pending />

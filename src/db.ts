@@ -24,6 +24,26 @@ export interface Holding {
   amount: number;
 }
 
+interface Transaction {
+  key: string;
+
+  type: "Buy" | "Sell";
+  timestamp: number;
+
+  networkId: string;
+  poolAddress: string;
+
+  tokenAddress: string;
+  tokenName: string;
+  tokenSymbol: string;
+
+  quoteTokenAddress: string;
+  quoteTokenSymbol: string;
+
+  tokenAmount: number;
+  quoteAmount: number;
+}
+
 interface CryptoraDB extends DBSchema {
   queryCache: {
     key: string,
@@ -44,6 +64,12 @@ interface CryptoraDB extends DBSchema {
     key: [string, string],
     value: Holding,
   }
+
+  transaction: {
+    key: string,
+    value: Transaction
+  }
+
 }
 
 export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
@@ -52,6 +78,7 @@ export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
     db.createObjectStore("recentPools");
     db.createObjectStore("users", { keyPath: "key" });
     db.createObjectStore("holdings", { keyPath: ["networkId", "tokenAddress"] });
+    db.createObjectStore("transaction", { keyPath: "key" });
   }
 })
 
