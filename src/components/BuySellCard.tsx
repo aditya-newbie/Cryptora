@@ -8,14 +8,15 @@ import { dbPromise, type Holding } from "../db";
 
 
 interface CardProp {
+  networkId: string | undefined;
   currentPool: Pool
   baseToken: Token | undefined;
   quoteToken: Token | undefined;
 }
 
-export default function BuySellCard({ currentPool, baseToken, quoteToken }: CardProp) {
+export default function BuySellCard({ networkId, currentPool, baseToken, quoteToken }: CardProp) {
   const [tradeType, setTradeType] = useState<"Buy" | "Sell">("Buy");
-  const [amountInput, setAmountInput] = useState("0")
+  const [inputAmount, setInputAmount] = useState("0")
   const inputToken = tradeType === "Buy" ? quoteToken : baseToken;
   const outputToken = tradeType === "Sell" ? quoteToken : baseToken;
   const [inputTokenHoldingAmount, setInputTokenHoldingAmount] = useState(0);
@@ -23,55 +24,60 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
   useEffect(() => {
     async function getInputToken() {
       const db = await dbPromise;
-      const inputTokenHolding = await db.get("holdings", inputToken?.id ?? "")
+      const inputTokenHolding = await db.get("holdings", [networkId ?? "", inputToken?.attributes.address ?? ""])
       setInputTokenHoldingAmount(inputTokenHolding?.amount ?? 0)
     }
     getInputToken();
-  }, [inputToken])
+  }, [inputToken, networkId])
 
 
   const exchangeRate = tradeType === "Buy" ? currentPool.attributes.base_token_price_quote_token : currentPool.attributes.quote_token_price_base_token;
-  const receiveAmount = formatNumber(Number(amountInput) / Number(exchangeRate)) || 0;
+  const inputAmountNumber = Number(inputAmount);
+  const receiveAmount = formatNumber(inputAmountNumber / Number(exchangeRate)) || 0;
+
 
   function getIconSymbol(symbol: string) {
     return symbol.toUpperCase() === "WETH" ? "ETH" : symbol;
   }
 
   function handleAmountChange(event: React.ChangeEvent<HTMLInputElement>) {
-    setAmountInput(event.target.value)
+    setInputAmount(event.target.value)
   }
 
   async function executeTrade() {
     const db = await dbPromise;
     const tx = db.transaction("holdings", "readwrite");
+    const savedInputToken = await tx.store.get([networkId ?? "", inputToken?.attributes.address ?? ""]);
+    const savedOutputToken = await tx.store.get([networkId ?? "", inputToken?.attributes.address ?? ""]);
 
-    const savedInputToken = await tx.store.get(inputToken?.id ?? "");
-    const savedOutputToken = await tx.store.get(outputToken?.id ?? "");
-    if (!savedInputToken || Number(amountInput) > savedInputToken.amount) return;
-    if (!savedOutputToken) {
-      const newOutputToken: Holding = {
-        key: outputToken?.id ?? "",
-        address: outputToken?.attributes.address ?? "",
-        name: outputToken?.attributes.name ?? "",
-        symbol: outputToken?.attributes.symbol ?? "",
-        coinGeckoCoinId: outputToken?.attributes.coingecko_coin_id ?? "",
-        amount: receiveAmount,
+    if (!savedInputToken || inputAmountNumber > savedInputToken.amount) return;
+    if (!Number.isFinite(inputAmountNumber) || inputAmountNumber <= 0)
+
+      if (!savedOutputToken) {
+
+        const newOutputToken: Holding = {
+          networkId: networkId ?? "",
+          tokenAddress: outputToken?.attributes.address ?? "",
+          amount: receiveAmount,
+        }
+        await tx.store.add(newOutputToken)
+
+      } else {
+        tx.store.put({
+          ...savedOutputToken,
+          amount: savedOutputToken.amount + Number(receiveAmount)
+        })
       }
-      await tx.store.add(newOutputToken)
-    } else {
-      tx.store.put({
-        ...savedOutputToken,
-        amount: savedOutputToken.amount + Number(receiveAmount)
-      })
-    }
 
     const newInputToken: Holding = {
       ...savedInputToken,
-      amount: savedInputToken.amount - Number(amountInput)
+      amount: savedInputToken.amount - Number(inputAmount)
     }
     await tx.store.put(newInputToken);
 
-
+    await tx.done;
+    setInputTokenHoldingAmount(newInputToken.amount)
+    setInputAmount("0")
   }
 
   return (
@@ -124,7 +130,7 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
               type="number"
               inputMode="decimal"
               placeholder="0.00"
-              value={amountInput}
+              value={inputAmount}
               onChange={handleAmountChange}
             />
             <button
@@ -215,10 +221,10 @@ export default function BuySellCard({ currentPool, baseToken, quoteToken }: Card
       <button
         type="button"
         className="mt-5 w-full hover:opacity-90 text-white text-sm bg-accent font-semibold py-3 rounded-xl transition disabled:cursor-not-allowed"
-        disabled={inputTokenHoldingAmount <= 0}
-        onChange={executeTrade}
+        disabled={inputTokenHoldingAmount < inputAmountNumber}
+        onClick={executeTrade}
       >
-        BUY {baseToken?.attributes.symbol}
+        {tradeType.toUpperCase()} {baseToken?.attributes.symbol}
       </button>
     </div>
   )

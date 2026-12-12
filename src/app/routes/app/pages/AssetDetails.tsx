@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Blocks,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   CircleDot,
   Coins,
@@ -24,7 +25,7 @@ import { changeTextClass } from "../../../../utils/other";
 import Description from "../../../../components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/AssetCharts";
 import React, { useEffect, useRef, useState } from "react";
-import { dbPromise, updateUser } from "../../../../db";
+import { dbPromise, type Holding } from "../../../../db";
 import { useEventListener } from "../../../../hooks/useEventListener";
 import { coinDetailQuery } from "../../../../queries/coingecko";
 import AssetTrade from "../../../../components/AssetTrade";
@@ -32,6 +33,9 @@ import useTokenNetwork from "../../../../hooks/useTokenNetwork";
 import Pending from "../../../../components/Pending";
 import ErrorState from "../../../../components/ErrorState";
 import { getErrorMessage } from "../../../../utils/api-error";
+import { NetworkIcon } from "@web3icons/react/dynamic";
+import notAvailableIcon from "../../../../assets/not-available-network.svg";
+import type { TokenNetwork } from "../../../../types/trade";
 
 export interface TimeSpan {
   time: string,
@@ -49,12 +53,17 @@ const timeSpans: TimeSpan[] = [
 export default function AssetDetails() {
   const { coinId } = useParams();
   const [isConvertOpen, setIsConvertOpen] = useState(false);
+  const [isConvertNetworkOpen, setIsConvertNetworkOpen] = useState(false);
+  const [convertSelectedNetwork, setConverSelectedNetwork] = useState<TokenNetwork | null>(null);
   const [availableBalance, setAvailableBalance] = useState<number | undefined>();
-  const [reciveAmount, setReciveAmount] = useState<number | null>(0.00)
+  const [inputAmount, setInputAmount] = useState("0");
   const { tokenNetworks } = useTokenNetwork(coinId);
   const [isTradeOpen, setIsTradeOpen] = useState(false);
+
   const convertDropdownRef = useRef<HTMLFormElement>(null);
   const tradeDropdownRef = useRef<HTMLDivElement>(null);
+  const convertButtonRef = useRef<HTMLButtonElement>(null);
+  const tradeButtonRef = useRef<HTMLButtonElement>(null);
 
   const coinDetail = useQuery(coinDetailQuery(coinId));
 
@@ -68,11 +77,12 @@ export default function AssetDetails() {
   }, [])
 
   useEventListener<MouseEvent>("mousedown", (event) => {
-    if ((!tradeDropdownRef.current?.contains(event.target as Node))) {
+    if ((!tradeDropdownRef.current?.contains(event.target as Node)) && (!tradeButtonRef.current?.contains(event.target as Node))) {
       setIsTradeOpen(false);
     }
-    if ((!convertDropdownRef.current?.contains(event.target as Node))) {
+    if ((!convertDropdownRef.current?.contains(event.target as Node)) && (!convertButtonRef.current?.contains(event.target as Node))) {
       setIsConvertOpen(false);
+      setIsConvertNetworkOpen(false);
     }
   })
 
@@ -86,6 +96,9 @@ export default function AssetDetails() {
     { label: "30D", value: marketData?.price_change_percentage_30d },
     { label: "1Y", value: marketData?.price_change_percentage_1y },
   ];
+  const inputAmountNumber = Number(inputAmount);
+  const exchangeRate = coin?.market_data.current_price.inr ?? 1;
+  const reciveAmount = inputAmountNumber / exchangeRate;
 
   function changeBadgeClass(change: number | null | undefined) {
     if (change == null) {
@@ -98,19 +111,58 @@ export default function AssetDetails() {
     event.preventDefault();
     setIsConvertOpen(false);
     const formData = new FormData(event.currentTarget);
-    const deduce = Number(formData.get("amount"))
-    if (availableBalance === undefined || deduce === null) return;
-    const newPaperCurrency = availableBalance - deduce
-    updateUser({
-      paperCurrency: newPaperCurrency
+    const amount = Number(formData.get("amount"))
+
+    if (availableBalance === undefined || availableBalance < inputAmountNumber) return;
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    if (!convertSelectedNetwork) return;
+    if (!convertSelectedNetwork.id || !convertSelectedNetwork.name || !convertSelectedNetwork.tokenAddress) return;
+
+    const newBalance = availableBalance - amount;
+    const reciveToken = amount / exchangeRate;
+
+    const db = await dbPromise;
+    const tx = db.transaction(["users", "holdings"], "readwrite");
+    const userStore = tx.objectStore("users");
+    const holdingsStore = tx.objectStore("holdings");
+
+    const users = await userStore.get("local-user");
+
+    if (!users) {
+      await tx.done;
+      return;
+    }
+
+    userStore.put({
+      ...users,
+      paperCurrency: newBalance
     })
+
+    const savedToken = await holdingsStore.get([convertSelectedNetwork?.id, convertSelectedNetwork?.tokenAddress])
+
+    if (!savedToken) {
+      const newToken: Holding = {
+        networkId: convertSelectedNetwork?.id,
+        tokenAddress: convertSelectedNetwork?.tokenAddress,
+        amount: reciveToken,
+      }
+
+      holdingsStore.add(newToken)
+    } else {
+      holdingsStore.put({
+        ...savedToken,
+        amount: savedToken.amount + reciveAmount
+      })
+    }
+
+    await tx.done;
+    setAvailableBalance(newBalance)
+
     event.currentTarget.reset();
   }
+
   function handleConvertAmount(event: React.ChangeEvent<HTMLInputElement>) {
-    const currentPrice = coinDetail?.data?.market_data.current_price.inr;
-    if (!currentPrice) return;
-    const reciveAmmount = Number((Number(event.target.value) * 1 / currentPrice).toFixed(6));
-    setReciveAmount(reciveAmmount);
+    setInputAmount(event.target.value)
   }
 
   if (coinDetail.isPending) return <Pending />
@@ -191,6 +243,7 @@ export default function AssetDetails() {
                 setIsConvertOpen(false)
               }}
               disabled={!tokenNetworks}
+              ref={tradeButtonRef}
             >
               <TrendingUp className="h-3.5 w-3.5" />
               <span>Trade</span>
@@ -210,13 +263,14 @@ export default function AssetDetails() {
                 setIsConvertOpen(prev => !prev);
                 setIsTradeOpen(false)
               }}
+              ref={convertButtonRef}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span>Convert</span>
             </button>
 
             <form
-              className={`bg-card absolute top-12 right-0 z-30 w-64 border border-card-border rounded-xl p-3 shadow-2xl sm:right-12 ${isConvertOpen
+              className={`bg-card absolute top-12 right-0 z-30 w-72 border border-card-border rounded-xl p-3.5 shadow-2xl sm:right-12 ${isConvertOpen
                 ? "visible"
                 : "hidden"
                 }`}
@@ -231,7 +285,10 @@ export default function AssetDetails() {
                 <button
                   type="button"
                   aria-label="Close convert"
-                  onClick={() => setIsConvertOpen(false)}
+                  onClick={() => {
+                    setIsConvertOpen(false);
+                    setIsConvertNetworkOpen(false);
+                  }}
                   className="rounded p-0.5 text-slate-400 hover:text-white"
                 >
                   <X className="size-3.5" />
@@ -239,7 +296,79 @@ export default function AssetDetails() {
               </div>
               <p
                 className="text-[10px] text-slate-300 mt-2 text-right"
-              >Current Balance: {availableBalance ?? 0}</p>
+              >Current Balance: {availableBalance ?? 0} INR</p>
+
+              <div className="relative mt-3">
+                <span className="absolute -top-2 left-1.5 z-10 text-slate-400 text-[10px] bg-card px-1">
+                  Network
+                </span>
+                <button
+                  type="button"
+                  disabled={!tokenNetworks?.length}
+                  onClick={() => setIsConvertNetworkOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between border border-accent/40 rounded-md px-2 h-8 text-xs text-gray-200 transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {convertSelectedNetwork && (
+                      <NetworkIcon
+                        name={convertSelectedNetwork.name}
+                        variant="branded"
+                        size={16}
+                        fallback={
+                          <img
+                            src={notAvailableIcon}
+                            alt={convertSelectedNetwork.name}
+                            className="h-4 w-4 shrink-0 object-contain"
+                          />
+                        }
+                        className="shrink-0"
+                      />
+                    )}
+                    <span className="truncate">
+                      {convertSelectedNetwork?.name ?? (tokenNetworks?.length ? "Select Network" : "No networks available")}
+                    </span>
+                  </span>
+                  <ChevronDown className={`ml-2 h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${isConvertNetworkOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {isConvertNetworkOpen && tokenNetworks && tokenNetworks.length > 0 && (
+                  <div className="absolute left-0 right-0 top-9 z-40 max-h-40 overflow-auto rounded-lg border border-card-border bg-card p-1 shadow-xl scrollbar-thin scrollbar-thumb-slate-700/90">
+                    {tokenNetworks.map((network) => {
+                      const isSelected = convertSelectedNetwork?.id === network.id;
+
+                      return (
+                        <button
+                          key={network.id}
+                          type="button"
+                          onClick={() => {
+                            setConverSelectedNetwork(network);
+                            setIsConvertNetworkOpen(false);
+                          }}
+                          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${isSelected
+                            ? "bg-accent/20 text-white"
+                            : "text-gray-200 hover:bg-card-hover hover:text-white"
+                            }`}
+                        >
+                          <NetworkIcon
+                            name={network.name}
+                            variant="branded"
+                            size={16}
+                            fallback={
+                              <img
+                                src={notAvailableIcon}
+                                alt={network.name}
+                                className="h-4 w-4 shrink-0 object-contain"
+                              />
+                            }
+                            className="shrink-0"
+                          />
+                          <span className="truncate">{network.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               <div className="relative mt-4">
                 <span className="absolute -top-2 left-1.5 text-slate-400 text-[10px] bg-card px-1">
@@ -252,6 +381,7 @@ export default function AssetDetails() {
                     type="number"
                     inputMode="decimal"
                     placeholder="0.00"
+                    value={inputAmount}
                     onChange={handleConvertAmount}
                   />
                   <span className="ml-2 shrink-0 text-xs">INR</span>
@@ -266,7 +396,7 @@ export default function AssetDetails() {
                   You Receive
                 </span>
                 <div className="flex items-center justify-between border border-accent/40 bg-accent/5 rounded-md px-2 h-8 text-gray-200 text-xs">
-                  <span className="truncate tabular-nums">{reciveAmount}</span>
+                  <span className="truncate tabular-nums">{formatNumber(reciveAmount)}</span>
                   <span className="ml-2 shrink-0">{coinDetail.data?.symbol.toUpperCase()}</span>
                 </div>
               </div>

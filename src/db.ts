@@ -19,11 +19,8 @@ export interface RecentPool {
 }
 
 export interface Holding {
-  key: string;
-  address: string;
-  name: string;
-  symbol: string;
-  coinGeckoCoinId: string;
+  networkId: string;
+  tokenAddress: string;
   amount: number;
 }
 
@@ -44,7 +41,7 @@ interface CryptoraDB extends DBSchema {
   }
 
   holdings: {
-    key: string,
+    key: [string, string],
     value: Holding,
   }
 }
@@ -54,7 +51,7 @@ export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
     db.createObjectStore("queryCache");
     db.createObjectStore("recentPools");
     db.createObjectStore("users", { keyPath: "key" });
-    db.createObjectStore("holdings", { keyPath: "key" });
+    db.createObjectStore("holdings", { keyPath: ["networkId", "tokenAddress"] });
   }
 })
 

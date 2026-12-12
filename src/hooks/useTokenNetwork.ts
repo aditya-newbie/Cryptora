@@ -15,7 +15,7 @@ interface Api {
 export default function useTokenNetwork(coinId: string | undefined): Api {
 
   const { data: coins } = useQuery(coinsListQuery());
-  const { networks, isLoading } = useNetwork();
+  const { networks } = useNetwork();
 
   const coinsMap = useMemo(() => {
     const map = new Map<string, Coin>()
@@ -44,5 +44,5 @@ export default function useTokenNetwork(coinId: string | undefined): Api {
     })
   })
 
-  return { tokenNetworks, isLoading };
+  return { tokenNetworks };
 }
