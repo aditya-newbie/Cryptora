@@ -122,3 +122,39 @@ export interface Pools {
   data: Pool[];
   included: (Token | Dex)[];
 }
+
+export interface Timeframe {
+  unit: string,
+  value: string,
+  name: string,
+}
+
+export type OhlcvCandle = [
+  timestamp: number,
+  open: number,
+  high: number,
+  low: number,
+  close: number,
+  volume: number,
+];
+
+export interface OhlcvTokenMeta {
+  name: string;
+  symbol: string;
+  coingecko_coin_id: string | null;
+  address: string;
+}
+
+export interface OhlcvResponse {
+  data: {
+    id: string;
+    type: "ohlcv_request_response";
+    attributes: {
+      ohlcv_list: OhlcvCandle[];
+    };
+  };
+  meta: {
+    base: OhlcvTokenMeta;
+    quote: OhlcvTokenMeta;
+  };
+}

@@ -1,17 +1,17 @@
 import { ResponsiveContainer, LineChart, Line, CartesianGrid, YAxis, XAxis, Tooltip, Bar, BarChart } from "recharts";
 import dayjs from "dayjs"
-import { getPriceTicks, getTimeTicks } from "../utils/format";
-import type { TimeSpan } from "../app/routes/app/pages/AssetDetails";
-import { getBarChartData } from "../utils/mutate";
+import { getPriceTicks, getTimeTicks } from "@/utils/format";
+import type { TimeSpan } from "@/app/routes/app/pages/AssetDetails";
+import { getBarChartData } from "@/utils/mutate";
 import { useQuery } from "@tanstack/react-query";
-import { getCurrentRsi, getRsiData } from "../utils/calc";
-import { marketChartQuery } from "../queries/coingecko";
+import { getCurrentRsi, getRsiData } from "@/utils/calc";
+import { marketChartQuery } from "@/queries/coingecko";
 import type React from "react";
 import { useState } from "react";
-import { useActiveTimeStore } from "../stores/asset-datails-store";
+import { useActiveTimeStore } from "@/stores/asset-datails-store";
 import { Info } from "lucide-react";
-import { CardPending } from "./Pending";
-import ErrorState from "./ErrorState";
+import { CardPending } from "../Pending";
+import ErrorState from "../ErrorState";
 
 interface MarketTrendProp {
   coinId: string | undefined;

@@ -20,22 +20,22 @@ import {
   X,
 } from "lucide-react";
 import { useParams } from "react-router";
-import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
-import { changeTextClass } from "../../../../utils/other";
-import Description from "../../../../components/Description";
-import { MarketTrend, RsiChart, TreadingVolume } from "../../../../components/AssetCharts";
+import { formatMatricPrefix, formatNumber } from "@/utils/format";
+import { changeTextClass } from "@/utils/other";
+import Description from "@/components/Description";
+import { MarketTrend, RsiChart, TreadingVolume } from "@/components/asset-details/AssetCharts";
 import React, { useEffect, useRef, useState } from "react";
-import { dbPromise, type Holding } from "../../../../db";
-import { useEventListener } from "../../../../hooks/useEventListener";
-import { coinDetailQuery } from "../../../../queries/coingecko";
-import AssetTrade from "../../../../components/AssetTrade";
-import useTokenNetwork from "../../../../hooks/useTokenNetwork";
-import Pending from "../../../../components/Pending";
-import ErrorState from "../../../../components/ErrorState";
-import { getErrorMessage } from "../../../../utils/api-error";
+import { dbPromise, type Holding } from "@/db";
+import { useEventListener } from "@/hooks/useEventListener";
+import { coinDetailQuery } from "@/queries/coingecko";
+import AssetTrade from "@/components/asset-details/AssetTrade";
+import useTokenNetwork from "@/hooks/useTokenNetwork";
+import Pending from "@/components/Pending";
+import ErrorState from "@/components/ErrorState";
+import { getErrorMessage } from "@/utils/api-error";
 import { NetworkIcon } from "@web3icons/react/dynamic";
-import notAvailableIcon from "../../../../assets/not-available-network.svg";
-import type { TokenNetwork } from "../../../../types/trade";
+import notAvailableIcon from "@/assets/not-available-network.svg";
+import type { TokenNetwork } from "@/types/trade";
 
 export interface TimeSpan {
   time: string,

@@ -1,32 +1,28 @@
 import {
-  Camera,
-  CandlestickChart,
   ChevronDown,
   CircleDollarSign,
   Coins,
   Copy,
   ExternalLink,
   Info,
-  Maximize2,
-  SlidersHorizontal,
   Star,
-  TrendingUp,
 } from "lucide-react";
-import useNetwork from "../../../../hooks/useNetwork";
+import useNetwork from "@/hooks/useNetwork";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import type { Pool } from "../../../../types/trade";
-import { MarketSelectorBar } from "../../../../components/MarketSelectorBar";
-import PoolIcon from "../../../../components/icons/PoolIcon";
-import { convertToINR } from "../../../../utils/calc";
-import { formatMatricPrefix, formatNumber } from "../../../../utils/format";
-import BuySellCard from "../../../../components/BuySellCard";
-import { poolQuery } from "../../../../queries/gecko-terminal";
-import { RateQuery } from "../../../../queries/other";
-import Pending from "../../../../components/Pending";
-import ErrorState from "../../../../components/ErrorState";
-import { EmptyState, InvalidState } from "../../../../components/TradingStates";
-import { getErrorMessage } from "../../../../utils/api-error";
+import type { Pool } from "@/types/trade";
+import { MarketSelectorBar } from "@/components/trading/MarketSelectorBar";
+import PoolIcon from "@/components/icons/PoolIcon";
+import { convertToINR } from "@/utils/calc";
+import { formatMatricPrefix, formatNumber } from "@/utils/format";
+import BuySellCard from "@/components/trading/BuySellCard";
+import { poolQuery } from "@/queries/gecko-terminal";
+import { RateQuery } from "@/queries/other";
+import Pending from "@/components/Pending";
+import ErrorState from "@/components/ErrorState";
+import { EmptyState, InvalidState } from "@/components/trading/TradingStates";
+import { getErrorMessage } from "@/utils/api-error";
+import TradeChart from "@/components/trading/TradeChart";
 
 const emptyPool: Pool = {
   id: "",
@@ -309,111 +305,10 @@ export default function TrendingTerminal() {
             {/* Right Main Area */}
             <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-4">
               {/* Price Chart Card */}
-              <div className="bg-card border border-card rounded-xl p-4">
-                {/* Chart Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-card">
-                  <div className="flex items-center gap-1 bg-canvas/70 border border-card rounded-lg p-1">
-                    <button
-                      type="button"
-                      className="bg-accent text-white text-xs font-medium px-3 py-1.5 rounded-md"
-                    >
-                      Price Chart
-                    </button>
-                    <button
-                      type="button"
-                      className="text-slate-400 hover:text-white text-xs font-medium px-3 py-1.5 rounded-md"
-                    >
-                      Depth
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Timeframe Selector */}
-                    <div className="flex items-center gap-0.5 bg-canvas/70 border border-card rounded-lg p-1 text-xs">
-                      <button
-                        type="button"
-                        className="px-2.5 py-1 rounded text-slate-400 hover:text-white"
-                      >
-                        1m
-                      </button>
-                      <button
-                        type="button"
-                        className="px-2.5 py-1 rounded text-slate-400 hover:text-white"
-                      >
-                        5m
-                      </button>
-                      <button
-                        type="button"
-                        className="px-2.5 py-1 rounded text-slate-400 hover:text-white"
-                      >
-                        15m
-                      </button>
-                      <button
-                        type="button"
-                        className="px-2.5 py-1 rounded bg-accent text-white font-medium"
-                      >
-                        1h
-                      </button>
-                      <button
-                        type="button"
-                        className="px-2.5 py-1 rounded text-slate-400 hover:text-white"
-                      >
-                        4h
-                      </button>
-                      <button
-                        type="button"
-                        className="px-2.5 py-1 rounded text-slate-400 hover:text-white"
-                      >
-                        1D
-                      </button>
-                    </div>
-
-                    {/* Chart Type */}
-                    <div className="flex items-center gap-0.5 bg-canvas/70 border border-card rounded-lg p-1">
-                      <button
-                        type="button"
-                        className="p-1.5 rounded bg-card text-accent"
-                      >
-                        <CandlestickChart className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        className="p-1.5 rounded text-slate-400 hover:text-white"
-                      >
-                        <TrendingUp className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {/* Indicators */}
-                    <button
-                      type="button"
-                      className="bg-canvas/70 border border-card hover-card rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-slate-200"
-                    >
-                      <SlidersHorizontal className="w-3.5 h-3.5" />
-                      <span>Indicators</span>
-                    </button>
-
-                    {/* Snapshot & Fullscreen */}
-                    <button
-                      type="button"
-                      className="bg-canvas/70 border border-card hover-card rounded-lg p-1.5 text-slate-300"
-                    >
-                      <Camera className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="bg-canvas/70 border border-card hover-card rounded-lg p-1.5 text-slate-300"
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Blank Price Chart Graph Placeholder */}
-                <div className="mt-3 h-90 w-full rounded-lg border border-dashed border-card bg-canvas/40">
-                  {/* Price Chart Graph Placeholder */}
-                </div>
-              </div>
+              <TradeChart
+                networkId={selectedNetworkId}
+                poolAddress={currentPool.attributes.address}
+              />
 
               {/* Bottom Analytics & Recent Trades */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">

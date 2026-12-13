@@ -1,9 +1,9 @@
-import PoolIcon from "./icons/PoolIcon";
-import type { Pool, Pools } from "../types/trade";
+import PoolIcon from "../icons/PoolIcon";
+import type { Pool, Pools } from "@/types/trade";
 import { useNavigate } from "react-router";
 import type React from "react";
-import { addRecentPool } from "../utils/other";
-import { CardPending } from "./Pending";
+import { addRecentPool } from "@/utils/other";
+import { CardPending } from "../Pending";
 
 interface PoolSelectorProps {
   query: string;

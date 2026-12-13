@@ -1,13 +1,13 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React from "react";
-import { formatMatricPrefix, formatNumber } from "../utils/format";
-import MiniChart from "./MiniChart";
-import { convertChartData } from "../utils/mutate";
-import type MarketCoin from "../types/MarketCoin";
+import { formatMatricPrefix, formatNumber } from "@/utils/format";
+import MiniChart from "../MiniChart";
+import { convertChartData } from "@/utils/mutate";
+import type MarketCoin from "@/types/MarketCoin";
 import { Link } from "react-router";
-import { CardPending } from "./Pending";
-import ErrorState from "./ErrorState";
-import { getErrorMessage } from "../utils/api-error";
+import { CardPending } from "../Pending";
+import ErrorState from "../ErrorState";
+import { getErrorMessage } from "@/utils/api-error";
 
 interface AssetTableProps {
   marketData: MarketCoin[];

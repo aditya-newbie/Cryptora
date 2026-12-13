@@ -6,22 +6,22 @@ import {
   Bitcoin,
 } from "lucide-react";
 
-import { formatNumber, formatMatricPrefix, capitalise } from "../../../../utils/format";
-import { getMarketBreadth } from "../../../../utils/calc";
-import useDashboard from "../../../../hooks/useDashboard";
+import { formatNumber, formatMatricPrefix, capitalise } from "@/utils/format";
+import { getMarketBreadth } from "@/utils/calc";
+import useDashboard from "@/hooks/useDashboard";
 import { useShallow } from "zustand/react/shallow";
-import { useFilterStore } from "../../../../stores/dashboard-filter-store";
-import { FilterSelect } from "../../../../components/select";
+import { useFilterStore } from "@/stores/dashboard-filter-store";
+import { FilterSelect } from "@/components/select";
 import {
   filter24hChange,
   filterCategory,
   filterMarketCap,
-} from "../../../../utils/mutate";
+} from "@/utils/mutate";
 import { useMemo } from "react";
-import AssetTable from "../../../../components/AssetTable";
-import { CardPending } from "../../../../components/Pending";
-import ErrorState from "../../../../components/ErrorState";
-import { getErrorMessage } from "../../../../utils/api-error";
+import AssetTable from "@/components/asset-details/AssetTable";
+import { CardPending } from "@/components/Pending";
+import ErrorState from "@/components/ErrorState";
+import { getErrorMessage } from "@/utils/api-error";
 
 
 export default function Dashboard() {

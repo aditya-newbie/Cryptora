@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchNetworks, fetchPools, fetchSelectedPools } from "../services/gecko-terminal";
-import type { TokenNetwork } from "../types/trade";
+import { fetchNetworks, fetchOHLCVData, fetchPools, fetchSelectedPools } from "../services/gecko-terminal";
+import type { Timeframe, TokenNetwork } from "../types/trade";
 
 export const networkQuery = () => {
   return queryOptions({
@@ -44,5 +44,17 @@ export const selectedPoolQuery = (selectedNetwork: TokenNetwork) => {
     queryKey: ["selectedPools", selectedNetwork.id, selectedNetwork.tokenAddress],
     queryFn: ({ signal }) => fetchSelectedPools(selectedNetwork.id, selectedNetwork.tokenAddress, signal),
     enabled: !!selectedNetwork.id && !!selectedNetwork?.tokenAddress
+  })
+}
+
+export const ohlcvQuery = (
+  networkId: string | null,
+  poolAddress: string | undefined,
+  activeTimeframe: Timeframe,
+) => {
+  return queryOptions({
+    queryKey: ["ohlcv", networkId, poolAddress, activeTimeframe],
+    queryFn: ({ signal }) => fetchOHLCVData(networkId ?? "", poolAddress ?? "", activeTimeframe, signal),
+    enabled: !!networkId && !!poolAddress
   })
 }

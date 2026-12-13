@@ -6,12 +6,12 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { filter24hChange, filterCategory, filterMarketCap, filterTabPill, filterVolume24h } from "../../../../utils/mutate";
-import { FilterSelect } from "../../../../components/select";
-import { useFilterStore } from "../../../../stores/dashboard-filter-store";
+import { filter24hChange, filterCategory, filterMarketCap, filterTabPill, filterVolume24h } from "@/utils/mutate";
+import { FilterSelect } from "@/components/select";
+import { useFilterStore } from "@/stores/dashboard-filter-store";
 import React, { useMemo, useState } from "react";
-import useMarket from "../../../../hooks/useMarket";
-import AssetTable from "../../../../components/AssetTable";
+import useMarket from "@/hooks/useMarket";
+import AssetTable from "@/components/asset-details/AssetTable";
 
 export default function Market() {
 

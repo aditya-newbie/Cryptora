@@ -1,7 +1,7 @@
 import { TokenIcon } from "@web3icons/react/dynamic";
 import { useQuery } from "@tanstack/react-query";
-import notAvailableIcon from "../../assets/not-available-network.svg"
-import { poolQuery } from "../../queries/gecko-terminal";
+import notAvailableIcon from "@/assets/not-available-network.svg"
+import { poolQuery } from "@/queries/gecko-terminal";
 
 interface PoolIconProp {
   className?: string;

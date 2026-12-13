@@ -20,6 +20,7 @@
     "@web3icons/react": "^4.1.27",
     "dayjs": "^1.11.23",
     "idb": "^8.0.4",
+    "lightweight-charts": "^5.4.0",
     "lucide-react": "^1.69.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

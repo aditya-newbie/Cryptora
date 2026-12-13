@@ -1,9 +1,11 @@
-import type { Networks } from "../types/trade";
+import type { Networks, OhlcvResponse } from "../types/trade";
 import type { Pools } from "../types/trade";
+import type { Timeframe  } from "../types/trade";
 import { ApiError } from "../utils/api-error";
 import { useRequestCountStore } from "../stores/request-count-store";
 
 const url = "https://api.geckoterminal.com";
+
 
 export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
 
@@ -106,6 +108,17 @@ export async function fetchSelectedPools(
   }
 
   return pools;
+}
+
+export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'):Promise<OhlcvResponse> {
+
+  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, {signal})
+
+  if( !res.ok) {
+    throw new ApiError("Failed to fetch OHLCV data", res.status);
+  }
+
+  return res.json();
 }
 
 

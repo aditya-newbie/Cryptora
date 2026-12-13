@@ -1,10 +1,10 @@
 import { ArrowUpDown, ChevronDown } from "lucide-react"
-import type { Pool, Token } from "../types/trade"
+import type { Pool, Token } from "@/types/trade"
 import React, { useEffect, useRef, useState } from "react"
 import { TokenIcon } from "@web3icons/react/dynamic";
-import notAvailableIcon from "../assets/not-available-network.svg"
-import { formatNumber } from "../utils/format";
-import { dbPromise, type Holding } from "../db";
+import notAvailableIcon from "@/assets/not-available-network.svg"
+import { formatNumber } from "@/utils/format";
+import { dbPromise, type Holding } from "@/db";
 
 
 interface CardProp {

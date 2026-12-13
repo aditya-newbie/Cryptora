@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import { dbPromise, type Users } from "../../../../db";
+import { dbPromise, type Users } from "@/db";
 import { useEffect } from "react";
 
 const INITIAL_PAPER_BALANCE = 250000
