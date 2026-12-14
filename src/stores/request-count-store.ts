@@ -10,6 +10,7 @@ interface UseRequestCountStore {
   window_ms: number;
   addRequest(): void;
   getRequestsCount(): number;
+  getAvailableRequestsCount(): number;
   canMakeRequest(Requests: number): boolean;
 }
 
@@ -20,14 +21,14 @@ export const useRequestCountStore = create<UseRequestCountStore>((set, get) => (
   requests: [],
   maxRequests: MAX_REQUEST,
   window_ms: WINDOW_MS,
-  
+
   addRequest() {
     const now = Date.now();
 
     set((state) => ({
       requests: [
         ...state.requests.filter(request => (now - request.timespan) < WINDOW_MS),
-        {timespan: now}
+        { timespan: now }
       ]
     }))
   },
@@ -38,8 +39,11 @@ export const useRequestCountStore = create<UseRequestCountStore>((set, get) => (
     return get().requests.filter(request => now - request.timespan < WINDOW_MS).length;
   },
 
-  canMakeRequest(requests) {
+  getAvailableRequestsCount() {
+    return MAX_REQUEST - get().getRequestsCount()
+  },
 
-    return MAX_REQUEST - get().getRequestsCount() >= requests;
+  canMakeRequest(requests) {
+    return get().getAvailableRequestsCount() >= requests;
   }
 }))

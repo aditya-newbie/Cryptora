@@ -51,10 +51,12 @@ export const ohlcvQuery = (
   networkId: string | null,
   poolAddress: string | undefined,
   activeTimeframe: Timeframe,
+  refetchInterval: number,
 ) => {
   return queryOptions({
     queryKey: ["ohlcv", networkId, poolAddress, activeTimeframe],
     queryFn: ({ signal }) => fetchOHLCVData(networkId ?? "", poolAddress ?? "", activeTimeframe, signal),
-    enabled: !!networkId && !!poolAddress
+    enabled: !!networkId && !!poolAddress,
+    refetchInterval: refetchInterval,
   })
 }

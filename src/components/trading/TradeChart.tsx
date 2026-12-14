@@ -1,12 +1,11 @@
 import {
   Camera,
-  CandlestickChart,
   Maximize2,
   SlidersHorizontal,
-  TrendingUp
 } from "lucide-react";
 import type { Timeframe } from "@/types/trade";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import dayjs from "dayjs";
 import { ohlcvQuery } from "@/queries/gecko-terminal";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -19,7 +18,11 @@ import {
   type UTCTimestamp,
   type HistogramData,
   ColorType,
+  CrosshairMode,
+  LineStyle,
+  TickMarkType,
 } from "lightweight-charts"
+import { useRequestCountStore } from "@/stores/request-count-store";
 
 interface TradeChartProps {
   networkId: string | null;
@@ -35,19 +38,37 @@ const timeframes: Timeframe[] = [
   { unit: "day", value: "1", name: "1D" },
 ]
 
+function formatChartUsdPrice(price: number): string {
+  if (!Number.isFinite(price)) return "$0.00";
+  const abs = Math.abs(price);
+  if (abs >= 1) {
+    return `$${price.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
+  if (abs >= 0.01) return `$${price.toFixed(4)}`;
+  if (abs >= 0.0001) return `$${price.toFixed(6)}`;
+  if (abs === 0) return "$0.00";
+  return `$${price.toFixed(8)}`;
+}
+
 export default function TradeChart({ networkId, poolAddress }: TradeChartProps) {
   const [activeTimeframe, setActiveTimeframe] = useState(timeframes[0].name);
   const activeTimeframeData: Timeframe | undefined = useMemo(() => (
     timeframes.find(timeframe => timeframe.name === activeTimeframe)
   ), [activeTimeframe])
+  const getAvailableRequestsCount = useRequestCountStore((state) => state.getAvailableRequestsCount);
+  const availableRequests = getAvailableRequestsCount();
+  const refetchInterval = availableRequests >= 1 ? 60_000 : 60_000 / availableRequests - 1;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleLayerRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeLayerRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const isFitContent = useRef<boolean>(false);
 
-  const ohlcv = useQuery(ohlcvQuery(networkId, poolAddress, activeTimeframeData ?? timeframes[0]))
-  console.log(ohlcv.data?.data.attributes.ohlcv_list);
+  const ohlcv = useQuery(ohlcvQuery(networkId, poolAddress, activeTimeframeData ?? timeframes[0], refetchInterval))
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -55,19 +76,57 @@ export default function TradeChart({ networkId, poolAddress }: TradeChartProps) 
     const chart = createChart(containerRef.current, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#080914' },
+        background: { type: ColorType.Solid, color: "#111327" },
         textColor: '#94a3b8',
+        panes: {
+          separatorColor: '#404463',
+          separatorHoverColor: '#626680',
+          enableResize: true,
+        }
       },
       grid: {
-        vertLines: { color: '#1e293b' },
+        vertLines: { color: '#0d1420' },
         horzLines: { color: '#1e293b' },
       },
       rightPriceScale: {
         borderColor: '#334155',
       },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: {
+          color: '#64748b',
+          width: 1,
+          labelBackgroundColor: '#334155',
+          style: LineStyle.LargeDashed,
+        },
+        horzLine: {
+          color: '#64748b',
+          width: 1,
+          labelBackgroundColor: '#334155',
+          style: LineStyle.LargeDashed,
+        },
+
+      },
       timeScale: {
         borderColor: '#334155',
-      },
+        fixLeftEdge: true,
+        fixRightEdge: true,
+        timeVisible: true,
+        secondsVisible: false,
+        tickMarkFormatter: (time: UTCTimestamp, tickMarkType: TickMarkType) => {
+          const ms = Number(time) * 1000;
+          switch (tickMarkType) {
+            case TickMarkType.Year:
+              return dayjs(ms).format("YYYY");
+            case TickMarkType.Month:
+              return dayjs(ms).format("MMM 'YY");
+            case TickMarkType.DayOfMonth:
+              return dayjs(ms).format("D MMM");
+            default:
+              return dayjs(ms).format("HH:mm");
+          }
+        },
+      }
     })
     const candleLayer = chart.addSeries(CandlestickSeries, {
       upColor: "#059669",
@@ -75,6 +134,11 @@ export default function TradeChart({ networkId, poolAddress }: TradeChartProps) 
       wickUpColor: "#059669",
       wickDownColor: "#E11D48",
       borderVisible: false,
+      priceFormat: {
+        type: "custom",
+        minMove: 0.00000001,
+        formatter: formatChartUsdPrice,
+      },
     }, 0)
     const volumeLayer = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' }
@@ -91,6 +155,15 @@ export default function TradeChart({ networkId, poolAddress }: TradeChartProps) 
       candleLayerRef.current = null;
     }
   }, [])
+
+  useEffect(() => {
+    chartRef.current?.applyOptions({
+      timeScale: {
+        timeVisible: activeTimeframe !== "1D",
+        secondsVisible: false,
+      },
+    });
+  }, [activeTimeframe])
 
   useEffect(() => {
     const ohlcvList = ohlcv.data?.data.attributes.ohlcv_list
@@ -134,10 +207,13 @@ export default function TradeChart({ networkId, poolAddress }: TradeChartProps) 
       });
     }
 
+    if (!isFitContent.current) {
+      chartRef.current.timeScale().fitContent();
+      isFitContent.current = true;
+    }
 
     candleLayerRef.current.setData(candleData);
     volumeLayerRef.current.setData(volumeData);
-    chartRef.current.timeScale().fitContent();
   }, [ohlcv.data])
 
   function handleTimeframeChange(event: ChangeEvent<HTMLInputElement>) {
@@ -183,22 +259,6 @@ export default function TradeChart({ networkId, poolAddress }: TradeChartProps) 
                 </label>
               )
             })}
-          </div>
-
-          {/* Chart Type */}
-          <div className="flex items-center gap-0.5 bg-canvas/70 border border-card rounded-lg p-1">
-            <button
-              type="button"
-              className="p-1.5 rounded bg-card text-accent"
-            >
-              <CandlestickChart className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              className="p-1.5 rounded text-slate-400 hover:text-white"
-            >
-              <TrendingUp className="w-4 h-4" />
-            </button>
           </div>
 
           {/* Indicators */}

@@ -1,6 +1,6 @@
 import type { Networks, OhlcvResponse } from "../types/trade";
 import type { Pools } from "../types/trade";
-import type { Timeframe  } from "../types/trade";
+import type { Timeframe } from "../types/trade";
 import { ApiError } from "../utils/api-error";
 import { useRequestCountStore } from "../stores/request-count-store";
 
@@ -92,7 +92,7 @@ export async function fetchSelectedPools(
       `${poolsUrl}?include=base_token,quote_token,dex&page=${page}`,
       { signal }
     );
-    
+
     useRequestCountStore.getState().addRequest();
 
     if (!response.ok) {
@@ -110,11 +110,15 @@ export async function fetchSelectedPools(
   return pools;
 }
 
-export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'):Promise<OhlcvResponse> {
+export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'): Promise<OhlcvResponse> {
 
-  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, {signal})
+  console.log("fetching ohlcv")
 
-  if( !res.ok) {
+  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, { signal })
+
+  useRequestCountStore.getState().addRequest();
+
+  if (!res.ok) {
     throw new ApiError("Failed to fetch OHLCV data", res.status);
   }
 
