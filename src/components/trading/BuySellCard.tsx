@@ -5,6 +5,7 @@ import { TokenIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "@/assets/not-available-network.svg"
 import { formatNumber } from "@/utils/format";
 import { dbPromise, type Holding } from "@/db";
+import { useTradeStore } from "@/stores/trade-store";
 
 
 interface CardProp {
@@ -22,6 +23,16 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   const [inputTokenHoldingAmount, setInputTokenHoldingAmount] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const isLockedRef = useRef(false)
+  const receiveAmountRef = useRef<number | null>(null)
+  const setCanExecuteTrade = useTradeStore((state) => state.setCanExecuteTrade)
+  const baseTokenInQuoteToken = useTradeStore((state) => state.exchangeRate) ?? Number(currentPool.attributes.base_token_price_quote_token);
+  const exchangeRate = tradeType === "Buy" ? baseTokenInQuoteToken : 1 / baseTokenInQuoteToken;
+  const inputAmountNumber = Number(inputAmount);
+  const receiveAmount = inputAmountNumber / exchangeRate || 0;
+
+  useEffect(() => {
+    receiveAmountRef.current = receiveAmount
+  },[receiveAmount])
 
   useEffect(() => {
     async function getInputToken() {
@@ -32,12 +43,6 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
     }
     getInputToken();
   }, [inputToken, networkId])
-
-
-  const exchangeRate = tradeType === "Buy" ? Number(currentPool.attributes.base_token_price_quote_token) : Number(currentPool.attributes.quote_token_price_base_token);
-  const inputAmountNumber = Number(inputAmount);
-  const receiveAmount = inputAmountNumber / exchangeRate || 0;
-
 
   function getIconSymbol(symbol: string) {
     return symbol.toUpperCase() === "WETH" ? "ETH" : symbol;
@@ -50,13 +55,25 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   async function executeTrade() {
 
     if(isLockedRef.current) return;
+    if(!receiveAmountRef.current) return;
 
     isLockedRef.current = true;
     setIsProcessing(true)
+    setCanExecuteTrade(false)
 
     try {
       if (!networkId) return;
       if (!inputToken?.attributes.address || !outputToken?.attributes.address || !baseToken?.attributes.address || !quoteToken?.attributes.address) return;
+      console.log(receiveAmountRef.current)
+
+      // it turns true when new ohlcv data arrives.
+      while(!useTradeStore.getState().canExecuteTrade) {
+        await new Promise(resolve => {
+          setTimeout(resolve, 1000)
+        })
+      }
+
+      console.log(receiveAmountRef.current)
 
       const db = await dbPromise;
       const tx = db.transaction(["holdings", "transaction"], "readwrite");
@@ -75,14 +92,14 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         const newOutputToken: Holding = {
           networkId: networkId ?? "",
           tokenAddress: outputToken?.attributes.address ?? "",
-          amount: receiveAmount,
+          amount: receiveAmountRef.current,
         }
         await holdingsStore.add(newOutputToken)
 
       } else {
         await holdingsStore.put({
           ...savedOutputToken,
-          amount: savedOutputToken.amount + receiveAmount
+          amount: savedOutputToken.amount + receiveAmountRef.current
         })
       }
 
@@ -109,7 +126,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         quoteTokenSymbol: quoteToken.attributes.symbol,
 
         tokenAmount: inputAmountNumber,
-        quoteAmount: receiveAmount,
+        quoteAmount: receiveAmountRef.current,
       })
 
       await tx.done;
@@ -268,7 +285,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         disabled={inputTokenHoldingAmount < inputAmountNumber  || inputAmountNumber <= 0 || isProcessing}
         onClick={executeTrade}
       >
-        {isProcessing ? "Processing" : tradeType.toUpperCase()} {baseToken?.attributes.symbol}
+        {isProcessing ? "Processing" : `${tradeType.toUpperCase()} ${baseToken?.attributes.symbol}`} 
       </button>
     </div>
   )

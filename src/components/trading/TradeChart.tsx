@@ -23,10 +23,13 @@ import {
   TickMarkType,
 } from "lightweight-charts"
 import { useRequestCountStore } from "@/stores/request-count-store";
+import { getBaseToQuoteRate } from "@/utils/calc";
+import { useTradeStore } from "@/stores/trade-store";
 
 interface TradeChartProps {
   networkId: string | null;
   poolAddress: string | undefined;
+  quoteTokenInUsd: string;
 }
 
 const timeframes: Timeframe[] = [
@@ -53,14 +56,15 @@ function formatChartUsdPrice(price: number): string {
   return `$${price.toFixed(8)}`;
 }
 
-export default function TradeChart({ networkId, poolAddress }: TradeChartProps) {
+export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: TradeChartProps) {
   const [activeTimeframe, setActiveTimeframe] = useState(timeframes[0].name);
   const activeTimeframeData: Timeframe | undefined = useMemo(() => (
     timeframes.find(timeframe => timeframe.name === activeTimeframe)
   ), [activeTimeframe])
-  const getAvailableRequestsCount = useRequestCountStore((state) => state.getAvailableRequestsCount);
-  const availableRequests = getAvailableRequestsCount();
-  const refetchInterval = availableRequests >= 1 ? 60_000 : 60_000 / availableRequests - 1;
+  const requests = useRequestCountStore((state) => state.requests)
+  const maxRequests = useRequestCountStore((state) => state.maxRequests)
+  const setExchangeRate = useTradeStore(state => state.setExchangeRate)
+  const availableRequests = maxRequests - requests.length
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -68,7 +72,14 @@ export default function TradeChart({ networkId, poolAddress }: TradeChartProps) 
   const volumeLayerRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const isFitContent = useRef<boolean>(false);
 
-  const ohlcv = useQuery(ohlcvQuery(networkId, poolAddress, activeTimeframeData ?? timeframes[0], refetchInterval))
+  const ohlcv = useQuery(ohlcvQuery(networkId, poolAddress, activeTimeframeData ?? timeframes[0], availableRequests))
+
+  const baseTokenInUsd = ohlcv.data?.data.attributes.ohlcv_list[1][4];
+  const baseTokenInQuoteToken = getBaseToQuoteRate(baseTokenInUsd ?? 0, Number(quoteTokenInUsd));
+
+  useEffect(() => {
+    setExchangeRate(baseTokenInQuoteToken)
+  },[baseTokenInQuoteToken, setExchangeRate])
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -215,7 +226,7 @@ export default function TradeChart({ networkId, poolAddress }: TradeChartProps) 
     candleLayerRef.current.setData(candleData);
     volumeLayerRef.current.setData(volumeData);
   }, [ohlcv.data])
-
+  
   function handleTimeframeChange(event: ChangeEvent<HTMLInputElement>) {
     setActiveTimeframe(event.target.value)
   }

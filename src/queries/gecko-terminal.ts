@@ -6,7 +6,8 @@ export const networkQuery = () => {
   return queryOptions({
     queryKey: ["network"],
     queryFn: ({ signal }) => fetchNetworks(signal),
-    staleTime: 1000 * 60 * 60 * 24
+    staleTime: 1000 * 60 * 60 * 24,
+    gcTime: 1000 * 60 * 60,
   })
 }
 
@@ -16,6 +17,7 @@ export const poolQuery = {
       queryKey: ["pools", selectedNetworkId],
       queryFn: ({ signal }) => fetchPools(selectedNetworkId ?? "", signal),
       enabled: !!selectedNetworkId,
+      gcTime: 1000 * 60 * 60
     })
   },
   included(selectedNetworkId: string | null, poolId: string | null) {
@@ -43,7 +45,8 @@ export const selectedPoolQuery = (selectedNetwork: TokenNetwork) => {
   return queryOptions({
     queryKey: ["selectedPools", selectedNetwork.id, selectedNetwork.tokenAddress],
     queryFn: ({ signal }) => fetchSelectedPools(selectedNetwork.id, selectedNetwork.tokenAddress, signal),
-    enabled: !!selectedNetwork.id && !!selectedNetwork?.tokenAddress
+    enabled: !!selectedNetwork.id && !!selectedNetwork?.tokenAddress,
+    gcTime: 1000 * 60 * 60
   })
 }
 
@@ -51,12 +54,13 @@ export const ohlcvQuery = (
   networkId: string | null,
   poolAddress: string | undefined,
   activeTimeframe: Timeframe,
-  refetchInterval: number,
+  availableRequests: number,
 ) => {
   return queryOptions({
     queryKey: ["ohlcv", networkId, poolAddress, activeTimeframe],
     queryFn: ({ signal }) => fetchOHLCVData(networkId ?? "", poolAddress ?? "", activeTimeframe, signal),
     enabled: !!networkId && !!poolAddress,
-    refetchInterval: refetchInterval,
+    refetchInterval: availableRequests < 2 ? false : 60_000 / availableRequests,
+    gcTime: 1000 * 60 * 3
   })
 }

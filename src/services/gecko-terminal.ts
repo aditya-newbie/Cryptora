@@ -3,6 +3,7 @@ import type { Pools } from "../types/trade";
 import type { Timeframe } from "../types/trade";
 import { ApiError } from "../utils/api-error";
 import { useRequestCountStore } from "../stores/request-count-store";
+import { useTradeStore } from "@/stores/trade-store";
 
 const url = "https://api.geckoterminal.com";
 
@@ -11,7 +12,7 @@ export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
 
   while (!useRequestCountStore.getState().canMakeRequest(3)) {
     await new Promise((resolve) => {
-      setTimeout(resolve, 100)
+      setTimeout(resolve, 1000)
     })
   }
 
@@ -41,7 +42,7 @@ export async function fetchPools(networkId: string, signal?: AbortSignal): Promi
 
   while (!useRequestCountStore.getState().canMakeRequest(3)) {
     await new Promise((resolve) => {
-      setTimeout(resolve, 100)
+      setTimeout(resolve, 1000)
     })
   }
 
@@ -76,7 +77,7 @@ export async function fetchSelectedPools(
 
   while (!useRequestCountStore.getState().canMakeRequest(3)) {
     await new Promise((resolve) => {
-      setTimeout(resolve, 100)
+      setTimeout(resolve, 1000)
     })
   }
 
@@ -112,10 +113,17 @@ export async function fetchSelectedPools(
 
 export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'): Promise<OhlcvResponse> {
 
-  console.log("fetching ohlcv")
+  console.log('fetching ohlcv')
+
+  while (!useRequestCountStore.getState().canMakeRequest(1)) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1000)
+    })
+  }
 
   const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, { signal })
 
+  useTradeStore.getState().setCanExecuteTrade(true);
   useRequestCountStore.getState().addRequest();
 
   if (!res.ok) {

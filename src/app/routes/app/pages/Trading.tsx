@@ -308,6 +308,7 @@ export default function TrendingTerminal() {
               <TradeChart
                 networkId={selectedNetworkId}
                 poolAddress={currentPool.attributes.address}
+                quoteTokenInUsd={currentPool.attributes.quote_token_price_usd}
               />
 
               {/* Bottom Analytics & Recent Trades */}

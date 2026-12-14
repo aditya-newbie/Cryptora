@@ -4,7 +4,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { QueryCache, QueryClient } from "@tanstack/react-query"
 import { storage } from "../db";
 import { toast, Toaster } from "sonner"
-import { ApiError } from "../utils/api-error";
+import { ApiError, getErrorMessage } from "../utils/api-error";
 
 
 interface ChildrenProps {
@@ -32,7 +32,7 @@ const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
       if (query.state.data !== undefined) {
-        toast.error(error.message)
+        toast.error(getErrorMessage(error))
       }
     }
   })

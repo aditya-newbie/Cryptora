@@ -108,3 +108,11 @@ export function getCurrentRsi(data: ChartData[] | undefined, time: string | unde
 export function convertToINR(usd: number, rate: number) {
   return usd * rate;
 }
+
+export function getBaseToQuoteRate(baseTokenUsd: number, quoteTokenUsd: number): number {
+  if (!Number.isFinite(baseTokenUsd) || !Number.isFinite(quoteTokenUsd) || quoteTokenUsd <= 0) {
+    return 0;
+  }
+
+  return baseTokenUsd / quoteTokenUsd;
+}

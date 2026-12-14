@@ -6,6 +6,7 @@ export const coinDetailQuery = (coinId: string | undefined) => {
     queryKey: ["coinDetail", coinId],
     queryFn: ({ signal }) => fetchCoinDetail(coinId, signal),
     enabled: !!coinId,
+    gcTime: 1000 * 60 * 60 ,
   })
 }
 
@@ -15,27 +16,31 @@ export const marketChartQuery = (coinId: string | undefined, activeTimeSpan: str
     queryFn: ({ signal }) => fetchCoinMarket(coinId, activeTimeSpan, signal),
     enabled: !!coinId,
     placeholderData: keepPreviousData,
+    gcTime: 1000 * 60 * 60,
   })
 }
 
 export const marketQuery = () => {
   return queryOptions({
     queryKey: ["market"],
-    queryFn: ({ signal }) => fetchMarket(signal)
+    queryFn: ({ signal }) => fetchMarket(signal),
+    gcTime: 1000 * 60 * 60,
   })
 }
 
 export const trendingQuery = () => {
   return queryOptions({
     queryKey: ["trending"],
-    queryFn: ({ signal }) => fetchTrending(signal)
+    queryFn: ({ signal }) => fetchTrending(signal),
+    gcTime: 1000 * 60 * 60,
   })
 }
 
 export const globalQuery = () => {
   return queryOptions({
     queryKey: ["global"],
-    queryFn: ({ signal }) => fetchGlobal(signal)
+    queryFn: ({ signal }) => fetchGlobal(signal),
+    gcTime: 1000 * 60 * 60,
   })
 }
 
@@ -52,5 +57,6 @@ export const coinsListQuery = () => {
     queryKey: ["coinsList"],
     queryFn: ({ signal }) => fetchCoinsList(signal),
     staleTime: 1000 * 60 * 60 * 24,
+    gcTime: 1000 * 60 * 60* 24 * 2
   })
 }
