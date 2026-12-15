@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { dbPromise, type RecentPool } from "../db";
 import type { Pool } from "../types/trade";
 
@@ -27,4 +28,18 @@ export async function addRecentPool(
   await tx.done;
 
   return next;
+}
+
+export function copy(text: string) {
+  try {
+    navigator.clipboard.writeText(text);
+
+    toast.success("copied to clipboard")
+  } catch (error) {
+    if (error instanceof Error) {
+      toast.error(error.message)
+    } else {
+      toast.error("failed to copy")
+    }
+  }
 }

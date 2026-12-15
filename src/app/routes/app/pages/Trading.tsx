@@ -23,6 +23,7 @@ import ErrorState from "@/components/ErrorState";
 import { EmptyState, InvalidState } from "@/components/trading/TradingStates";
 import { getErrorMessage } from "@/utils/api-error";
 import TradeChart from "@/components/trading/TradeChart";
+import { copy } from "@/utils/other";
 
 const emptyPool: Pool = {
   id: "",
@@ -398,28 +399,30 @@ export default function TrendingTerminal() {
                         <p className="text-[11px] text-slate-400">DEX</p>
                         <div className="flex items-center gap-1.5 mt-1">
                           <CircleDollarSign className="w-3.5 h-3.5 text-accent" />
-                          <span className="text-xs font-medium">Uniswap V3</span>
+                          <span className="text-xs font-medium text-nowrap">{dex.attributes.name}</span>
                         </div>
                       </div>
-                      <div>
+                      <div className="ml-2">
                         <p className="text-[11px] text-slate-400">Network</p>
                         <div className="flex items-center gap-1.5 mt-1">
                           <Coins className="w-3.5 h-3.5 text-accent" />
-                          <span className="text-xs font-medium">Ethereum</span>
+                          <span className="text-xs font-medium">{currentNetwork.name}</span>
                         </div>
                       </div>
                       <div>
                         <p className="text-[11px] text-slate-400">Pool Address</p>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-xs font-medium tabular-nums">
-                            0x8ad5...e1f2
+                          <span className="text-xs font-medium tabular-nums w-20 text-ellipsis text-nowrap overflow-hidden">
+                            {currentPool.attributes.address}
                           </span>
-                          <Copy className="w-3.5 h-3.5 text-slate-400" />
+                          <button className="cursor-pointer" onClick={() => copy(currentPool.attributes.address)} >
+                            <Copy className="w-3.5 h-3.5 text-slate-400" />
+                          </button>
                         </div>
                       </div>
                       <div>
                         <p className="text-[11px] text-slate-400">Created</p>
-                        <p className="text-xs font-medium mt-1">Mar 21, 2023</p>
+                        <p className="text-xs font-medium mt-1">{currentPool.attributes.pool_created_at}</p>
                       </div>
                     </div>
                   </div>
