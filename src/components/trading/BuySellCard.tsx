@@ -1,4 +1,4 @@
-import { ArrowUpDown, ChevronDown } from "lucide-react"
+import { ArrowUpDown } from "lucide-react"
 import type { Pool, Token } from "@/types/trade"
 import React, { useEffect, useRef, useState } from "react"
 import { TokenIcon } from "@web3icons/react/dynamic";
@@ -6,6 +6,9 @@ import notAvailableIcon from "@/assets/not-available-network.svg"
 import { formatNumber } from "@/utils/format";
 import { dbPromise, type Holding } from "@/db";
 import { useTradeStore } from "@/stores/trade-store";
+import { toast } from "sonner";
+import { FilterSelect } from "@/components/select";
+import { calculateMinAmountOut } from "@/utils/calc";
 
 
 interface CardProp {
@@ -18,6 +21,8 @@ interface CardProp {
 export default function BuySellCard({ networkId, currentPool, baseToken, quoteToken }: CardProp) {
   const [tradeType, setTradeType] = useState<"Buy" | "Sell">("Buy");
   const [inputAmount, setInputAmount] = useState("0")
+  const [slippageTolerance, setSlippageTolerance] = useState("0.50")
+  const [customSlippageTolerance, setCustomSlippageTolerance] = useState("1.00")
   const inputToken = tradeType === "Buy" ? quoteToken : baseToken;
   const outputToken = tradeType === "Sell" ? quoteToken : baseToken;
   const [inputTokenHoldingAmount, setInputTokenHoldingAmount] = useState(0);
@@ -29,10 +34,13 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   const exchangeRate = tradeType === "Buy" ? baseTokenInQuoteToken : 1 / baseTokenInQuoteToken;
   const inputAmountNumber = Number(inputAmount);
   const receiveAmount = inputAmountNumber / exchangeRate || 0;
+  const activeSlippage = slippageTolerance === "custom" ? customSlippageTolerance : slippageTolerance;
+  const parsedSlippage = Math.min(50, Math.max(0, Number(activeSlippage) || 0));
+  const minReceiveAmount = calculateMinAmountOut(receiveAmount, parsedSlippage);
 
   useEffect(() => {
     receiveAmountRef.current = receiveAmount
-  },[receiveAmount])
+  }, [receiveAmount])
 
   useEffect(() => {
     async function getInputToken() {
@@ -42,7 +50,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       setInputTokenHoldingAmount(inputTokenHolding?.amount ?? 0)
     }
     getInputToken();
-  }, [inputToken, networkId])
+  }, [inputToken, networkId, isProcessing])
 
   function getIconSymbol(symbol: string) {
     return symbol.toUpperCase() === "WETH" ? "ETH" : symbol;
@@ -54,8 +62,8 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
   async function executeTrade() {
 
-    if(isLockedRef.current) return;
-    if(!receiveAmountRef.current) return;
+    if (isLockedRef.current) return;
+    if (!receiveAmountRef.current) return;
 
     isLockedRef.current = true;
     setIsProcessing(true)
@@ -65,15 +73,24 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       if (!networkId) return;
       if (!inputToken?.attributes.address || !outputToken?.attributes.address || !baseToken?.attributes.address || !quoteToken?.attributes.address) return;
       console.log(receiveAmountRef.current)
+      let loopCount = 0;
+
 
       // it turns true when new ohlcv data arrives.
-      while(!useTradeStore.getState().canExecuteTrade) {
+      while (!useTradeStore.getState().canExecuteTrade) {
         await new Promise(resolve => {
           setTimeout(resolve, 1000)
+
+          if (loopCount > 60) {
+            throw new Error("Transaction failed")
+          }
+          loopCount += 1;
         })
       }
 
-      console.log(receiveAmountRef.current)
+      if (receiveAmountRef.current < minReceiveAmount) {
+        throw new Error("Price impact exceeds your slippage tolerance.")
+      }
 
       const db = await dbPromise;
       const tx = db.transaction(["holdings", "transaction"], "readwrite");
@@ -130,15 +147,18 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       })
 
       await tx.done;
-      setInputTokenHoldingAmount(newInputToken.amount)
-      setInputAmount("0")
+      setInputAmount("0");
 
-
+    } catch (error) {
+      if (error instanceof Error) {
+        toast.error(error.message)
+      } else {
+        toast.error("Transaction failed")
+      }
     } finally {
       isLockedRef.current = false;
       setIsProcessing(false)
     }
-
   }
 
   return (
@@ -253,7 +273,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
           </div>
           <div className="row-span-1 mt-1.5 text-[11px] text-gray-100">
-            Minimum received: {formatNumber(receiveAmount)} {outputToken?.attributes.symbol} (-0.50%)
+            Minimum received: {formatNumber(minReceiveAmount)} {outputToken?.attributes.symbol} ({parsedSlippage}%)
           </div>
         </div>
 
@@ -268,24 +288,47 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
           <div className="flex items-center justify-between">
             <span className="text-slate-400">Slippage Tolerance</span>
-            <button
-              type="button"
-              className="bg-canvas/70 border border-card rounded-md px-2 py-1 flex items-center gap-1 font-medium tabular-nums hover-card"
-            >
-              <span>0.50%</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
-            </button>
+            <div className="flex items-center gap-2">
+              <FilterSelect
+                value={slippageTolerance}
+                onChange={setSlippageTolerance}
+                values={[
+                  { id: "0.10", name: "0.10%" },
+                  { id: "0.50", name: "0.50%" },
+                  { id: "1.00", name: "1.00%" },
+                  { id: "2.00", name: "2.00%" },
+                  { id: "3.00", name: "3.00%" },
+                  { id: "custom", name: "Custom" },
+                ]}
+                className="flex h-7 items-center justify-between gap-1 rounded-md border border-card bg-canvas/70 px-2 py-1 text-xs font-medium tabular-nums hover-card cursor-pointer transition-colors outline-none focus:border-accent"
+              />
+              {slippageTolerance === "custom" && (
+                <label className="flex h-7 items-center gap-1 rounded-md border border-card bg-canvas/70 px-2 py-1">
+                  <input
+                    aria-label="Custom slippage tolerance"
+                    className="w-12 bg-transparent text-right font-medium tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="0.1"
+                    value={customSlippageTolerance}
+                    onChange={(event) => setCustomSlippageTolerance(event.target.value)}
+                  />
+                  <span className="font-medium">%</span>
+                </label>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       <button
         type="button"
-        className="mt-5 w-full hover:opacity-90 text-white text-sm bg-accent font-semibold py-3 rounded-xl transition disabled:cursor-not-allowed "
-        disabled={inputTokenHoldingAmount < inputAmountNumber  || inputAmountNumber <= 0 || isProcessing}
+        className="mt-5 w-full hover:opacity-90 text-white text-sm bg-accent font-semibold py-3 rounded-xl transition disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        disabled={inputTokenHoldingAmount < inputAmountNumber || inputAmountNumber <= 0 || isProcessing}
         onClick={executeTrade}
       >
-        {isProcessing ? "Processing" : `${tradeType.toUpperCase()} ${baseToken?.attributes.symbol}`} 
+        {isProcessing ? "Processing" : `${tradeType.toUpperCase()} ${baseToken?.attributes.symbol}`}
       </button>
     </div>
   )

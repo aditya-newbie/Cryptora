@@ -116,3 +116,10 @@ export function getBaseToQuoteRate(baseTokenUsd: number, quoteTokenUsd: number):
 
   return baseTokenUsd / quoteTokenUsd;
 }
+
+export function calculateMinAmountOut(
+  expectedOutput: number,
+  slippageTolerance: number
+) {
+  return expectedOutput * (1 - slippageTolerance / 100);
+}
