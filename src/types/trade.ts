@@ -27,6 +27,10 @@ export interface Pool {
 interface PoolAttributes {
   base_token_price_usd: string;
   base_token_price_native_currency: string;
+  base_token_balance: string;
+  base_token_liquidity_usd: string;
+  quote_token_balance: string;
+  quote_token_liquidity_usd: string;
   quote_token_price_usd: string;
   quote_token_price_native_currency: string;
   base_token_price_quote_token: string;
@@ -42,6 +46,9 @@ interface PoolAttributes {
   price_change_percentage: PriceChangePercentage;
   transactions: TransactionPeriods;
   volume_usd: VolumePeriods;
+
+  buy_volume_usd?: VolumeBreakdown;
+  sell_volume_usd?: VolumeBreakdown;
 
   reserve_in_usd: string;
 }
@@ -81,6 +88,15 @@ interface VolumePeriods {
   h24: string;
 }
 
+interface VolumeBreakdown {
+  "m5": string;
+  "m15": string;
+  "m30": string;
+  "h1": string;
+  "h6": string;
+  "h24": string;
+}
+
 interface PoolRelationships {
   base_token: {
     data: ResourceIdentifier;
@@ -110,7 +126,7 @@ export interface Token {
   };
 }
 
-interface Dex {
+export interface Dex {
   id: string;
   type: "dex";
   attributes: {
@@ -158,3 +174,30 @@ export interface OhlcvResponse {
     quote: OhlcvTokenMeta;
   };
 }
+
+export interface PoolTrade {
+  id: string;
+  type: "trade";
+  attributes: {
+    block_number: number;
+    tx_hash: string;
+    tx_from_address: string;
+    from_token_amount: string;
+    to_token_amount: string;
+    price_from_in_currency_token: string;
+    price_to_in_currency_token: string;
+    price_from_in_usd: string;
+    price_to_in_usd: string;
+    block_timestamp: string;
+    kind: "buy" | "sell" | string;
+    volume_in_usd: string;
+    from_token_address: string;
+    to_token_address: string;
+  };
+}
+
+export interface PoolTradesResponse {
+  data: PoolTrade[];
+}
+
+

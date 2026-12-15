@@ -20,7 +20,7 @@ interface MarketSelectorBarProp {
   ) => void;
   currentNetwork: Network;
   networks: Network[];
-  currentPool: Pool;
+  currentPool: Pool | undefined;
   pools: Pools | undefined;
   selectedNetworkId: string | null;
   selectedPoolId: string | null;
@@ -30,7 +30,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
   const [networkQuery, setNetworkQuery] = useState("");
   const [isSearchingNetwork, setIsSearchingNetwork] = useState(false);
   const networkQueryRef = useRef<HTMLInputElement>(null);
-  const [poolQuery, setPoolQuery] = useState("");
+  const [poolsQuery, setPoolQuery] = useState("");
   const [isSearchingPool, setIsSearchingPool] = useState(false);
   const poolQueryRef = useRef<HTMLInputElement>(null);
   const [recentPools, setRecentPools] = useState<RecentPool[]>([])
@@ -145,11 +145,11 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
   ))
 
   const searchedPool = pools?.data.filter(pool => {
-    const normalizedQuery = poolQuery.toLowerCase().replace(/\s+/g, "");
+    const normalizedQuery = poolsQuery.toLowerCase().replace(/\s+/g, "");
     const normalizedName = pool.attributes.name.toLowerCase().replace(/\s+/g, "");
     return (
       normalizedName.includes(normalizedQuery.toLowerCase())
-      || pool.id.toLowerCase().includes(poolQuery.toLowerCase())
+      || pool.id.toLowerCase().includes(poolsQuery.toLowerCase())
     )
   }) ?? []
 
@@ -225,8 +225,8 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
             <input
               value={
                 isSearchingPool
-                  ? poolQuery
-                  : currentPool.attributes?.name || currentPool.id
+                  ? poolsQuery
+                  : currentPool?.attributes?.name || currentPool?.id
               }
               className="flex-1 min-w-0 h-full bg-transparent text-white/90 outline-0"
               ref={poolQueryRef}

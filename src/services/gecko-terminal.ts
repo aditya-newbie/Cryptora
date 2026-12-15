@@ -1,6 +1,4 @@
-import type { Networks, OhlcvResponse } from "../types/trade";
-import type { Pools } from "../types/trade";
-import type { Timeframe } from "../types/trade";
+import type { Networks, OhlcvResponse, Pool, Pools, PoolTradesResponse, Timeframe } from "../types/trade";
 import { ApiError } from "../utils/api-error";
 import { useRequestCountStore } from "../stores/request-count-store";
 import { useTradeStore } from "@/stores/trade-store";
@@ -113,8 +111,6 @@ export async function fetchSelectedPools(
 
 export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'): Promise<OhlcvResponse> {
 
-  console.log('fetching ohlcv')
-
   while (!useRequestCountStore.getState().canMakeRequest(1)) {
     await new Promise((resolve) => {
       setTimeout(resolve, 1000)
@@ -132,5 +128,51 @@ export async function fetchOHLCVData(networkId: string, poolAddress: string, tim
 
   return res.json();
 }
+
+export async function fetchPool(networkId: string, poolAddress: string, signal?: AbortSignal): Promise<Pool> {
+
+  while (!useRequestCountStore.getState().canMakeRequest(1)) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1000)
+    })
+  }
+
+  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}?include_volume_breakdown=true&include=base_token,quote_token,dex&sort=h24_volume_usd_desc&include_composition=true`, {signal})
+
+  useRequestCountStore.getState().addRequest();
+
+  if(!res.ok) {
+    throw new ApiError("failed to fetch pool data", res.status);
+  }
+
+  const result: { data: Pool } = await res.json();
+  return result.data;
+}
+
+export async function fetchRecentTrades(
+  networkId: string,
+  poolAddress: string,
+  signal?: AbortSignal
+): Promise<PoolTradesResponse> {
+  while (!useRequestCountStore.getState().canMakeRequest(1)) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1000);
+    });
+  }
+
+  const res = await fetch(
+    `${url}/api/v2/networks/${networkId}/pools/${poolAddress}/trades`,
+    { signal }
+  );
+
+  useRequestCountStore.getState().addRequest();
+
+  if (!res.ok) {
+    throw new ApiError("Failed to fetch recent trades", res.status);
+  }
+
+  return res.json();
+}
+
 
 

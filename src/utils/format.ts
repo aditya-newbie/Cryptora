@@ -1,5 +1,6 @@
 import type { ChartData } from "../types/Coin";
 import dayjs from "dayjs";
+import { convertToINR } from "./calc";
 
 export function formatNumber(num: number | undefined | null): number | null {
   if (!num) {
@@ -24,6 +25,8 @@ export function formatMatricPrefix(num: number | undefined | null): string {
     return (num / 10 ** 9).toFixed(2) + "B"
   } else if (num >= 10 ** 6) {
     return (num / 10 ** 6).toFixed(2) + "M"
+  } else if (num >= 10 ** 3) {
+    return (num / 10 ** 3).toFixed(2) + "K"
   } else { return String(num) }
 }
 
@@ -85,4 +88,23 @@ export function formatChartPrice(timeSpan: string, timeMs: number) {
       return dayjs(timeMs).format("DD MMM YYYY")
 
   }
+}
+
+export function formatInr(
+  usd: string | number,
+  inrRate: number | undefined,
+  isRateError = false
+): string {
+  if (typeof inrRate !== "number") {
+    return isRateError ? "Rate unavailable" : "Loading rate...";
+  }
+
+  const amountInr = convertToINR(Number(usd), inrRate);
+  if (!Number.isFinite(amountInr)) return "Invalid amount";
+
+  const formattedAmount = amountInr >= 1_000
+    ? formatMatricPrefix(amountInr)
+    : amountInr.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+  return `₹${formattedAmount}`;
 }

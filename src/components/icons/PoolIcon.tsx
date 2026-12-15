@@ -1,7 +1,7 @@
 import { TokenIcon } from "@web3icons/react/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import notAvailableIcon from "@/assets/not-available-network.svg"
-import { poolQuery } from "@/queries/gecko-terminal";
+import { poolsQuery } from "@/queries/gecko-terminal";
 
 interface PoolIconProp {
   className?: string;
@@ -51,7 +51,7 @@ function PoolTokenIcon({ symbol, imageUrl, size }: PoolTokenIconProps) {
 }
 
 export default function PoolIcon({ className = "", networkId, poolId, size = 36 }: PoolIconProp) {
-  const { data: tokens } = useQuery(poolQuery.included(networkId,poolId));
+  const { data: tokens } = useQuery(poolsQuery.included(networkId,poolId));
 
 
   const baseTokenSymbol = tokens?.baseToken?.attributes.symbol ?? "";

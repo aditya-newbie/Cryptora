@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchNetworks, fetchOHLCVData, fetchPools, fetchSelectedPools } from "../services/gecko-terminal";
+import { fetchNetworks, fetchOHLCVData, fetchPool, fetchPools, fetchRecentTrades, fetchSelectedPools } from "../services/gecko-terminal";
 import type { Timeframe, TokenNetwork } from "../types/trade";
 
 export const networkQuery = () => {
@@ -11,7 +11,7 @@ export const networkQuery = () => {
   })
 }
 
-export const poolQuery = {
+export const poolsQuery = {
   all(selectedNetworkId: string | null) {
     return queryOptions({
       queryKey: ["pools", selectedNetworkId],
@@ -22,7 +22,7 @@ export const poolQuery = {
   },
   included(selectedNetworkId: string | null, poolId: string | null) {
     return queryOptions({
-      ...poolQuery.all(selectedNetworkId),
+      ...poolsQuery.all(selectedNetworkId),
       select: (res) => {
         const pool = res.data?.find(pool => pool.id === poolId)
         const tokens = res.included?.filter(value => value.type === "token") ?? [];
@@ -62,5 +62,24 @@ export const ohlcvQuery = (
     enabled: !!networkId && !!poolAddress,
     refetchInterval: availableRequests < 2 ? false : 60_000 / availableRequests,
     gcTime: 1000 * 60 * 3
+  })
+}
+
+export const poolQuery = (networkId: string | null, poolAddress: string | undefined,) => {
+  return queryOptions({
+    queryKey: ["pool", networkId, poolAddress],
+    queryFn: ({signal}) => fetchPool(networkId ?? "", poolAddress ?? "", signal),
+    enabled: !!networkId && !!poolAddress,
+    gcTime: 1000 * 60 * 60
+  })
+}
+
+export const recentTradeQuery = (networkId: string | null, poolAddress: string | undefined) => {
+  return queryOptions({
+    queryKey: ["recentTrades", networkId, poolAddress],
+    queryFn: ({ signal }) => fetchRecentTrades(networkId ?? "", poolAddress ?? "", signal),
+    enabled: !!networkId && !!poolAddress,
+    staleTime: 1000,
+    gcTime: 1000,
   })
 }

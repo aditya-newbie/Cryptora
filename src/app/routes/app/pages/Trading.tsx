@@ -1,8 +1,4 @@
 import {
-  ChevronDown,
-  CircleDollarSign,
-  Coins,
-  Copy,
   ExternalLink,
   Info,
   Star,
@@ -13,17 +9,17 @@ import { useQuery } from "@tanstack/react-query";
 import type { Pool } from "@/types/trade";
 import { MarketSelectorBar } from "@/components/trading/MarketSelectorBar";
 import PoolIcon from "@/components/icons/PoolIcon";
-import { convertToINR } from "@/utils/calc";
-import { formatMatricPrefix, formatNumber } from "@/utils/format";
+import { formatInr as formatUsdToInr, formatMatricPrefix, formatNumber } from "@/utils/format";
 import BuySellCard from "@/components/trading/BuySellCard";
-import { poolQuery } from "@/queries/gecko-terminal";
+import { poolQuery, poolsQuery } from "@/queries/gecko-terminal";
 import { RateQuery } from "@/queries/other";
-import Pending from "@/components/Pending";
+import Pending, { CardPending } from "@/components/Pending";
 import ErrorState from "@/components/ErrorState";
 import { EmptyState, InvalidState } from "@/components/trading/TradingStates";
 import { getErrorMessage } from "@/utils/api-error";
 import TradeChart from "@/components/trading/TradeChart";
-import { copy } from "@/utils/other";
+import { PoolInfo } from "@/components/trading/PoolInfo";
+import RecentTrades from "@/components/trading/RecentTrades";
 
 const emptyPool: Pool = {
   id: "",
@@ -31,6 +27,10 @@ const emptyPool: Pool = {
   attributes: {
     base_token_price_usd: "",
     base_token_price_native_currency: "",
+    base_token_balance: "",
+    base_token_liquidity_usd: "",
+    quote_token_balance: "",
+    quote_token_liquidity_usd: "",
     quote_token_price_usd: "",
     quote_token_price_native_currency: "",
     base_token_price_quote_token: "",
@@ -137,16 +137,18 @@ export default function TrendingTerminal() {
   const { networks, isFetching: isNetworkFetching, isError: isNetworkError, error: networkError, refetch: networkRefetch } = useNetwork();
   const selectedNetworkId = searchParams.get("network");
   const selectedPoolId = searchParams.get("pool");
-  const currentNetwork = networks.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "" }
+  const currentNetwork = networks.find(network => (network.id === selectedNetworkId)) ?? { name: "", id: "", cg_platId: "" };
 
   const { data: rateData, isError: isRateError } = useQuery(RateQuery());
-  const { data: pools, isFetching: isPoolsFetching, isError: isPoolsError, error: poolError } = useQuery(poolQuery.all(selectedNetworkId));
-  const { data: included } = useQuery(poolQuery.included(selectedNetworkId, selectedPoolId))
+  const { data: pools, isFetching: isPoolsFetching, isError: isPoolsError, error: poolError } = useQuery(poolsQuery.all(selectedNetworkId));
+  const { data: included } = useQuery(poolsQuery.included(selectedNetworkId, selectedPoolId))
+  const matchedPool = pools?.data?.find(pool => (pool.id === selectedPoolId));
+  const currentPoolQuery = useQuery(poolQuery(selectedNetworkId, matchedPool?.attributes.address))
 
+
+  const currentPool: Pool = currentPoolQuery.data ?? matchedPool ?? emptyPool;
   const error = networkError || poolError
   const inrRate = rateData?.rates?.INR;
-  const matchedPool = pools?.data?.find(pool => (pool.id === selectedPoolId));
-  const currentPool = matchedPool ?? emptyPool;
   const baseToken = included?.baseToken;
   const quoteToken = included?.quoteToken;
   const dex = included?.dex ?? {
@@ -156,27 +158,21 @@ export default function TrendingTerminal() {
       name: ""
     }
   }
-  const buys = currentPool.attributes.transactions.h24.buys;
-  const sells = currentPool.attributes.transactions.h24.sells;
+  const buys = currentPool?.attributes.transactions.h24.buys ?? 0;
+  const sells = currentPool?.attributes.transactions.h24.sells ?? 0;
+  const buyVolume = Number(currentPool?.attributes.buy_volume_usd?.h24);
+  const sellVolume = Number(currentPool?.attributes.sell_volume_usd?.h24);
+
 
   const buySellRatio = sells > 0
     ? (buys / sells).toFixed(2)
     : null;
 
-  function formatInr(usd: string) {
-    if (typeof inrRate !== "number") {
-      return isRateError ? "Rate unavailable" : "Loading rate...";
-    }
+  const buyPercent = (buyVolume / (buyVolume + sellVolume)) * 100;
+  const sellPercent = 100 - buyPercent;
 
-    const amountInr = convertToINR(Number(usd), inrRate);
-    if (!Number.isFinite(amountInr)) return "Invalid amount";
 
-    const formattedAmount = amountInr >= 1_000_000
-      ? formatMatricPrefix(amountInr)
-      : amountInr.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-
-    return `₹${formattedAmount}`;
-  }
+  const formatInr = (usd: string) => formatUsdToInr(usd, inrRate, isRateError);
 
   async function handleShare() {
     const url = window.location.href;
@@ -226,7 +222,7 @@ export default function TrendingTerminal() {
         {/* Main Workspace Grid */}
         {!selectedPoolId ? (
           <EmptyState />
-        ) : !matchedPool ? (
+        ) : !currentPool ? (
           <InvalidState />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -314,191 +310,92 @@ export default function TrendingTerminal() {
 
               {/* Bottom Analytics & Recent Trades */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                {/* Left Bottom Column */}
                 <div className="xl:col-span-7 flex flex-col gap-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Buy / Sell Activity */}
-                    <div className="bg-card border border-card rounded-xl p-4">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium">
-                        <span>Buy / Sell Activity (24h)</span>
-                        <Info className="w-3.5 h-3.5 text-slate-400" />
-                      </div>
+                  {currentPoolQuery.isPending ? (
+                    <CardPending className="min-h-72 flex-1" />
+                  ) : !currentPoolQuery.data && currentPoolQuery.isError ? (
+                    <ErrorState
+                      className="min-h-72 flex-1"
+                      message={currentPoolQuery.error.message}
+                      cols
+                      onRetry={currentPoolQuery.refetch}
+                    />
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* Buy / Sell Activity */}
+                        <div className="bg-card border border-card rounded-xl p-4">
+                          <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium">
+                            <span>Buy / Sell Activity (24h)</span>
+                            <Info className="w-3.5 h-3.5 text-slate-400" />
+                          </div>
 
-                      <div className="flex items-center justify-between mt-3 text-base font-semibold tabular-nums">
-                        <span className="text-gain">62% Buy</span>
-                        <span className="text-loss">38% Sell</span>
-                      </div>
+                          <div className="flex items-center justify-between mt-3 text-base font-semibold tabular-nums">
+                            <span className="text-gain">{buyPercent.toFixed(1)}% Buy</span>
+                            <span className="text-loss">{sellPercent.toFixed(1)}% Sell</span>
+                          </div>
 
-                      <div className="h-2 w-full rounded-full overflow-hidden flex bg-canvas mt-2.5">
-                        <div className="w-[62%] bg-gain" />
-                        <div className="w-[38%] bg-loss" />
-                      </div>
+                          <div className="h-2 w-full rounded-full overflow-hidden flex bg-canvas mt-2.5">
+                            <div className='bg-gain' style={{ width: `${Math.round(buyPercent)}%` }} />
+                            <div className='bg-loss' style={{ width: `${Math.round(sellPercent)}%` }} />
+                          </div>
 
-                      <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400 tabular-nums">
-                        <span>$5.39M Buy Vol</span>
-                        <span>$3.31M Sell Vol</span>
-                      </div>
-                    </div>
-
-                    {/* Liquidity Card */}
-                    <div className="bg-card border border-card rounded-xl p-4">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium">
-                        <span>Liquidity</span>
-                        <Info className="w-3.5 h-3.5 text-slate-400" />
-                      </div>
-
-                      <div className="flex items-center gap-2.5 mt-3">
-                        <span className="text-xl font-bold tabular-nums">$12.40M</span>
-                        <span className="bg-gain/15 text-gain text-[11px] font-medium px-2 py-0.5 rounded-full">
-                          Deep
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-card">
-                        <div>
-                          <p className="text-[11px] text-slate-400">WETH Reserve</p>
-                          <p className="text-xs font-medium tabular-nums mt-0.5">
-                            6,203.18 WETH
-                          </p>
+                          <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400 tabular-nums">
+                            <span>{formatInr(currentPool.attributes.buy_volume_usd?.h24 ?? "")} Buy Vol</span>
+                            <span>{formatInr(currentPool.attributes.sell_volume_usd?.h24 ?? "")} Sell Vol</span>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <p className="text-[11px] text-slate-400">USDC Reserve</p>
-                          <p className="text-xs font-medium tabular-nums mt-0.5">
-                            $12.40M
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Pool Info Card */}
-                  <div className="bg-card border border-card rounded-xl p-4">
-                    <div className="flex items-center gap-2 text-xs">
-                      <button
-                        type="button"
-                        className="bg-accent/20 text-accent border border-accent/40 font-medium px-3 py-1.5 rounded-lg"
-                      >
-                        Pool Info
-                      </button>
-                      <button
-                        type="button"
-                        className="text-slate-400 hover:text-white font-medium px-3 py-1.5 rounded-lg"
-                      >
-                        Token Info
-                      </button>
-                      <button
-                        type="button"
-                        className="text-slate-400 hover:text-white font-medium px-3 py-1.5 rounded-lg"
-                      >
-                        Links
-                      </button>
-                    </div>
+                        {/* Liquidity Card */}
+                        <div className="bg-card border border-card rounded-xl p-4">
+                          <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium">
+                            <span>Liquidity</span>
+                            <Info className="w-3.5 h-3.5 text-slate-400" />
+                          </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 mt-3 border-t border-card">
-                      <div>
-                        <p className="text-[11px] text-slate-400">DEX</p>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <CircleDollarSign className="w-3.5 h-3.5 text-accent" />
-                          <span className="text-xs font-medium text-nowrap">{dex.attributes.name}</span>
+                          <div className="flex items-center gap-2.5 mt-3">
+                            <span className="text-xl font-bold tabular-nums">{formatInr(currentPool.attributes.reserve_in_usd)}</span>
+                            <span className="bg-gain/15 text-gain text-[11px] font-medium px-2 py-0.5 rounded-full">
+                              Deep
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-card">
+                            <div>
+                              <p className="text-[11px] text-slate-400">{baseToken?.attributes.symbol.toUpperCase()} Reserve</p>
+                              <p className="text-xs font-medium tabular-nums mt-0.5">
+                                {formatMatricPrefix(Number(currentPool.attributes.base_token_balance))} {baseToken?.attributes.symbol.toUpperCase()}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[11px] text-slate-400">{quoteToken?.attributes.symbol.toUpperCase()} Reserve</p>
+                              <p className="text-xs font-medium tabular-nums mt-0.5">
+                                {formatMatricPrefix(Number(currentPool.attributes.quote_token_balance))} {quoteToken?.attributes.symbol.toUpperCase()}
+                              </p>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div className="ml-2">
-                        <p className="text-[11px] text-slate-400">Network</p>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <Coins className="w-3.5 h-3.5 text-accent" />
-                          <span className="text-xs font-medium">{currentNetwork.name}</span>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-slate-400">Pool Address</p>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-xs font-medium tabular-nums w-20 text-ellipsis text-nowrap overflow-hidden">
-                            {currentPool.attributes.address}
-                          </span>
-                          <button className="cursor-pointer" onClick={() => copy(currentPool.attributes.address)} >
-                            <Copy className="w-3.5 h-3.5 text-slate-400" />
-                          </button>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-slate-400">Created</p>
-                        <p className="text-xs font-medium mt-1">{currentPool.attributes.pool_created_at}</p>
-                      </div>
-                    </div>
-                  </div>
+
+                      {/* Pool Info Card */}
+                      <PoolInfo
+                        currentNetwork={currentNetwork}
+                        currentPool={currentPool}
+                        dex={dex}
+                        baseToken={baseToken}
+                      />
+                    </>
+                  )}
                 </div>
+
 
                 {/* Right Bottom Column: Recent Trades */}
-                <div className="xl:col-span-5 bg-card border border-card rounded-xl p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-200 font-medium">
-                      <span>Recent Trades</span>
-                      <Info className="w-3.5 h-3.5 text-slate-400" />
-                    </div>
-                    <button
-                      type="button"
-                      className="bg-canvas/70 border border-card hover-card rounded-lg px-2.5 py-1 text-xs flex items-center gap-1.5 text-slate-300"
-                    >
-                      <span>All</span>
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                    </button>
-                  </div>
-
-                  <div className="overflow-x-auto scrollbar-hide">
-                    <table className="w-full text-xs tabular-nums">
-                      <thead>
-                        <tr className="text-slate-400 border-b border-card text-left">
-                          <th className="pb-2 font-medium">Time</th>
-                          <th className="pb-2 font-medium">Type</th>
-                          <th className="pb-2 font-medium text-right">
-                            Amount (WETH)
-                          </th>
-                          <th className="pb-2 font-medium text-right">
-                            Price (USDC)
-                          </th>
-                          <th className="pb-2 font-medium text-right">Value</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#222646]">
-                        <tr>
-                          <td className="py-2.5 text-slate-300">12:34:21</td>
-                          <td className="py-2.5 text-gain font-medium">Buy</td>
-                          <td className="py-2.5 text-right">0.5230</td>
-                          <td className="py-2.5 text-right">2,000.34</td>
-                          <td className="py-2.5 text-right">$1,046.18</td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 text-slate-300">12:34:07</td>
-                          <td className="py-2.5 text-loss font-medium">Sell</td>
-                          <td className="py-2.5 text-right">1.2000</td>
-                          <td className="py-2.5 text-right">1,999.80</td>
-                          <td className="py-2.5 text-right">$2,399.76</td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 text-slate-300">12:33:52</td>
-                          <td className="py-2.5 text-gain font-medium">Buy</td>
-                          <td className="py-2.5 text-right">0.3000</td>
-                          <td className="py-2.5 text-right">1,999.92</td>
-                          <td className="py-2.5 text-right">$599.98</td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 text-slate-300">12:33:41</td>
-                          <td className="py-2.5 text-loss font-medium">Sell</td>
-                          <td className="py-2.5 text-right">0.7500</td>
-                          <td className="py-2.5 text-right">1,998.64</td>
-                          <td className="py-2.5 text-right">$1,498.98</td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 text-slate-300">12:33:28</td>
-                          <td className="py-2.5 text-gain font-medium">Buy</td>
-                          <td className="py-2.5 text-right">2.0000</td>
-                          <td className="py-2.5 text-right">2,000.00</td>
-                          <td className="py-2.5 text-right">$4,000.00</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                <RecentTrades
+                  networkId={selectedNetworkId}
+                  poolAddress={currentPool.attributes.address}
+                  baseToken={baseToken}
+                  quoteToken={quoteToken}
+                />
               </div>
             </div>
           </div>

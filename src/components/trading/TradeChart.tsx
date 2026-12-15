@@ -25,6 +25,8 @@ import {
 import { useRequestCountStore } from "@/stores/request-count-store";
 import { getBaseToQuoteRate } from "@/utils/calc";
 import { useTradeStore } from "@/stores/trade-store";
+import ErrorState from "../ErrorState";
+import { CardPending } from "../Pending";
 
 interface TradeChartProps {
   networkId: string | null;
@@ -231,24 +233,22 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
     setActiveTimeframe(event.target.value)
   }
 
+  if(ohlcv.isPending) <CardPending />
+
+  if(!ohlcv.data && ohlcv.isError) {
+    return (
+      <ErrorState 
+        message={ohlcv.error.message}
+        cols
+        onRetry={ohlcv.refetch}
+      />
+    )
+  }
+
   return (
     <div className="bg-card border border-card rounded-xl p-4">
       {/* Chart Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-card">
-        <div className="flex items-center gap-1 bg-canvas/70 border border-card rounded-lg p-1">
-          <button
-            type="button"
-            className="bg-accent text-white text-xs font-medium px-3 py-1.5 rounded-md"
-          >
-            Price Chart
-          </button>
-          <button
-            type="button"
-            className="text-slate-400 hover:text-white text-xs font-medium px-3 py-1.5 rounded-md"
-          >
-            Depth
-          </button>
-        </div>
+      <div className="flex flex-end items-center justify-end gap-3 pb-3 border-b border-card">
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Timeframe Selector */}
