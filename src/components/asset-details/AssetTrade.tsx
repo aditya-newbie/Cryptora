@@ -7,10 +7,10 @@ import { useQuery } from "@tanstack/react-query";
 import { selectedPoolQuery } from "@/queries/gecko-terminal";
 import { coinDetailQuery } from "@/queries/coingecko";
 
-interface AssetTradeProps {
+interface AssetSwapProps {
   coinId: string | undefined;
-  isTradeOpen: boolean;
-  tradeDropdownRef: React.RefObject<HTMLDivElement | null>;
+  isSwapOpen: boolean;
+  swapDropdownRef: React.RefObject<HTMLDivElement | null>;
   tokenNetworks: TokenNetwork[] | undefined;
 }
 
@@ -21,7 +21,7 @@ const emptyTokenNetwork: TokenNetwork = {
 }
 
 
-export default function AssetTrade({ coinId, isTradeOpen, tradeDropdownRef, tokenNetworks }: AssetTradeProps) {
+export default function AssetTrade({ coinId, isSwapOpen, swapDropdownRef, tokenNetworks }: AssetSwapProps) {
 
   const [isSelecting, setIsSelecting] = useState<"Network" | "Pool">("Network");
   const [selectQuery, setSelectQuery] = useState("");
@@ -40,8 +40,8 @@ export default function AssetTrade({ coinId, isTradeOpen, tradeDropdownRef, toke
 
   return (
     <div
-      className={`absolute h-auto w-60 bg-card border border-card top-13 right-31 rounded-xl px-3 py-2 ${isTradeOpen ? "visible" : "hidden"}`}
-      ref={tradeDropdownRef}
+      className={`absolute h-auto w-60 bg-card border border-card top-13 right-31 rounded-xl px-3 py-2 ${isSwapOpen ? "visible" : "hidden"}`}
+      ref={swapDropdownRef}
     >
       <p className="font-semibold text-sm">
         Select {isSelecting}
@@ -49,8 +49,8 @@ export default function AssetTrade({ coinId, isTradeOpen, tradeDropdownRef, toke
       <p className="text-slate-400 text-[10px]">
         {
           isSelecting === "Network"
-            ? "Choose the bolckchain to trade on."
-            : `Choose a trading pool for ${coinDetail.data?.symbol}`
+            ? "Choose the blockchain to swap on."
+            : `Choose a swap pool for ${coinDetail.data?.symbol}`
         }
       </p>
 
@@ -59,10 +59,10 @@ export default function AssetTrade({ coinId, isTradeOpen, tradeDropdownRef, toke
           <Info className="mt-0.5 size-4 shrink-0 text-amber-400/70" />
           <div className="min-w-0 space-y-0.5">
             <p className="text-[10px] font-medium leading-tight text-yellow-200">
-              Layer 1 native coins aren't available for direct trading.
+              Layer 1 native coins aren't available for direct swapping.
             </p>
             <p className="text-[9px] leading-tight text-gray-300">
-              Trade a wrapped version of the token (e.g. WBTC) on a supported network instead.
+              Swap a wrapped version of the token (e.g. WBTC) on a supported network instead.
             </p>
           </div>
         </div>

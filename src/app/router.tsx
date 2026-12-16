@@ -7,11 +7,8 @@ import MarketLayout from "./routes/app/layouts/MarketLayout";
 import Market from "./routes/app/pages/Market";
 import AssetDetails from "./routes/app/pages/AssetDetails";
 import Trading from "./routes/app/pages/Trading";
-import PortfolioLayout from "./routes/app/layouts/PortfolioLayout";
-import PortfolioPerformance from "./routes/app/pages/PortfolioPerformance";
-import PortfolioAssetAllocation from "./routes/app/pages/PortfolioAssetAllocation";
-import PortfolioHoldings from "./routes/app/pages/PortfolioHoldings";
-import PortfolioTransaction from "./routes/app/pages/PortfolioTransaction";
+import Portfolio from "./routes/app/pages/Portfolio";
+
 
 const router = createBrowserRouter([
   {
@@ -45,25 +42,7 @@ const router = createBrowserRouter([
           },
           {
             path: "/portfolio",
-            Component: PortfolioLayout,
-            children: [
-              {
-                path: "performance",
-                Component: PortfolioPerformance
-              },
-              {
-                path: "assetallocation",
-                Component: PortfolioAssetAllocation
-              },
-              {
-                path: "holdings",
-                Component: PortfolioHoldings
-              },
-              {
-                path: "transaction",
-                Component: PortfolioTransaction
-              }
-            ]
+            Component: Portfolio,
           }
         ]
       },
