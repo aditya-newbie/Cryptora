@@ -22,12 +22,14 @@ export interface Holding {
   networkId: string;
   tokenAddress: string;
   amount: number;
+  avgPrice: number
 }
 
-interface Transaction {
+interface SwapTransaction {
   key: string;
 
-  type: "Buy" | "Sell";
+  type: "swap"
+  kind: "Buy" | "Sell";
   timestamp: number;
 
   networkId: string;
@@ -43,6 +45,37 @@ interface Transaction {
   tokenAmount: number;
   quoteAmount: number;
 }
+interface BuyTransaction {
+  key: string;
+  type: "buy";
+  timestamp: number;
+
+  networkId: string;
+
+  tokenAddress: string;
+  tokenName: string;
+  tokenSymbol: string;
+
+  tokenAmount: number;
+  inrAmount: number;
+
+}
+
+interface SellTransaction {
+  key: string;
+  type: "sell";
+  timestamp: number;
+
+  networkId: string;
+
+  tokenAddress: string;
+  tokenName: string;
+  tokenSymbol: string;
+
+  tokenAmount: number;
+  inrAmount: number;
+}
+
 
 interface CryptoraDB extends DBSchema {
   queryCache: {
@@ -67,7 +100,7 @@ interface CryptoraDB extends DBSchema {
 
   transaction: {
     key: string,
-    value: Transaction
+    value: SwapTransaction | BuyTransaction | SellTransaction;
   }
 
 }

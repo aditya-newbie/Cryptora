@@ -21,7 +21,7 @@ const emptyTokenNetwork: TokenNetwork = {
 }
 
 
-export default function AssetTrade({ coinId, isSwapOpen, swapDropdownRef, tokenNetworks }: AssetSwapProps) {
+export default function AssetSwap({ coinId, isSwapOpen, swapDropdownRef, tokenNetworks }: AssetSwapProps) {
 
   const [isSelecting, setIsSelecting] = useState<"Network" | "Pool">("Network");
   const [selectQuery, setSelectQuery] = useState("");
@@ -40,7 +40,7 @@ export default function AssetTrade({ coinId, isSwapOpen, swapDropdownRef, tokenN
 
   return (
     <div
-      className={`absolute h-auto w-60 bg-card border border-card top-13 right-31 rounded-xl px-3 py-2 ${isSwapOpen ? "visible" : "hidden"}`}
+      className={`absolute z-30 h-auto w-60 bg-card border border-card top-13 right-0 sm:right-31 rounded-xl px-3 py-2 ${isSwapOpen ? "visible" : "hidden"}`}
       ref={swapDropdownRef}
     >
       <p className="font-semibold text-sm">
@@ -79,9 +79,9 @@ export default function AssetTrade({ coinId, isSwapOpen, swapDropdownRef, tokenN
       </div>
 
       {
-        isSelecting === "Network" && tokenNetworks
+        isSelecting === "Network"
           ? <NetworkSelector
-            networks={tokenNetworks}
+            networks={tokenNetworks ?? []}
             query={selectQuery}
             setSelectedNetwork={setSelectedNetwork}
             setIsSelecting={setIsSelecting}

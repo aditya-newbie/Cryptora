@@ -9,6 +9,8 @@ import { useTradeStore } from "@/stores/trade-store";
 import { toast } from "sonner";
 import { FilterSelect } from "@/components/select";
 import { calculateMinAmountOut } from "@/utils/calc";
+import { useQuery } from "@tanstack/react-query";
+import { RateQuery } from "@/queries/other";
 
 
 interface CardProp {
@@ -27,8 +29,11 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   const outputToken = tradeType === "Sell" ? quoteToken : baseToken;
   const [inputTokenHoldingAmount, setInputTokenHoldingAmount] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
+
   const isLockedRef = useRef(false)
   const receiveAmountRef = useRef<number | null>(null)
+  const outputTokenInInrRef = useRef<number | null>(null)
+
   const setCanExecuteTrade = useTradeStore((state) => state.setCanExecuteTrade)
   const baseTokenInQuoteToken = useTradeStore((state) => state.exchangeRate) ?? Number(currentPool.attributes.base_token_price_quote_token);
   const exchangeRate = tradeType === "Buy" ? baseTokenInQuoteToken : 1 / baseTokenInQuoteToken;
@@ -38,9 +43,17 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   const parsedSlippage = Math.min(50, Math.max(0, Number(activeSlippage) || 0));
   const minReceiveAmount = calculateMinAmountOut(receiveAmount, parsedSlippage);
 
+  const { data: rate } = useQuery(RateQuery())
+
   useEffect(() => {
+    const inrRate = rate?.rates?.INR ?? 0;
+    outputTokenInInrRef.current = tradeType === "Buy"
+      ? Number(currentPool.attributes.base_token_price_usd) * inrRate
+      : Number(currentPool.attributes.quote_token_price_usd) * inrRate;
+
     receiveAmountRef.current = receiveAmount
-  }, [receiveAmount])
+
+  }, [receiveAmount, tradeType, currentPool, rate])
 
   useEffect(() => {
     async function getInputToken() {
@@ -100,23 +113,31 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       const savedOutputToken = await holdingsStore.get([networkId, outputToken?.attributes.address]);
       const transactionId = "tx-" + crypto.randomUUID();
       const now = Date.now();
+      const incomingAvg = (outputTokenInInrRef.current ?? (
+        tradeType === "Buy"
+          ? Number(currentPool.attributes.base_token_price_usd)
+          : Number(currentPool.attributes.quote_token_price_usd)
+      ) * (rate?.rates?.INR ?? 0));
 
       if (!savedInputToken || inputAmountNumber > savedInputToken.amount) return;
       if (!Number.isFinite(inputAmountNumber) || inputAmountNumber <= 0) return;
 
       if (!savedOutputToken) {
-
         const newOutputToken: Holding = {
           networkId: networkId ?? "",
           tokenAddress: outputToken?.attributes.address ?? "",
           amount: receiveAmountRef.current,
+          avgPrice: incomingAvg
         }
         await holdingsStore.add(newOutputToken)
 
       } else {
+        const avgPrice = ((savedOutputToken.amount * savedOutputToken.avgPrice) + (incomingAvg * receiveAmountRef.current)) / (savedOutputToken.amount + receiveAmountRef.current)
+
         await holdingsStore.put({
           ...savedOutputToken,
-          amount: savedOutputToken.amount + receiveAmountRef.current
+          amount: savedOutputToken.amount + receiveAmountRef.current,
+          avgPrice: avgPrice,
         })
       }
 
@@ -129,7 +150,8 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       await transactionStore.add({
         key: transactionId,
 
-        type: tradeType,
+        type: "swap",
+        kind: tradeType,
         timestamp: now,
 
         networkId: networkId,

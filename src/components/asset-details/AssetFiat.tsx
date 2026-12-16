@@ -16,7 +16,7 @@ interface AssetFiatProps {
   tokenNetworks: TokenNetwork[] | undefined;
 }
 
-export default function AssetConvert({
+export default function AssetFiat({
   coinId,
   isFiatOpen,
   setIsFiatOpen,
@@ -27,97 +27,188 @@ export default function AssetConvert({
   const [fiatSelectedNetwork, setFiatSelectedNetwork] = useState<TokenNetwork | null>(null);
   const [availableBalance, setAvailableBalance] = useState<number>(0);
   const [inputAmount, setInputAmount] = useState("0");
-  const [isConverting, setIsConverting] = useState(false);
-  const isConvertingRef = useRef(false);
-
+  const [isFiatSubmitting, setIsFiatSubmitting] = useState(false);
+  const [rampType, setRampType] = useState<"on-ramp" | "off-ramp">("on-ramp")
+  const isFiatSubmittingRef = useRef(false);
   const coinDetail = useQuery(coinDetailQuery(coinId));
+  const input = rampType === "on-ramp" ? "INR" : coinDetail.data?.symbol.toUpperCase();
+  const output = rampType === "off-ramp" ? "INR" : coinDetail.data?.symbol.toUpperCase();
 
   useEffect(() => {
     async function getBalance() {
       const db = await dbPromise;
-      const user = await db.get("users", "local-user");
-      if (!user) return;
-      setAvailableBalance(user.paperCurrency);
+      const tx = db.transaction(["users", "holdings"], "readwrite")
+      const userStore = tx.objectStore("users")
+      const holdingsStore = tx.objectStore("holdings")
+      if (input === "INR") {
+        const user = await userStore.get("local-user");
+        if (!user) return;
+        setAvailableBalance(user.paperCurrency);
+      } else {
+        if (!fiatSelectedNetwork) {
+          setAvailableBalance(0);
+          return;
+        }
+        const holding = await holdingsStore.get([fiatSelectedNetwork.id, fiatSelectedNetwork.tokenAddress]);
+        setAvailableBalance(holding?.amount ?? 0);
+      }
+      await tx.done;
     }
     getBalance();
-  }, [isFiatOpen]);
+  }, [isFiatOpen, fiatSelectedNetwork, input]);
 
   const showNetworkMenu = isFiatOpen && isFiatNetworkOpen;
 
   const coin = coinDetail.data;
   const inputAmountNumber = Number(inputAmount);
-  const exchangeRate = coin?.market_data.current_price.inr ?? 1;
-  const reciveAmount = inputAmountNumber / exchangeRate;
+  const priceInr = coin?.market_data.current_price.inr;
+  const hasValidPrice = typeof priceInr === "number" && priceInr > 0;
+  const exchangeRate = hasValidPrice ? priceInr : 0;
+  const receiveAmount = hasValidPrice
+    ? (rampType === "on-ramp" ? inputAmountNumber / exchangeRate : inputAmountNumber * exchangeRate)
+    : 0;
+
 
   async function handleFiat(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isConverting || isConvertingRef.current) return;
-    isConvertingRef.current = true;
-    setIsConverting(true);
+    if (isFiatSubmitting || isFiatSubmittingRef.current) return;
+    isFiatSubmittingRef.current = true;
+    setIsFiatSubmitting(true);
 
     try {
       const formData = new FormData(event.currentTarget);
       const amount = Number(formData.get("amount"));
 
+      if (!hasValidPrice) return;
       if (availableBalance === undefined || availableBalance < inputAmountNumber) return;
       if (!Number.isFinite(amount) || amount <= 0) return;
       if (!fiatSelectedNetwork) return;
       if (!fiatSelectedNetwork.id || !fiatSelectedNetwork.name || !fiatSelectedNetwork.tokenAddress) return;
 
       const db = await dbPromise;
-      const tx = db.transaction(["users", "holdings"], "readwrite");
+      const tx = db.transaction(["users", "holdings", "transaction"], "readwrite");
       const userStore = tx.objectStore("users");
       const holdingsStore = tx.objectStore("holdings");
+      const transactionStore = tx.objectStore("transaction")
       const users = await userStore.get("local-user");
+      const transactionId = `tx-${crypto.randomUUID()}`;
+      const now = Date.now();
 
-      if (!users) {
-        await tx.done;
-        return;
-      }
-
-      const newBalance = users.paperCurrency - amount;
-      const reciveToken = amount / exchangeRate;
-
-      userStore.put({
-        ...users,
-        paperCurrency: newBalance,
-      });
+      if (!users) return;
 
       const savedToken = await holdingsStore.get([
         fiatSelectedNetwork.id,
         fiatSelectedNetwork.tokenAddress,
       ]);
 
-      if (!savedToken) {
-        const newToken: Holding = {
-          networkId: fiatSelectedNetwork.id,
-          tokenAddress: fiatSelectedNetwork.tokenAddress,
-          amount: reciveToken,
-        };
+      if (!coinDetail.data) return;
 
-        holdingsStore.add(newToken);
+      if (rampType === "on-ramp") {
+        if (users.paperCurrency < amount) return;
+
+        const newBalance = users.paperCurrency - amount;
+        const reciveToken = amount / exchangeRate;
+        const incomingAvg = coinDetail.data.market_data.current_price.inr;
+
+
+        if (!incomingAvg) return;
+
+        userStore.put({
+          ...users,
+          paperCurrency: newBalance,
+        });
+
+        if (!savedToken) {
+          const newToken: Holding = {
+            networkId: fiatSelectedNetwork.id,
+            tokenAddress: fiatSelectedNetwork.tokenAddress,
+            amount: reciveToken,
+            avgPrice: incomingAvg,
+          };
+
+          holdingsStore.add(newToken);
+        } else {
+          const avgPrice = ((savedToken.amount * savedToken.avgPrice) + (incomingAvg * reciveToken)) / (savedToken.amount + reciveToken)
+
+          holdingsStore.put({
+            ...savedToken,
+            amount: savedToken.amount + reciveToken,
+            avgPrice: avgPrice
+          });
+        }
+
+        transactionStore.add({
+          key: transactionId,
+          type: "buy",
+          timestamp: now,
+
+          networkId: fiatSelectedNetwork.id,
+
+          tokenAddress: fiatSelectedNetwork.tokenAddress,
+          tokenName: coinDetail.data?.name,
+          tokenSymbol: coinDetail.data.symbol,
+
+          tokenAmount: reciveToken,
+          inrAmount: inputAmountNumber,
+        })
+
+        await tx.done;
+        setAvailableBalance(newBalance);
       } else {
+        if (!savedToken || savedToken.amount < amount) return;
+
+        const reciveInr = amount * exchangeRate;
+        const newBalance = users.paperCurrency + reciveInr;
+        const newTokenAmount = savedToken.amount - amount;
+
+        userStore.put({
+          ...users,
+          paperCurrency: newBalance,
+        });
+
         holdingsStore.put({
           ...savedToken,
-          amount: savedToken.amount + reciveToken,
+          amount: newTokenAmount,
         });
+
+        transactionStore.add({
+          key: transactionId,
+          type: "sell",
+          timestamp: now,
+
+          networkId: fiatSelectedNetwork.id,
+
+          tokenAddress: fiatSelectedNetwork.tokenAddress,
+          tokenName: coinDetail.data?.name,
+          tokenSymbol: coinDetail.data.symbol,
+
+          tokenAmount: inputAmountNumber,
+          inrAmount: reciveInr,
+        })
+
+        await tx.done;
+        setAvailableBalance(newTokenAmount);
       }
 
-      await tx.done;
-      setAvailableBalance(newBalance);
     } finally {
       setIsFiatOpen(false);
       setIsFiatNetworkOpen(false);
       setInputAmount("0");
-      isConvertingRef.current = false;
-      setIsConverting(false);
+      isFiatSubmittingRef.current = false;
+      setIsFiatSubmitting(false);
     }
+  }
+
+  function toggleRamp() {
+    setRampType((prev) => (prev === "on-ramp" ? "off-ramp" : "on-ramp"));
+    setInputAmount("0");
   }
 
   function handleFiatAmount(event: React.ChangeEvent<HTMLInputElement>) {
     setInputAmount(event.target.value);
   }
+
 
   return (
     <form
@@ -144,7 +235,7 @@ export default function AssetConvert({
         </button>
       </div>
       <p className="text-[10px] text-slate-300 mt-2 text-right">
-        Current Balance: {availableBalance ?? 0} INR
+        {(input === "INR" || fiatSelectedNetwork) && `Current Balance: ${formatNumber(availableBalance) ?? 0} ${input}`}
       </p>
 
       <div className="relative mt-3">
@@ -197,8 +288,8 @@ export default function AssetConvert({
                     setIsFiatNetworkOpen(false);
                   }}
                   className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${isSelected
-                      ? "bg-accent/20 text-white"
-                      : "text-gray-200 hover:bg-card-hover hover:text-white"
+                    ? "bg-accent/20 text-white"
+                    : "text-gray-200 hover:bg-card-hover hover:text-white"
                     }`}
                 >
                   <NetworkIcon
@@ -236,7 +327,7 @@ export default function AssetConvert({
             value={inputAmount}
             onChange={handleFiatAmount}
           />
-          <span className="ml-2 shrink-0 text-xs">INR</span>
+          <span className="ml-2 shrink-0 text-xs">{input}</span>
         </div>
       </div>
 
@@ -249,8 +340,8 @@ export default function AssetConvert({
           You Receive
         </span>
         <div className="flex items-center justify-between border border-accent/40 bg-accent/5 rounded-md px-2 h-8 text-gray-200 text-xs">
-          <span className="truncate tabular-nums">{formatNumber(reciveAmount)}</span>
-          <span className="ml-2 shrink-0">{coin?.symbol.toUpperCase()}</span>
+          <span className="truncate tabular-nums">{formatNumber(receiveAmount)}</span>
+          <span className="ml-2 shrink-0">{output}</span>
         </div>
       </div>
 
@@ -261,13 +352,36 @@ export default function AssetConvert({
         </span>
       </p>
 
-      <button
-        className="w-full py-1.5 text-xs font-semibold bg-accent hover:opacity-90 rounded-md mt-3 transition disabled:cursor-not-allowed"
-        type="submit"
-        disabled={isConverting || inputAmountNumber > availableBalance || inputAmountNumber <= 0}
-      >
-        Confirm
-      </button>
+      <div className="grid grid-cols-2 gap-1.5 text-xs font-semibold mt-3">
+        <button
+          type="button"
+          onClick={toggleRamp}
+          className={`flex w-full items-center justify-center gap-1.5 rounded-md border py-1.5 transition-all duration-150 ${rampType === "on-ramp"
+            ? "border-accent/40 bg-accent/10 text-white hover:bg-accent/20"
+            : "border-card-border bg-canvas/70 text-gray-200 hover:bg-card-hover hover:text-white"
+            }`}
+        >
+          <ArrowLeftRight
+            className={`size-3 transition-transform duration-150 ${rampType === "off-ramp" ? "rotate-180" : ""
+              }`}
+          />
+          <span>{rampType === "on-ramp" ? "On-Ramp" : "Off-Ramp"}</span>
+        </button>
+
+        <button
+          className="w-full py-1.5 bg-accent hover:opacity-90 rounded-md transition duration-150 disabled:cursor-not-allowed"
+          type="submit"
+          disabled={
+            isFiatSubmitting ||
+            !fiatSelectedNetwork ||
+            !hasValidPrice ||
+            inputAmountNumber > availableBalance ||
+            inputAmountNumber <= 0
+          }
+        >
+          Confirm
+        </button>
+      </div>
     </form>
   );
 }

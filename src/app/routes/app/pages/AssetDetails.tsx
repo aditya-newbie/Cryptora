@@ -24,12 +24,12 @@ import { MarketTrend, RsiChart, TreadingVolume } from "@/components/asset-detail
 import { useRef, useState } from "react";
 import { useEventListener } from "@/hooks/useEventListener";
 import { coinDetailQuery } from "@/queries/coingecko";
-import AssetConvert from "@/components/asset-details/AssetConvert";
-import AssetTrade from "@/components/asset-details/AssetTrade";
+import AssetSwap from "@/components/asset-details/AssetSwap";
 import useTokenNetwork from "@/hooks/useTokenNetwork";
 import Pending from "@/components/Pending";
 import ErrorState from "@/components/ErrorState";
 import { getErrorMessage } from "@/utils/api-error";
+import AssetFiat from "@/components/asset-details/AssetFiat";
 
 export interface TimeSpan {
   time: string,
@@ -119,12 +119,16 @@ export default function AssetDetails() {
                 Rank #{marketData?.market_cap_rank}
               </p>
               <div className="mt-1 flex gap-1">
-                <span className="rounded-full border border-card-border px-2 py-0.5 text-[9px]">
-                  {coin?.categories[1]}
-                </span>
-                <span className="rounded-full border border-card-border px-2 py-0.5 text-[9px]">
-                  Store of Value
-                </span>
+                {coin?.categories[1] && (
+                  <span className="rounded-full border border-card-border px-2 py-0.5 text-[9px]">
+                    {coin.categories[1]}
+                  </span>
+                )}
+                {coin?.categories[0] && (
+                  <span className="rounded-full border border-card-border px-2 py-0.5 text-[9px]">
+                    {coin.categories[0]}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -169,7 +173,7 @@ export default function AssetDetails() {
               <span>Swap</span>
             </button>
 
-            <AssetTrade
+            <AssetSwap
               coinId={coinId}
               isSwapOpen={isSwapOpen}
               swapDropdownRef={swapDropdownRef}
@@ -189,7 +193,7 @@ export default function AssetDetails() {
               <span>Fiat</span>
             </button>
 
-            <AssetConvert
+            <AssetFiat
               coinId={coinId}
               isFiatOpen={isFiatOpen}
               setIsFiatOpen={setIsFiatOpen}
@@ -310,7 +314,7 @@ export default function AssetDetails() {
         </section>
 
         <section className="mt-2.5 rounded-xl border border-card-border bg-card p-3 sm:p-4">
-          <h2 className="text-base font-bold">About Bitcoin</h2>
+          <h2 className="text-base font-bold">About {coin?.name}</h2>
           <div className="mt-1.5 grid gap-4 text-[10px] sm:grid-cols-[1.15fr_1fr_0.7fr]">
             <Description description={coinDetail?.data?.description.en ?? ''} />
 
@@ -318,22 +322,22 @@ export default function AssetDetails() {
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                 <Globe className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Website</span>
-                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.homepage[0]} target="blank">
+                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.homepage[0]} target="_blank" rel="noreferrer">
                   {coinDetail?.data?.links.homepage[0]}
                 </a>
               </div>
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                 <Blocks className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Whitepaper</span>
-                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.whitepaper} target="blank">
+                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.whitepaper} target="_blank" rel="noreferrer">
                   {coinDetail?.data?.links.whitepaper}
                 </a>
               </div>
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                 <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Blockchain</span>
-                <a className="w-70 truncate text-purple-300 underline whitespace-nowrap overflow-hidden" href={coinDetail?.data?.links.blockchain_site[0]} target="blank">
-                  {coinDetail?.data?.links.blockchain_site[0]}...
+                <a className="min-w-0 flex-1 truncate text-purple-300 underline" href={coinDetail?.data?.links.blockchain_site[0]} target="_blank" rel="noreferrer">
+                  {coinDetail?.data?.links.blockchain_site[0]}
                 </a>
               </div>
               <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
@@ -341,15 +345,19 @@ export default function AssetDetails() {
                 <span className="w-20 shrink-0 text-gray-200">Genesis Date</span>
                 <span className="truncate text-purple-300">{coinDetail?.data?.genesis_date}</span>
               </div>
-              <div className="flex min-h-5 items-center gap-2">
+              <div className="flex min-h-5 flex-wrap items-center gap-2">
                 <Link2 className="h-3 w-3 shrink-0 text-gray-400" />
                 <span className="w-20 shrink-0 text-gray-200">Categories</span>
-                <span className="min-h-[18px] min-w-10 rounded-full border border-card-border px-2 py-0.5 text-[9px]">
-                  {coinDetail?.data?.categories[1]}
-                </span>
-                <span className="rounded-full border border-card-border px-2 py-0.5 text-[9px]">
-                  Store of Value
-                </span>
+                {coinDetail?.data?.categories[1] && (
+                  <span className="min-h-[18px] min-w-10 rounded-full border border-card-border px-2 py-0.5 text-[9px]">
+                    {coinDetail.data.categories[1]}
+                  </span>
+                )}
+                {coinDetail?.data?.categories[0] && (
+                  <span className="rounded-full border border-card-border px-2 py-0.5 text-[9px]">
+                    {coinDetail.data.categories[0]}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -364,12 +372,12 @@ export default function AssetDetails() {
                 <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                   <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                   <span className="w-14 shrink-0 text-gray-200">Reddit</span>
-                  <a href={coinDetail?.data?.links.subreddit_url ?? ""} target="blank" className="truncate text-purple-300">{coinDetail?.data?.links.subreddit_url}</a>
+                  <a href={coinDetail?.data?.links.subreddit_url ?? ""} target="_blank" rel="noreferrer" className="truncate text-purple-300">{coinDetail?.data?.links.subreddit_url}</a>
                 </div>
                 <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                   <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
                   <span className="w-14 shrink-0 text-gray-200">GitHub</span>
-                  <a href={coinDetail.data?.links.repos_url.github[0] ?? ""} target="blank" className="truncate text-purple-300">{coinDetail.data?.links.repos_url.github[0]}</a>
+                  <a href={coinDetail.data?.links.repos_url.github[0] ?? ""} target="_blank" rel="noreferrer" className="truncate text-purple-300">{coinDetail.data?.links.repos_url.github[0]}</a>
                 </div>
                 <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
                   <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
