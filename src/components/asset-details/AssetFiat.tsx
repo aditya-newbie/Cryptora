@@ -7,6 +7,7 @@ import { dbPromise, type Holding } from "@/db";
 import { coinDetailQuery } from "@/queries/coingecko";
 import type { TokenNetwork } from "@/types/trade";
 import { formatNumber } from "@/utils/format";
+import { addFiatTransaction } from "@/utils/db";
 
 interface AssetFiatProps {
   coinId: string | undefined;
@@ -37,7 +38,7 @@ export default function AssetFiat({
   useEffect(() => {
     async function getBalance() {
       const db = await dbPromise;
-      const tx = db.transaction(["users", "holdings"], "readwrite")
+      const tx = db.transaction(["users", "holdings"], "readonly")
       const userStore = tx.objectStore("users")
       const holdingsStore = tx.objectStore("holdings")
       if (input === "INR") {
@@ -87,13 +88,10 @@ export default function AssetFiat({
       if (!fiatSelectedNetwork.id || !fiatSelectedNetwork.name || !fiatSelectedNetwork.tokenAddress) return;
 
       const db = await dbPromise;
-      const tx = db.transaction(["users", "holdings", "transaction"], "readwrite");
+      const tx = db.transaction(["users", "holdings", "transaction", "portfolioSnapshots"], "readwrite");
       const userStore = tx.objectStore("users");
       const holdingsStore = tx.objectStore("holdings");
-      const transactionStore = tx.objectStore("transaction")
       const users = await userStore.get("local-user");
-      const transactionId = `tx-${crypto.randomUUID()}`;
-      const now = Date.now();
 
       if (!users) return;
 
@@ -108,13 +106,13 @@ export default function AssetFiat({
         if (users.paperCurrency < amount) return;
 
         const newBalance = users.paperCurrency - amount;
-        const reciveToken = amount / exchangeRate;
+        const receiveToken = amount / exchangeRate;
         const incomingAvg = coinDetail.data.market_data.current_price.inr;
 
 
         if (!incomingAvg) return;
 
-        userStore.put({
+        await userStore.put({
           ...users,
           paperCurrency: newBalance,
         });
@@ -123,69 +121,61 @@ export default function AssetFiat({
           const newToken: Holding = {
             networkId: fiatSelectedNetwork.id,
             tokenAddress: fiatSelectedNetwork.tokenAddress,
-            amount: reciveToken,
+            amount: receiveToken,
             avgPrice: incomingAvg,
           };
 
-          holdingsStore.add(newToken);
+          await holdingsStore.add(newToken);
         } else {
-          const avgPrice = ((savedToken.amount * savedToken.avgPrice) + (incomingAvg * reciveToken)) / (savedToken.amount + reciveToken)
+          const avgPrice = ((savedToken.amount * savedToken.avgPrice) + (incomingAvg * receiveToken)) / (savedToken.amount + receiveToken);
 
-          holdingsStore.put({
+          await holdingsStore.put({
             ...savedToken,
-            amount: savedToken.amount + reciveToken,
-            avgPrice: avgPrice
+            amount: savedToken.amount + receiveToken,
+            avgPrice: Number.isFinite(avgPrice) ? avgPrice : incomingAvg,
           });
         }
 
-        transactionStore.add({
-          key: transactionId,
-          type: "buy",
-          timestamp: now,
-
-          networkId: fiatSelectedNetwork.id,
-
-          tokenAddress: fiatSelectedNetwork.tokenAddress,
-          tokenName: coinDetail.data?.name,
-          tokenSymbol: coinDetail.data.symbol,
-
-          tokenAmount: reciveToken,
-          inrAmount: inputAmountNumber,
-        })
+        await addFiatTransaction(
+          tx,
+          "buy",
+          fiatSelectedNetwork.id,
+          fiatSelectedNetwork.tokenAddress,
+          coinDetail.data.name,
+          coinDetail.data.symbol,
+          receiveToken,
+          inputAmountNumber,
+        )
 
         await tx.done;
         setAvailableBalance(newBalance);
       } else {
         if (!savedToken || savedToken.amount < amount) return;
 
-        const reciveInr = amount * exchangeRate;
-        const newBalance = users.paperCurrency + reciveInr;
+        const receiveInr = amount * exchangeRate;
+        const newBalance = users.paperCurrency + receiveInr;
         const newTokenAmount = savedToken.amount - amount;
 
-        userStore.put({
+        await userStore.put({
           ...users,
           paperCurrency: newBalance,
         });
 
-        holdingsStore.put({
+        await holdingsStore.put({
           ...savedToken,
           amount: newTokenAmount,
         });
 
-        transactionStore.add({
-          key: transactionId,
-          type: "sell",
-          timestamp: now,
-
-          networkId: fiatSelectedNetwork.id,
-
-          tokenAddress: fiatSelectedNetwork.tokenAddress,
-          tokenName: coinDetail.data?.name,
-          tokenSymbol: coinDetail.data.symbol,
-
-          tokenAmount: inputAmountNumber,
-          inrAmount: reciveInr,
-        })
+        await addFiatTransaction(
+          tx,
+          "sell",
+          fiatSelectedNetwork.id,
+          fiatSelectedNetwork.tokenAddress,
+          coinDetail.data.name,
+          coinDetail.data.symbol,
+          inputAmountNumber,
+          receiveInr,
+        )
 
         await tx.done;
         setAvailableBalance(newTokenAmount);

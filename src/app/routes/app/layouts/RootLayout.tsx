@@ -1,10 +1,33 @@
 import { Outlet } from "react-router";
 import { dbPromise, type Users } from "@/db";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { coinsListQuery, marketQuery } from "@/queries/coingecko";
+import { useQuery } from "@tanstack/react-query";
+import { useMarketStore } from "@/stores/market-store";
+import type { Coin } from "@/types/Coin";
 
 const INITIAL_PAPER_BALANCE = 250000
 
 export default function RootLayout() {
+
+  const { data: coins } = useQuery(coinsListQuery());
+  const {data: marketData} = useQuery(marketQuery())
+  const setCoinsMap = useMarketStore((state) => state.setCoinsMap)
+  const setData = useMarketStore((state) => state.setData)
+
+  const coinsByAddress = useMemo(() => {
+    const map = new Map<string, Coin>();
+    if (!coins) return map;
+
+    for (const coin of coins) {
+      for (const address of Object.values(coin.platforms)) {
+        if (address) {
+          map.set(address.toLowerCase(), coin);
+        }
+      }
+    }
+    return map;
+  }, [coins]);
 
   useEffect(() => {
     async function initialiseUser() {
@@ -31,6 +54,14 @@ export default function RootLayout() {
 
     initialiseUser();
   }, [])
+
+  useEffect(() => {
+    setCoinsMap(coinsByAddress)
+  }, [coinsByAddress, setCoinsMap])
+
+  useEffect(() => {
+    setData(marketData ?? [])
+  })
 
 
   return <Outlet />

@@ -36,6 +36,7 @@ export default function Market() {
   const volume24h = useFilterStore((state) => state.volume24h);
   const setVolume24h = useFilterStore((state) => state.setVolume24h);
   const volume24hFilters = useFilterStore((state) => state.volume24hFilters);
+  
 
   const filteredSelected = useMemo(() => {
     const filteredTab = filterTabPill(selectedTabPill, marketData, trendingData)

@@ -11,6 +11,7 @@ import { FilterSelect } from "@/components/select";
 import { calculateMinAmountOut } from "@/utils/calc";
 import { useQuery } from "@tanstack/react-query";
 import { RateQuery } from "@/queries/other";
+import { addSwapTransaction } from "@/utils/db";
 
 
 interface CardProp {
@@ -85,20 +86,17 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
     try {
       if (!networkId) return;
       if (!inputToken?.attributes.address || !outputToken?.attributes.address || !baseToken?.attributes.address || !quoteToken?.attributes.address) return;
-      console.log(receiveAmountRef.current)
+      if (!rate.rates.INR) return;
       let loopCount = 0;
-
 
       // it turns true when new ohlcv data arrives.
       while (!useTradeStore.getState().canExecuteTrade) {
-        await new Promise(resolve => {
-          setTimeout(resolve, 1000)
+        if (loopCount > 60) {
+          throw new Error("Transaction failed");
+        }
+        loopCount += 1;
 
-          if (loopCount > 60) {
-            throw new Error("Transaction failed")
-          }
-          loopCount += 1;
-        })
+        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
 
       if (receiveAmountRef.current < minReceiveAmount) {
@@ -106,18 +104,15 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       }
 
       const db = await dbPromise;
-      const tx = db.transaction(["holdings", "transaction"], "readwrite");
+      const tx = db.transaction(["holdings", "transaction", "portfolioSnapshots"], "readwrite");
       const holdingsStore = tx.objectStore("holdings");
-      const transactionStore = tx.objectStore("transaction")
       const savedInputToken = await holdingsStore.get([networkId, inputToken?.attributes.address]);
       const savedOutputToken = await holdingsStore.get([networkId, outputToken?.attributes.address]);
-      const transactionId = "tx-" + crypto.randomUUID();
-      const now = Date.now();
       const incomingAvg = (outputTokenInInrRef.current ?? (
         tradeType === "Buy"
           ? Number(currentPool.attributes.base_token_price_usd)
           : Number(currentPool.attributes.quote_token_price_usd)
-      ) * (rate?.rates?.INR ?? 0));
+      ) * rate.rates.INR);
 
       if (!savedInputToken || inputAmountNumber > savedInputToken.amount) return;
       if (!Number.isFinite(inputAmountNumber) || inputAmountNumber <= 0) return;
@@ -127,7 +122,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
           networkId: networkId ?? "",
           tokenAddress: outputToken?.attributes.address ?? "",
           amount: receiveAmountRef.current,
-          avgPrice: incomingAvg
+          avgPrice: incomingAvg,
         }
         await holdingsStore.add(newOutputToken)
 
@@ -137,7 +132,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         await holdingsStore.put({
           ...savedOutputToken,
           amount: savedOutputToken.amount + receiveAmountRef.current,
-          avgPrice: avgPrice,
+          avgPrice: Number.isFinite(avgPrice) ? avgPrice : incomingAvg,
         })
       }
 
@@ -147,26 +142,16 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       }
       await holdingsStore.put(newInputToken);
 
-      await transactionStore.add({
-        key: transactionId,
-
-        type: "swap",
-        kind: tradeType,
-        timestamp: now,
-
-        networkId: networkId,
-        poolAddress: currentPool.attributes.address,
-
-        tokenAddress: baseToken.attributes.address,
-        tokenName: baseToken.attributes.name,
-        tokenSymbol: baseToken.attributes.symbol,
-
-        quoteTokenAddress: quoteToken.attributes.address,
-        quoteTokenSymbol: quoteToken.attributes.symbol,
-
-        tokenAmount: inputAmountNumber,
-        quoteAmount: receiveAmountRef.current,
-      })
+      await addSwapTransaction(
+        tx,
+        tradeType,
+        networkId,
+        currentPool,
+        baseToken,
+        quoteToken,
+        tradeType === "Buy" ? receiveAmountRef.current : inputAmountNumber,
+        tradeType === "Buy" ? inputAmountNumber : receiveAmountRef.current,
+      )
 
       await tx.done;
       setInputAmount("0");

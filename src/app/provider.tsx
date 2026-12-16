@@ -2,7 +2,7 @@ import React from "react";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 import { QueryCache, QueryClient } from "@tanstack/react-query"
-import { storage } from "../db";
+import { storage } from "@/utils/db";
 import { toast, Toaster } from "sonner"
 import { ApiError, getErrorMessage } from "../utils/api-error";
 
