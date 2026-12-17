@@ -84,7 +84,7 @@ interface SellTransaction {
 
 export type Transaction = (SwapTransaction | BuyTransaction | SellTransaction);
 
-interface PortfolioSnapshot {
+export interface PortfolioSnapshot {
   timestamp: number,
   value: number,
 }

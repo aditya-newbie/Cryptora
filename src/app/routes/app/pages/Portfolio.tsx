@@ -1,4 +1,4 @@
-import { dbPromise, type Holding, type Transaction } from "@/db";
+import { dbPromise, type PortfolioSnapshot, type Holding, type Transaction } from "@/db";
 import { useMarketStore } from "@/stores/market-store";
 import { capitalise, formatNumber } from "@/utils/format";
 import dayjs from "dayjs";
@@ -7,19 +7,15 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUp,
-  ArrowUpDown,
   BarChart3,
   Clock,
   Coins,
-  Eye,
-  ImagePlus,
   Layers,
-  LogOut,
   MoreHorizontal,
   MoveRight,
-  Pencil,
   TrendingUp,
 } from "lucide-react";
+import PortfolioValueBanner from "@/components/portfolio/PortfolioValueBanner";
 import { useEffect, useState } from "react";
 
 const allocations = [
@@ -33,12 +29,21 @@ const allocations = [
 export default function Portfolio() {
 
   const [holdings, setHoldings] = useState<Holding[]>([]);
-  const [transaction, setTransaction] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [portfolioSnapshots, setPortfolioSnapshots] = useState<PortfolioSnapshot[]>([])
+  const [now, setNow] = useState(() => Date.now())
 
   const coinsMap = useMarketStore(state => state.coinsMap)
   const marketData = useMarketStore(state => state.data)
 
   useEffect(() => {
+    
+    async function getPortfolioSnapshots() {
+      const db = await dbPromise;
+      const portfolio = await db.get("portfolioSnapshots", "local-user")
+      setPortfolioSnapshots(portfolio?? []);
+      setNow(Date.now());
+    }
     async function getHodings() {
       const db = await dbPromise;
       const holdings = await db.getAll("holdings")
@@ -47,8 +52,9 @@ export default function Portfolio() {
     async function getTransactions() {
       const db = await dbPromise;
       const transaction = await db.getAll("transaction")
-      setTransaction(transaction);
+      setTransactions(transaction);
     }
+    getPortfolioSnapshots();
     getHodings();
     getTransactions();
   }, [])
@@ -123,77 +129,22 @@ export default function Portfolio() {
     };
   }
 
-  const sortedTransactions = [...transaction].sort((a, b) => b.timestamp - a.timestamp);
+  
+  const totalValue = holdings.reduce((accum, holding) => {
+    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
+    if (!currentPrice) return accum;
+    return accum + holding.amount * currentPrice;
+  }, 0);
+  const sortedTransactions = [...transactions].sort((a, b) => b.timestamp - a.timestamp);
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6">
       <div className="mx-auto max-w-350 space-y-4">
-        {/* Top Portfolio Value Card */}
-        <section className="rounded-2xl border border-card-border bg-card p-4 sm:p-5">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Left & Middle: Value + Timeframe + Graph Placeholder (~2/3 width) */}
-            <div className="flex flex-col justify-between gap-2 lg:col-span-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-gray-300 sm:text-sm">
-                  <span>Portfolio Value</span>
-                  <Eye className="h-4 w-4 text-gray-400" />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1 rounded-xl border border-card-border bg-canvas/70 p-1">
-                  {["1D", "1W", "1M", "3M", "1Y", "All"].map((span, idx) => (
-                    <button
-                      key={span}
-                      type="button"
-                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${idx === 0
-                        ? "bg-accent text-white"
-                        : "text-gray-400 hover:text-white"
-                        }`}
-                    >
-                      {span}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-1 flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-                <div className="shrink-0">
-                  <p className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
-                    ₹10,67,842.13
-                  </p>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                    <span className="rounded-full bg-gain/15 px-2.5 py-0.5 font-semibold tabular-nums text-gain">
-                      +5.42%
-                    </span>
-                    <span className="font-medium tabular-nums text-gain">
-                      +₹54,871.36 (24h)
-                    </span>
-                  </div>
-                </div>
-
-                <div className="h-16 w-full flex-1 rounded-xl border border-card bg-transparent sm:h-20" />
-              </div>
-            </div>
-
-            {/* Right: Top-right Banner Upload / Edit Controls (~1/3 width) */}
-            <div className="flex items-start justify-end gap-1.5 lg:col-span-4">
-              <button
-                type="button"
-                aria-label="Upload banner image"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-card-border bg-canvas/70 text-gray-300 transition hover:text-white"
-              >
-                <ImagePlus className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Edit banner"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-card-border bg-canvas/70 text-gray-300 transition hover:text-white"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </section>
+        <PortfolioValueBanner
+          totalValue={totalValue}
+          portfolioSnapshots={portfolioSnapshots}
+          now={now}
+        />
 
         {/* Main Content Grid */}
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
