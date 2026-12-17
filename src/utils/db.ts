@@ -4,8 +4,8 @@ import type { Pool, Token } from "../types/trade";
 import { useMarketStore } from "@/stores/market-store";
 
 
-type SwapTx = IDBPTransaction<CryptoraDB,["holdings", "transaction", "portfolioSnapshots"], "readwrite">
-type FiatTx = IDBPTransaction<CryptoraDB,["holdings", "users", "transaction", "portfolioSnapshots"], "readwrite">
+type SwapTx = IDBPTransaction<CryptoraDB, ["holdings", "transaction", "portfolioSnapshots"], "readwrite">
+type FiatTx = IDBPTransaction<CryptoraDB, ["holdings", "users", "transaction", "portfolioSnapshots"], "readwrite">
 
 
 export async function addRecentPool(
@@ -128,9 +128,11 @@ export async function addSwapTransaction(
     tokenAddress: baseToken.attributes.address,
     tokenName: baseToken.attributes.name,
     tokenSymbol: baseToken.attributes.symbol,
+    tokenImgUrl: baseToken.attributes.image_url ?? "",
 
     quoteTokenAddress: quoteToken.attributes.address,
     quoteTokenSymbol: quoteToken.attributes.symbol,
+    quoteTokenImgUrl: quoteToken.attributes.image_url ?? "",
 
     tokenAmount: tokenAmount,
     quoteAmount: quoteAmount,
@@ -146,6 +148,7 @@ export async function addFiatTransaction(
   tokenAddress: string,
   tokenName: string,
   tokenSymbol: string,
+  tokenImg: string,
   tokenAmount: number,
   inrAmount: number,
 ) {
@@ -163,6 +166,7 @@ export async function addFiatTransaction(
     tokenAddress: tokenAddress,
     tokenName: tokenName,
     tokenSymbol: tokenSymbol,
+    tokenImgUrl: tokenImg,
 
     tokenAmount: tokenAmount,
     inrAmount: inrAmount,

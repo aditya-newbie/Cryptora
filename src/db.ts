@@ -40,9 +40,11 @@ interface SwapTransaction {
   tokenAddress: string;
   tokenName: string;
   tokenSymbol: string;
+  tokenImgUrl: string;
 
   quoteTokenAddress: string;
   quoteTokenSymbol: string;
+  quoteTokenImgUrl: string
 
   tokenAmount: number;
   quoteAmount: number;
@@ -57,6 +59,7 @@ interface BuyTransaction {
   tokenAddress: string;
   tokenName: string;
   tokenSymbol: string;
+  tokenImgUrl: string;
 
   tokenAmount: number;
   inrAmount: number;
@@ -73,10 +76,13 @@ interface SellTransaction {
   tokenAddress: string;
   tokenName: string;
   tokenSymbol: string;
+  tokenImgUrl: string;
 
   tokenAmount: number;
   inrAmount: number;
 }
+
+export type Transaction = (SwapTransaction | BuyTransaction | SellTransaction);
 
 interface PortfolioSnapshot {
   timestamp: number,
@@ -107,7 +113,7 @@ export interface CryptoraDB extends DBSchema {
 
   transaction: {
     key: string,
-    value: SwapTransaction | BuyTransaction | SellTransaction;
+    value: Transaction;
   }
 
   portfolioSnapshots: {

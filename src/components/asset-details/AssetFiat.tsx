@@ -145,6 +145,7 @@ export default function AssetFiat({
           fiatSelectedNetwork.tokenAddress,
           coinDetail.data.name,
           coinDetail.data.symbol,
+          coinDetail.data.image.thumb,
           receiveToken,
           inputAmountNumber,
         )
@@ -175,6 +176,7 @@ export default function AssetFiat({
           fiatSelectedNetwork.tokenAddress,
           coinDetail.data.name,
           coinDetail.data.symbol,
+          coinDetail.data.image.thumb ?? "",
           inputAmountNumber,
           receiveInr,
         )

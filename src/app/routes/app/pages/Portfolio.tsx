@@ -1,16 +1,22 @@
-import { dbPromise, type Holding } from "@/db";
+import { dbPromise, type Holding, type Transaction } from "@/db";
 import { useMarketStore } from "@/stores/market-store";
-import { formatNumber } from "@/utils/format";
+import { capitalise, formatNumber } from "@/utils/format";
+import dayjs from "dayjs";
 import {
+  ArrowDown,
   ArrowLeftRight,
   ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
   BarChart3,
   Clock,
   Coins,
   Eye,
   ImagePlus,
   Layers,
+  LogOut,
   MoreHorizontal,
+  MoveRight,
   Pencil,
   TrendingUp,
 } from "lucide-react";
@@ -24,78 +30,10 @@ const allocations = [
   { name: "Others", percent: "16.1%", dotClass: "bg-gray-500" },
 ];
 
-const recentTransactions = [
-  {
-    type: "Buy",
-    badgeClass: "bg-gain/15 text-gain",
-    iconText: "ETH",
-    iconBg: "bg-indigo-500/20 text-indigo-300",
-    title: "Buy ETH",
-    subtitle: "0.25 ETH",
-    date: "Jan 26, 12:34",
-    amount: "₹56,884.62",
-    amountClass: "text-gain",
-  },
-  {
-    type: "Swap",
-    badgeClass: "bg-accent/15 text-accent",
-    isSwap: true,
-    iconBg: "bg-card-hover text-gray-200",
-    title: "Swap SOL → USDC",
-    subtitle: "5.00 SOL",
-    date: "Jan 25, 18:21",
-    amount: "₹87,734.20",
-    amountClass: "text-white",
-  },
-  {
-    type: "Sell",
-    badgeClass: "bg-loss/15 text-loss",
-    iconText: "ARB",
-    iconBg: "bg-blue-500/20 text-blue-300",
-    title: "Sell ARB",
-    subtitle: "100.00 ARB",
-    date: "Jan 25, 11:07",
-    amount: "₹10,718.90",
-    amountClass: "text-loss",
-  },
-  {
-    type: "Buy",
-    badgeClass: "bg-gain/15 text-gain",
-    iconText: "BTC",
-    iconBg: "bg-amber-500/20 text-amber-300",
-    title: "Buy BTC",
-    subtitle: "0.0100 BTC",
-    date: "Jan 24, 15:43",
-    amount: "₹82,041.12",
-    amountClass: "text-gain",
-  },
-  {
-    type: "Swap",
-    badgeClass: "bg-accent/15 text-accent",
-    isSwap: true,
-    iconBg: "bg-card-hover text-gray-200",
-    title: "Swap ETH → SOL",
-    subtitle: "0.50 ETH",
-    date: "Jan 23, 20:17",
-    amount: "₹1,13,919.56",
-    amountClass: "text-white",
-  },
-  {
-    type: "Sell",
-    badgeClass: "bg-loss/15 text-loss",
-    iconText: "SOL",
-    iconBg: "bg-cyan-500/20 text-cyan-300",
-    title: "Sell SOL",
-    subtitle: "3.00 SOL",
-    date: "Jan 22, 14:38",
-    amount: "₹52,703.04",
-    amountClass: "text-loss",
-  },
-];
-
 export default function Portfolio() {
 
   const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [transaction, setTransaction] = useState<Transaction[]>([]);
 
   const coinsMap = useMarketStore(state => state.coinsMap)
   const marketData = useMarketStore(state => state.data)
@@ -106,7 +44,13 @@ export default function Portfolio() {
       const holdings = await db.getAll("holdings")
       setHoldings(holdings)
     }
-    getHodings()
+    async function getTransactions() {
+      const db = await dbPromise;
+      const transaction = await db.getAll("transaction")
+      setTransaction(transaction);
+    }
+    getHodings();
+    getTransactions();
   }, [])
 
   function getCurrentPriceByAddress(address: string) {
@@ -138,6 +82,48 @@ export default function Portfolio() {
       pnlClass: pnlPercent >= 0 ? "text-gain" : "text-loss"
     }
   }
+
+  function getTxBadge(type: Transaction["type"]): string {
+    if (type === "buy") {
+      return "bg-gain/15 text-gain";
+    } else if (type === "sell") {
+      return "bg-loss/15 text-loss";
+    } else {
+      return "bg-accent/15 text-accent";
+    }
+  }
+
+  function getTxSubtitle(tx: Transaction): string {
+    if (tx.type === "buy") {
+      return `${formatNumber(tx.tokenAmount) ?? tx.tokenAmount} ${tx.tokenSymbol.toUpperCase()} • via INR`;
+    }
+    if (tx.type === "sell") {
+      return `${formatNumber(tx.tokenAmount) ?? tx.tokenAmount} ${tx.tokenSymbol.toUpperCase()}`;
+    }
+    if (tx.kind === "Buy") {
+      return `${formatNumber(tx.quoteAmount) ?? tx.quoteAmount} ${tx.quoteTokenSymbol.toUpperCase()}`;
+    }
+    return `${formatNumber(tx.tokenAmount) ?? tx.tokenAmount} ${tx.tokenSymbol.toUpperCase()}`;
+  }
+
+  function getTxAmount(tx: Transaction): { text: string; className: string } {
+    if (tx.type === "buy") {
+      return { text: `₹${formatNumber(tx.inrAmount) ?? tx.inrAmount}`, className: "text-gain" };
+    }
+    if (tx.type === "sell") {
+      return { text: `₹${formatNumber(tx.inrAmount) ?? tx.inrAmount}`, className: "text-loss" };
+    }
+    const priceInr = getCurrentPriceByAddress(tx.tokenAddress);
+    const inrTotal = priceInr ? priceInr * tx.tokenAmount : null;
+    return {
+      text: inrTotal
+        ? `₹${formatNumber(inrTotal) ?? inrTotal}`
+        : `${formatNumber(tx.quoteAmount) ?? tx.quoteAmount} ${tx.quoteTokenSymbol.toUpperCase()}`,
+      className: "text-white",
+    };
+  }
+
+  const sortedTransactions = [...transaction].sort((a, b) => b.timestamp - a.timestamp);
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6">
@@ -407,46 +393,91 @@ export default function Portfolio() {
             </div>
 
             <div className="mt-4 divide-y divide-card-border/70">
-              {recentTransactions.map((tx, idx) => (
-                <div
-                  key={`${tx.title}-${idx}`}
-                  className="flex items-center justify-between gap-2.5 py-3.5 first:pt-1 last:pb-1"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`w-11 shrink-0 rounded-md py-1 text-center text-[11px] font-semibold ${tx.badgeClass}`}
-                    >
-                      {tx.type}
-                    </span>
+              {sortedTransactions.length === 0 ? (
+                <p className="py-8 text-center text-xs text-gray-400">
+                  No recent transactions yet.
+                </p>
+              ) : (
+                sortedTransactions.slice(0, 7).map((tx) => {
+                  const txAmount = getTxAmount(tx);
+                  const swapFromSymbol = tx.type === "swap"
+                    ? (tx.kind === "Buy" ? tx.quoteTokenSymbol : tx.tokenSymbol).toUpperCase()
+                    : "";
+                  const swapToSymbol = tx.type === "swap"
+                    ? (tx.kind === "Buy" ? tx.tokenSymbol : tx.quoteTokenSymbol).toUpperCase()
+                    : "";
 
+                  return (
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${tx.iconBg}`}
+                      key={tx.key}
+                      className="flex items-center justify-between gap-2 py-3.5 first:pt-1 last:pb-1"
                     >
-                      {tx.isSwap ? (
-                        <ArrowLeftRight className="h-3.5 w-3.5" />
-                      ) : (
-                        tx.iconText?.slice(0, 2)
-                      )}
-                    </div>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full py-0.5 px-1 text-[8px] font-semibold ${getTxBadge(tx.type)}`}
+                        >
+                          {tx.type === "buy" && <ArrowUp className="size-2" />}
+                          {tx.type === "swap" && <ArrowLeftRight className="size-2" />}
+                          {tx.type === "sell" && <ArrowDown className="size-" />}
+                          <span>{capitalise(tx.type)}</span>
+                        </span>
 
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-white">
-                        {tx.title}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-gray-400 tabular-nums">
-                        {tx.subtitle}
-                      </p>
-                    </div>
-                  </div>
+                        <div
+                          className={`flex h-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${tx.type === "swap" ? "px-0.5" : "w-6 overflow-hidden bg-card-hover"}`}
+                        >
+                          {tx.type === "swap" ? (
+                            <div className="flex items-center gap-0.5">
+                              <img
+                                src={tx.kind === "Buy" ? tx.quoteTokenImgUrl : tx.tokenImgUrl}
+                                alt={swapFromSymbol}
+                                className="size-4 shrink-0 rounded-full object-cover"
+                              />
+                              <ArrowRight className="size-2.5 shrink-0 text-gray-300" />
+                              <img
+                                src={tx.kind === "Buy" ? tx.tokenImgUrl : tx.quoteTokenImgUrl}
+                                alt={swapToSymbol}
+                                className="size-4 shrink-0 rounded-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <img
+                              src={tx.tokenImgUrl}
+                              alt={tx.tokenSymbol}
+                              className="h-6 w-6 object-cover"
+                            />
+                          )}
+                        </div>
 
-                  <div className="shrink-0 text-right">
-                    <p className="text-[11px] text-gray-400">{tx.date}</p>
-                    <p className={`mt-0.5 text-xs font-semibold tabular-nums ${tx.amountClass}`}>
-                      {tx.amount}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1 truncate text-[10px] font-semibold text-white">
+                            {tx.type === "swap" ? (
+                              <>
+                                <span>Swap {swapFromSymbol}</span>
+                                <MoveRight className="size-3 shrink-0 text-gray-300" />
+                                <span>{swapToSymbol}</span>
+                              </>
+                            ) : (
+                              <span>{`${capitalise(tx.type)} ${tx.tokenSymbol.toUpperCase()}`}</span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-gray-400 tabular-nums">
+                            {getTxSubtitle(tx)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <p className="text-[11px] text-gray-400">
+                          {dayjs(tx.timestamp).format("MMM D, HH:mm")}
+                        </p>
+                        <p className={`mt-0.5 text-xs font-semibold tabular-nums ${txAmount.className}`}>
+                          {txAmount.text}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </aside>
         </section>
