@@ -121,6 +121,8 @@ export default function AssetFiat({
           const newToken: Holding = {
             networkId: fiatSelectedNetwork.id,
             tokenAddress: fiatSelectedNetwork.tokenAddress,
+            tokenSymbol: coinDetail.data.symbol.toUpperCase(),
+            imgUrl: coinDetail.data.image.thumb,
             amount: receiveToken,
             avgPrice: incomingAvg,
           };

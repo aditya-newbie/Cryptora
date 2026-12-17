@@ -2,18 +2,21 @@ import type { ChartData } from "../types/Coin";
 import dayjs from "dayjs";
 import { convertToINR } from "./calc";
 
-export function formatNumber(num: number | undefined | null): number | null {
+export function formatNumber(num: number | undefined | null): string | null {
   if (!num) {
     return null
   }
 
+  let maximumFractionDigits = 8;
   if (num >= 1 || num <= -1) {
-    return Number(num.toFixed(2))
+    maximumFractionDigits = 2;
   } else if (num >= 0.01 || num <= -0.01) {
-    return Number(num.toFixed(4))
+    maximumFractionDigits = 4;
   } else if (num >= 0.0001 || num <= -0.0001) {
-    return Number(num.toFixed(6))
-  } else return Number(num.toFixed(8))
+    maximumFractionDigits = 6;
+  }
+
+  return num.toLocaleString("en-US", { maximumFractionDigits });
 }
 
 export function formatMatricPrefix(num: number | undefined | null): string {

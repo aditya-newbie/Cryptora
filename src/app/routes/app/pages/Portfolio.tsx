@@ -1,3 +1,6 @@
+import { dbPromise, type Holding } from "@/db";
+import { useMarketStore } from "@/stores/market-store";
+import { formatNumber } from "@/utils/format";
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -11,59 +14,7 @@ import {
   Pencil,
   TrendingUp,
 } from "lucide-react";
-
-const holdings = [
-  {
-    symbol: "ETH",
-    badgeBg: "bg-indigo-500/20 text-indigo-300",
-    amount: "2.3465",
-    avgPrice: "₹2,06,738.41",
-    currentPrice: "₹2,27,839.12",
-    pnl: "+10.19%",
-    pnlClass: "text-gain",
-    value: "₹5,34,205.18",
-  },
-  {
-    symbol: "BTC",
-    badgeBg: "bg-amber-500/20 text-amber-300",
-    amount: "0.0850",
-    avgPrice: "₹80,12,430.77",
-    currentPrice: "₹82,04,112.50",
-    pnl: "+2.40%",
-    pnlClass: "text-gain",
-    value: "₹6,97,349.56",
-  },
-  {
-    symbol: "SOL",
-    badgeBg: "bg-cyan-500/20 text-cyan-300",
-    amount: "12.60",
-    avgPrice: "₹15,563.49",
-    currentPrice: "₹17,567.68",
-    pnl: "+12.87%",
-    pnlClass: "text-gain",
-    value: "₹2,21,352.77",
-  },
-  {
-    symbol: "ARB",
-    badgeBg: "bg-blue-500/20 text-blue-300",
-    amount: "256.00",
-    avgPrice: "₹92.96",
-    currentPrice: "₹106.07",
-    pnl: "+15.18%",
-    pnlClass: "text-gain",
-    value: "₹27,153.92",
-  },
-  {
-    symbol: "USDC",
-    badgeBg: "bg-sky-500/20 text-sky-300",
-    amount: "35.00",
-    avgPrice: "₹83.00",
-    currentPrice: "₹83.00",
-    pnl: "0.00%",
-    pnlClass: "text-gray-400",
-    value: "₹2,905.00",
-  },
-];
+import { useEffect, useState } from "react";
 
 const allocations = [
   { name: "ETH", percent: "42.8%", dotClass: "bg-accent" },
@@ -143,6 +94,51 @@ const recentTransactions = [
 ];
 
 export default function Portfolio() {
+
+  const [holdings, setHoldings] = useState<Holding[]>([]);
+
+  const coinsMap = useMarketStore(state => state.coinsMap)
+  const marketData = useMarketStore(state => state.data)
+
+  useEffect(() => {
+    async function getHodings() {
+      const db = await dbPromise;
+      const holdings = await db.getAll("holdings")
+      setHoldings(holdings)
+    }
+    getHodings()
+  }, [])
+
+  function getCurrentPriceByAddress(address: string) {
+    const coinId = coinsMap.get(address)?.id;
+    if (!coinId) return;
+    const price = marketData.find(coin => coin.id === coinId)?.current_price;
+    return price
+  }
+
+  function getformatedCurrentPriceByAddress(address: string): string {
+    const currentPrice = getCurrentPriceByAddress(address)
+    if (!currentPrice) return "N/A";
+    return `₹${currentPrice.toFixed(3)}`
+  }
+
+  function getTotalValue(address: string, amount: number): string {
+    const currentPrice = getCurrentPriceByAddress(address)
+    if (!currentPrice) return "N/A";
+    return `₹${formatNumber(currentPrice * amount)}`
+  }
+
+  function getPNL(holding: Holding) {
+    const avgPrice = holding.avgPrice;
+    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
+    if (!currentPrice) return { formatedPnlPercent: "N/A", pnlClass: "" };
+    const pnlPercent = ((currentPrice - avgPrice) / avgPrice) * 100
+    return {
+      formatedPnlPercent: `${pnlPercent.toFixed(2)}%`,
+      pnlClass: pnlPercent >= 0 ? "text-gain" : "text-loss"
+    }
+  }
+
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6">
       <div className="mx-auto max-w-350 space-y-4">
@@ -162,11 +158,10 @@ export default function Portfolio() {
                     <button
                       key={span}
                       type="button"
-                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                        idx === 0
-                          ? "bg-accent text-white"
-                          : "text-gray-400 hover:text-white"
-                      }`}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${idx === 0
+                        ? "bg-accent text-white"
+                        : "text-gray-400 hover:text-white"
+                        }`}
                     >
                       {span}
                     </button>
@@ -331,24 +326,10 @@ export default function Portfolio() {
                   <Layers className="h-4 w-4 text-accent" />
                   <h2 className="text-sm font-semibold">Holdings</h2>
                   <span className="rounded-md border border-card-border bg-canvas/70 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-300">
-                    8
+                    {holdings.length}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1 rounded-lg border border-card-border bg-canvas/70 p-1 text-xs">
-                  <button
-                    type="button"
-                    className="rounded-md bg-accent px-3 py-1 font-medium text-white"
-                  >
-                    Value
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-md px-3 py-1 font-medium text-gray-400 hover:text-white"
-                  >
-                    Allocation
-                  </button>
-                </div>
               </div>
 
               <div className="mt-4 overflow-x-auto scrollbar-hide">
@@ -366,38 +347,35 @@ export default function Portfolio() {
                   </thead>
                   <tbody className="divide-y divide-card-border/70">
                     {holdings.map((holding) => (
-                      <tr key={holding.symbol} className="hover-card">
+                      <tr key={holding.tokenSymbol} className="hover-card">
                         <td className="py-2.5">
                           <div className="flex items-center gap-2.5">
-                            <span
-                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${holding.badgeBg}`}
-                            >
-                              {holding.symbol.slice(0, 2)}
-                            </span>
+                            <img className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold `} src={holding.imgUrl} />
+
                             <span className="font-semibold text-white">
-                              {holding.symbol}
+                              {holding.tokenSymbol}
                             </span>
                           </div>
                         </td>
                         <td className="py-2.5 text-right text-gray-200">
-                          {holding.amount}
+                          {holding.amount.toFixed(3)}
                         </td>
                         <td className="py-2.5 text-right text-gray-200">
-                          {holding.avgPrice}
+                          {holding.avgPrice.toFixed(3)}
                         </td>
                         <td className="py-2.5 text-right text-gray-200">
-                          {holding.currentPrice}
+                          {getformatedCurrentPriceByAddress(holding.tokenAddress)}
                         </td>
-                        <td className={`py-2.5 text-right font-semibold ${holding.pnlClass}`}>
-                          {holding.pnl}
+                        <td className={`py-2.5 text-right font-semibold ${getPNL(holding).pnlClass}`}>
+                          {getPNL(holding).formatedPnlPercent}
                         </td>
                         <td className="py-2.5 text-right font-semibold text-white">
-                          {holding.value}
+                          {getTotalValue(holding.tokenAddress, holding.amount)}
                         </td>
                         <td className="py-2.5 text-right">
                           <button
                             type="button"
-                            aria-label={`More actions for ${holding.symbol}`}
+                            aria-label={`More actions for ${holding.tokenSymbol}`}
                             className="rounded-md p-1 text-gray-400 hover:bg-card-hover hover:text-white"
                           >
                             <MoreHorizontal className="h-4 w-4" />

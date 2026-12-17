@@ -40,7 +40,7 @@ export default function useTokenNetwork(coinId: string | undefined): Api {
     tokenNetworks.push({
       id: network.id,
       name: network.name,
-      tokenAddress: platforms[network.cg_platId]
+      tokenAddress: platforms[network.cg_platId],
     })
   })
 

@@ -21,6 +21,8 @@ export interface RecentPool {
 export interface Holding {
   networkId: string;
   tokenAddress: string;
+  tokenSymbol: string;
+  imgUrl: string;
   amount: number;
   avgPrice: number
 }

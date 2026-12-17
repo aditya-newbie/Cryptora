@@ -120,7 +120,9 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       if (!savedOutputToken) {
         const newOutputToken: Holding = {
           networkId: networkId ?? "",
-          tokenAddress: outputToken?.attributes.address ?? "",
+          tokenAddress: outputToken?.attributes.address,
+          tokenSymbol: outputToken.attributes.symbol.toUpperCase(),
+          imgUrl: outputToken.attributes.image_url ?? "",
           amount: receiveAmountRef.current,
           avgPrice: incomingAvg,
         }
