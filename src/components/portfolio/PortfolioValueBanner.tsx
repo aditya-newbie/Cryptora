@@ -1,13 +1,15 @@
 import type { PortfolioSnapshot } from "@/db";
 import { formatNumber } from "@/utils/format";
-import { Eye, EyeOff, ImagePlus, Pencil } from "lucide-react";
+import { Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import banner from "@/assets/moon_banner_7x1_no_logo.png"
 
 interface PortfolioValueBannerProps {
   totalValue: number;
   portfolioSnapshots: PortfolioSnapshot[];
   now: number;
+  setIsBannerDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 interface Change24H {
@@ -62,9 +64,11 @@ export default function PortfolioValueBanner({
   totalValue,
   portfolioSnapshots,
   now,
+  setIsBannerDialogOpen,
 }: PortfolioValueBannerProps) {
   const [selectedTimespan, setSelectedTimespan] = useState(timespans[2]);
   const [isPortfolioValueVisible, setIsPortfolioValueVisible] = useState(true);
+  
 
   function handleTimespanChange(event: ChangeEvent<HTMLInputElement>) {
     setSelectedTimespan(event.target.value);
@@ -78,12 +82,13 @@ export default function PortfolioValueBanner({
     .sort((a, b) => a.timestamp - b.timestamp);
 
   return (
-    <section className="rounded-2xl border border-card-border bg-card p-4 sm:p-5">
+    <section className="rounded-2xl border border-card-border bg-transparent p-4 sm:p-5 relative object-cover overflow-hidden">
+      <img src={banner} className="absolute right-0 top-0" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left & Middle: Value + Timeframe + Graph (~2/3 width) */}
         <div className="grid grid-rows-[auto_1fr] gap-3 lg:col-span-8">
           <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-            <div className="flex items-center gap-2 text-xs font-medium text-gray-300 sm:text-sm">
+            <div className="flex items-center gap-2 text-xs font-medium text-gray-300 sm:text-sm z-10">
               <span>Portfolio Value</span>
               <button
                 type="button"
@@ -108,7 +113,7 @@ export default function PortfolioValueBanner({
               {timespans.map((span) => (
                 <label
                   key={span}
-                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition z-10 ${
                     selectedTimespan === span
                       ? "bg-accent text-white"
                       : "text-gray-400 hover:text-white"
@@ -129,7 +134,7 @@ export default function PortfolioValueBanner({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[auto_1fr] sm:gap-6">
+          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[auto_1fr] sm:gap-6 z-10">
             <div
               aria-hidden={!isPortfolioValueVisible}
               className={`shrink-0 transition-opacity duration-150 ${
@@ -169,7 +174,7 @@ export default function PortfolioValueBanner({
                   isPortfolioValueVisible ? "opacity-100" : "pointer-events-none invisible opacity-0"
                 }`}
               >
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" >
                   <LineChart
                     data={selectedPorfolioSnapshots}
                     margin={{ top: 8, right: 10, bottom: 8, left: 10 }}
@@ -182,7 +187,7 @@ export default function PortfolioValueBanner({
                     />
                     <YAxis domain={["dataMin", "dataMax"]} hide />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="value"
                       stroke="#8B5CF6"
                       strokeWidth={2}
@@ -199,20 +204,14 @@ export default function PortfolioValueBanner({
         </div>
 
         {/* Right: Top-right Banner Upload / Edit Controls (~1/3 width) */}
-        <div className="flex items-start justify-end gap-1.5 lg:col-span-4">
+        <div className="flex items-start justify-end gap-1.5 lg:col-span-4 z-10 opacity-65">
           <button
             type="button"
             aria-label="Upload banner image"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-card-border bg-canvas/70 text-gray-300 transition hover:text-white"
+            onClick={() => {setIsBannerDialogOpen(true)}}
           >
             <ImagePlus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Edit banner"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-card-border bg-canvas/70 text-gray-300 transition hover:text-white"
-          >
-            <Pencil className="h-4 w-4" />
           </button>
         </div>
       </div>

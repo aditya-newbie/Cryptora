@@ -16,7 +16,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 import PortfolioValueBanner from "@/components/portfolio/PortfolioValueBanner";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import BannerDialog from "@/components/portfolio/BannerDialog";
+import { useEventListener } from "@/hooks/useEventListener";
 
 const allocations = [
   { name: "ETH", percent: "42.8%", dotClass: "bg-accent" },
@@ -32,6 +34,8 @@ export default function Portfolio() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [portfolioSnapshots, setPortfolioSnapshots] = useState<PortfolioSnapshot[]>([])
   const [now, setNow] = useState(() => Date.now())
+  const [isBannerDialogOpen, setIsBannerDialogOpen ] = useState(false)
+  const bannerDialogRef = useRef<HTMLDivElement | null>(null)
 
   const coinsMap = useMarketStore(state => state.coinsMap)
   const marketData = useMarketStore(state => state.data)
@@ -58,6 +62,13 @@ export default function Portfolio() {
     getHodings();
     getTransactions();
   }, [])
+
+  useEventListener("mousedown", (event) => {
+
+    if (!bannerDialogRef.current?.contains(event.target as Node)) {
+      setIsBannerDialogOpen(false)
+    }
+  })
 
   function getCurrentPriceByAddress(address: string) {
     const coinId = coinsMap.get(address)?.id;
@@ -138,12 +149,18 @@ export default function Portfolio() {
   const sortedTransactions = [...transactions].sort((a, b) => b.timestamp - a.timestamp);
 
   return (
-    <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6">
+    <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6 relative">
+      <BannerDialog 
+        isBannerDialogOpen={isBannerDialogOpen}
+        setIsBannerDialogOpen={setIsBannerDialogOpen}
+        ref={bannerDialogRef}
+      />
       <div className="mx-auto max-w-350 space-y-4">
         <PortfolioValueBanner
           totalValue={totalValue}
           portfolioSnapshots={portfolioSnapshots}
           now={now}
+          setIsBannerDialogOpen={setIsBannerDialogOpen}
         />
 
         {/* Main Content Grid */}
