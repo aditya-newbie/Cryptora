@@ -1,4 +1,4 @@
-import type { PortfolioSnapshot } from "@/db";
+import type { BannerItem, PortfolioSnapshot } from "@/db";
 import { formatNumber } from "@/utils/format";
 import { Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
@@ -9,6 +9,7 @@ interface PortfolioValueBannerProps {
   portfolioSnapshots: PortfolioSnapshot[];
   now: number;
   bannerPreset: string;
+  banners: BannerItem[];
   setIsBannerDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
@@ -67,6 +68,7 @@ export default function PortfolioValueBanner({
   portfolioSnapshots,
   now,
   bannerPreset,
+  banners,
   setIsBannerDialogOpen,
 }: PortfolioValueBannerProps) {
   const [selectedTimespan, setSelectedTimespan] = useState(timespans[5]);
@@ -83,11 +85,13 @@ export default function PortfolioValueBanner({
   const selectedPorfolioSnapshots = [...portfolioSnapshots]
     .filter((snapshot) => (windowMs ? snapshot.timestamp >= now - windowMs : true))
     .sort((a, b) => a.timestamp - b.timestamp);
+  const bannerUrl =
+    banners.find((banner) => banner.id === bannerPreset)?.url ?? banners[0]?.url;
 
   return (
     <section className="relative overflow-hidden rounded-2xl border border-card-border bg-card p-4 sm:p-5">
       <img
-        src={bannerPreset}
+        src={bannerUrl}
         alt=""
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
       />

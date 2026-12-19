@@ -89,6 +89,11 @@ export interface PortfolioSnapshot {
   value: number,
 }
 
+export interface BannerItem {
+  id: string;
+  url: string;
+}
+
 export interface CustomBannerItem {
   id: string;
   blob: Blob;
@@ -96,7 +101,7 @@ export interface CustomBannerItem {
 
 export interface CustomBanner {
   key: string;
-  selectedBanner: string;
+  bannerPreset: string;
   banners: CustomBannerItem[];
 }
 
@@ -132,7 +137,7 @@ export interface CryptoraDB extends DBSchema {
     value: PortfolioSnapshot[],
   }
 
-  customBanners: {
+  banners: {
     key: string,
     value: CustomBanner
   }
@@ -147,7 +152,7 @@ export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
     db.createObjectStore("holdings", { keyPath: ["networkId", "tokenAddress"] });
     db.createObjectStore("transaction", { keyPath: "key" });
     db.createObjectStore("portfolioSnapshots");
-    db.createObjectStore("customBanners", {keyPath: "key"});
+    db.createObjectStore("banners", { keyPath: "key" });
   }
 })
 

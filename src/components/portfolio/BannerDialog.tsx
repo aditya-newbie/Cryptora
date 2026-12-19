@@ -1,5 +1,5 @@
 import DialogBg from "@/assets/6930f1b8-4b0f-4e90-9d11-5e301397df26.png";
-import { dbPromise } from "@/db";
+import type { BannerItem } from "@/db";
 import {
   ArrowRight,
   CloudUpload,
@@ -12,31 +12,28 @@ import {
   User,
   X,
 } from "lucide-react";
-import React, { useEffect, useState, type ChangeEvent } from "react";
+import React, { useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 
 interface BannerDialogProps {
-  FEATURED_BANNERS: string[];
+  FEATURED_BANNERS: BannerItem[];
+  customBanners: BannerItem[];
   bannerPreset: string;
-  setBannerPreset: React.Dispatch<React.SetStateAction<string>>;
-  isBannerDialogOpen: boolean;
+  onApplyBanner: (bannerId: string) => Promise<void>;
+  onSaveCustomBanner: (selectedFile: File | undefined) => Promise<void>;
+  onDeleteCustomBanner: (bannerId: string) => Promise<void>;
   setIsBannerDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
   ref: React.RefObject<HTMLDivElement | null>;
 }
 
-interface FeacturedBannersProps {
-  FEATURED_BANNERS: string[],
-  selectedBanner: string,
+interface FeaturedBannersProps {
+  FEATURED_BANNERS: BannerItem[];
+  selectedBanner: string;
   handleBannerChange(event: React.ChangeEvent<HTMLInputElement>): void;
 }
 
-interface NormalizedCustomBanner {
-  id: string;
-  url: string;
-}
-
 interface MyBannersProps {
-  customBanners: NormalizedCustomBanner[];
+  customBanners: BannerItem[];
   selectedBanner: string;
   handleBannerChange(event: React.ChangeEvent<HTMLInputElement>): void;
   handleDeleteCustomBanner(bannerId: string): Promise<void>;
@@ -47,7 +44,7 @@ interface UploadCustomProps {
   handleDrop(event: React.DragEvent<HTMLDivElement>): Promise<void>;
   handleDragEnter(event: React.DragEvent<HTMLDivElement>): void;
   handleDragLeave(event: React.DragEvent<HTMLDivElement>): void;
-  saveBanner(selectedFile: File | undefined): Promise<void>;
+  onSaveCustomBanner(selectedFile: File | undefined): Promise<void>;
 }
 
 const OPTIONS = [
@@ -60,60 +57,34 @@ type OptionId = (typeof OPTIONS)[number]["id"];
 
 export default function BannerDialog({
   FEATURED_BANNERS,
+  customBanners,
   bannerPreset,
-  setBannerPreset,
-  isBannerDialogOpen,
+  onApplyBanner,
+  onSaveCustomBanner,
+  onDeleteCustomBanner,
   setIsBannerDialogOpen,
   ref,
 }: BannerDialogProps) {
   const [selectedOption, setSelectedOption] = useState<OptionId>("featured");
-  const [selectedBanner, setSelectedBanner] = useState(bannerPreset)
-  const [customBanners, setCustomBanners] = useState<NormalizedCustomBanner[]>([]);
+  const [selectedBanner, setSelectedBanner] = useState(bannerPreset);
   const [isDragging, setIsDragging] = useState(false);
 
-  useEffect(() => {
-    async function getCustomBanners() {
-      const db = await dbPromise;
-      const savedCustomBanners = await db.get('customBanners', 'local-user');
-      const normalizedCustomBanners = (savedCustomBanners?.banners ?? []).map((banner) => ({
-        id: banner.id,
-        url: URL.createObjectURL(banner.blob),
-      }));
-      setCustomBanners(normalizedCustomBanners);
-    }
-    getCustomBanners()
-  }, [])
-
+  const allBanners = [...FEATURED_BANNERS, ...customBanners];
+  const selectedBannerUrl =
+    allBanners.find((banner) => banner.id === selectedBanner)?.url ??
+    FEATURED_BANNERS[0]?.url;
 
   function handleOptionChange(event: ChangeEvent<HTMLInputElement>) {
     setSelectedOption(event.target.value as OptionId);
   }
 
   function handleBannerChange(event: React.ChangeEvent<HTMLInputElement>) {
-    setSelectedBanner(event.target.value)
+    setSelectedBanner(event.target.value);
   }
 
-  function applyBannerChange() {
-    setBannerPreset(selectedBanner);
-    setIsBannerDialogOpen(false)
-  }
-
-  async function saveBanner(selectedFile: File | undefined) {
-    if (!selectedFile) return;
-    const db = await dbPromise;
-    const savedBanners = await db.get("customBanners", "local-user");
-    const id = "banner-" + crypto.randomUUID();
-    const url = URL.createObjectURL(selectedFile);
-    const newEntry = { id, blob: selectedFile };
-    const nextSavedBanners = savedBanners ? [...savedBanners.banners, newEntry] : [newEntry];
-
-    await db.put("customBanners", {
-      key: "local-user",
-      banners: nextSavedBanners,
-      selectedBanner: savedBanners?.selectedBanner ?? selectedBanner,
-    });
-
-    setCustomBanners((prev) => [...prev, { id, url }]);
+  async function applyBannerChange() {
+    await onApplyBanner(selectedBanner);
+    setIsBannerDialogOpen(false);
   }
 
   function handleDragEnter(event: React.DragEvent<HTMLDivElement>) {
@@ -134,58 +105,39 @@ export default function BannerDialog({
 
     try {
       if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        throw new Error('Please select an image')
+      if (!file.type.startsWith("image/")) {
+        throw new Error("Please select an image");
       }
       if (file.size > 1024 * 1024 * 5) {
-        throw new Error("Image must be smaller then 5 MB")
+        throw new Error("Image must be smaller then 5 MB");
       }
 
-      await saveBanner(file)
-
+      await onSaveCustomBanner(file);
     } catch (error) {
       if (error instanceof Error) {
-        toast.error(error.message)
-      } else { toast.error("Something went wrong") }
+        toast.error(error.message);
+      } else {
+        toast.error("Something went wrong");
+      }
     }
   }
 
   async function handleDeleteCustomBanner(bannerId: string) {
-    const db = await dbPromise;
-    const savedBanners = await db.get("customBanners", "local-user");
-    if (!savedBanners) return;
-
-    const newSavedBanners = savedBanners.banners.filter((banner) => banner.id !== bannerId);
-    await db.put("customBanners", {
-      key: "local-user",
-      banners: newSavedBanners,
-      selectedBanner: savedBanners.selectedBanner === bannerId ? bannerPreset : savedBanners.selectedBanner,
-    });
-
-    const removed = customBanners.find((banner) => banner.id === bannerId);
-    if (removed) {
-      URL.revokeObjectURL(removed.url);
-      if (selectedBanner === removed.url) {
-        setSelectedBanner(bannerPreset);
-      }
+    await onDeleteCustomBanner(bannerId);
+    if (selectedBanner === bannerId) {
+      setSelectedBanner(
+        bannerPreset === bannerId ? FEATURED_BANNERS[0].id : bannerPreset
+      );
     }
-
-    const newCustomBanners = customBanners.filter((banner) => banner.id !== bannerId);
-    setCustomBanners(newCustomBanners);
   }
 
   return (
-    <div
-      className={` ${isBannerDialogOpen === true && "flex inset-0 z-50 fixed items-center justify-center bg-black/65 p-4 backdrop-blur-xs"}`}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="banner-dialog-title"
-        className={`${isBannerDialogOpen === true
-          ? "relative w-full max-w-3xl overflow-hidden rounded-2xl border border-accent/50 bg-[#0d0e1f] p-5 text-white shadow-[0_0_50px_rgba(139,92,246,0.2)] sm:p-6 "
-          : "hidden"
-          }`}
+        className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-accent/50 bg-[#0d0e1f] p-5 text-white shadow-[0_0_50px_rgba(139,92,246,0.2)] sm:p-6"
         ref={ref}
       >
         <img
@@ -254,8 +206,6 @@ export default function BannerDialog({
                 })}
               </div>
 
-
-
               {/* banner List */}
               {selectedOption === "featured" && (
                 <FeaturedBanners
@@ -265,12 +215,14 @@ export default function BannerDialog({
                 />
               )}
 
-              {selectedOption === "my-banners" && (<MyBanners
-                customBanners={customBanners}
-                selectedBanner={selectedBanner}
-                handleBannerChange={handleBannerChange}
-                handleDeleteCustomBanner={handleDeleteCustomBanner}
-              />)}
+              {selectedOption === "my-banners" && (
+                <MyBanners
+                  customBanners={customBanners}
+                  selectedBanner={selectedBanner}
+                  handleBannerChange={handleBannerChange}
+                  handleDeleteCustomBanner={handleDeleteCustomBanner}
+                />
+              )}
 
               {selectedOption === "upload-custom" && (
                 <UploadCustom
@@ -278,7 +230,7 @@ export default function BannerDialog({
                   handleDrop={handleDrop}
                   handleDragEnter={handleDragEnter}
                   handleDragLeave={handleDragLeave}
-                  saveBanner={saveBanner}
+                  onSaveCustomBanner={onSaveCustomBanner}
                 />
               )}
             </div>
@@ -287,7 +239,11 @@ export default function BannerDialog({
             <div className="flex min-w-0 flex-col justify-between gap-4 border-t border-white/10 pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-5">
               <div className="rounded-xl border border-accent/30 bg-white/5 p-3">
                 <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-lg">
-                  <img className="absolute inset-0 h-full w-full object-cover object-right" src={selectedBanner} alt="" />
+                  <img
+                    className="absolute inset-0 h-full w-full object-cover object-right"
+                    src={selectedBannerUrl}
+                    alt=""
+                  />
                 </div>
                 <p className="mt-3 text-sm font-semibold text-white">Banner Preview</p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-300/80">
@@ -320,9 +276,11 @@ export default function BannerDialog({
   );
 }
 
-
-function FeaturedBanners({ FEATURED_BANNERS, selectedBanner, handleBannerChange }: FeacturedBannersProps) {
-
+function FeaturedBanners({
+  FEATURED_BANNERS,
+  selectedBanner,
+  handleBannerChange,
+}: FeaturedBannersProps) {
   return (
     <>
       <div className="flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-white/5 px-3.5 py-2.5">
@@ -341,29 +299,33 @@ function FeaturedBanners({ FEATURED_BANNERS, selectedBanner, handleBannerChange 
       </div>
 
       <div className="flex h-40 w-full flex-col gap-2 overflow-auto pr-1 scrollbar-thin scrollbar-thumb-[#391294]">
-        {FEATURED_BANNERS.map(banner => {
+        {FEATURED_BANNERS.map((banner) => {
           return (
-            <label key={banner} className={`relative flex h-15 w-full shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border ${selectedBanner === banner
-              ? 'border-accent/90'
-              : 'border-card/90'
-              }`}
+            <label
+              key={banner.id}
+              className={`relative flex h-15 w-full shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border ${selectedBanner === banner.id
+                ? "border-accent/90"
+                : "border-card/90"
+                }`}
             >
-              <img src={banner} className="absolute inset-0 h-full w-full object-cover object-right" />
+              <img
+                src={banner.url}
+                className="absolute inset-0 h-full w-full object-cover object-right"
+              />
               <input
                 type="radio"
                 name="featured-banner"
                 className="hidden"
-                value={banner}
-                checked={selectedBanner === banner}
-                onChange={handleBannerChange} />
+                value={banner.id}
+                checked={selectedBanner === banner.id}
+                onChange={handleBannerChange}
+              />
             </label>
-
-          )
+          );
         })}
       </div>
-
     </>
-  )
+  );
 }
 
 function MyBanners({
@@ -378,11 +340,10 @@ function MyBanners({
         return (
           <div key={banner.id} className="relative h-15 w-full shrink-0">
             <label
-              className={`relative flex h-full w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border ${
-                selectedBanner === banner.url
-                  ? "border-accent/90"
-                  : "border-card/90"
-              }`}
+              className={`relative flex h-full w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border ${selectedBanner === banner.id
+                ? "border-accent/90"
+                : "border-card/90"
+                }`}
             >
               <img
                 src={banner.url}
@@ -392,8 +353,8 @@ function MyBanners({
                 type="radio"
                 name="custom-banner"
                 className="hidden"
-                value={banner.url}
-                checked={selectedBanner === banner.url}
+                value={banner.id}
+                checked={selectedBanner === banner.id}
                 onChange={handleBannerChange}
               />
             </label>
@@ -417,7 +378,7 @@ function UploadCustom({
   handleDrop,
   handleDragEnter,
   handleDragLeave,
-  saveBanner,
+  onSaveCustomBanner,
 }: UploadCustomProps) {
   return (
     <div
@@ -445,7 +406,7 @@ function UploadCustom({
           accept="image/*"
           className="hidden"
           onChange={(e) => {
-            saveBanner(e.target.files?.[0]);
+            onSaveCustomBanner(e.target.files?.[0]);
           }}
         />
         <Folder className="h-3.5 w-3.5 text-slate-200" />
