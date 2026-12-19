@@ -20,6 +20,15 @@ import { useEffect, useRef, useState } from "react";
 import BannerDialog from "@/components/portfolio/BannerDialog";
 import { useEventListener } from "@/hooks/useEventListener";
 
+const FEATURED_BANNERS = [
+  "/Banners/banner1.jpg",
+  "/Banners/banner2.jpg",
+  "/Banners/banner3.jpg",
+  "/Banners/banner4.jpg",
+  "/Banners/banner5.jpg",
+  "/Banners/banner6.jpg",
+]
+
 const allocations = [
   { name: "ETH", percent: "42.8%", dotClass: "bg-accent" },
   { name: "BTC", percent: "24.1%", dotClass: "bg-amber-400" },
@@ -34,18 +43,19 @@ export default function Portfolio() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [portfolioSnapshots, setPortfolioSnapshots] = useState<PortfolioSnapshot[]>([])
   const [now, setNow] = useState(() => Date.now())
-  const [isBannerDialogOpen, setIsBannerDialogOpen ] = useState(false)
+  const [bannerPreset, setBannerPreset] = useState(FEATURED_BANNERS[0]);
+  const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false)
   const bannerDialogRef = useRef<HTMLDivElement | null>(null)
 
   const coinsMap = useMarketStore(state => state.coinsMap)
   const marketData = useMarketStore(state => state.data)
 
   useEffect(() => {
-    
+
     async function getPortfolioSnapshots() {
       const db = await dbPromise;
       const portfolio = await db.get("portfolioSnapshots", "local-user")
-      setPortfolioSnapshots(portfolio?? []);
+      setPortfolioSnapshots(portfolio ?? []);
       setNow(Date.now());
     }
     async function getHodings() {
@@ -140,7 +150,7 @@ export default function Portfolio() {
     };
   }
 
-  
+
   const totalValue = holdings.reduce((accum, holding) => {
     const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
     if (!currentPrice) return accum;
@@ -150,7 +160,10 @@ export default function Portfolio() {
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6 relative">
-      <BannerDialog 
+      <BannerDialog
+        FEATURED_BANNERS={FEATURED_BANNERS}
+        bannerPreset={bannerPreset}
+        setBannerPreset={setBannerPreset}
         isBannerDialogOpen={isBannerDialogOpen}
         setIsBannerDialogOpen={setIsBannerDialogOpen}
         ref={bannerDialogRef}
@@ -160,6 +173,7 @@ export default function Portfolio() {
           totalValue={totalValue}
           portfolioSnapshots={portfolioSnapshots}
           now={now}
+          bannerPreset={bannerPreset}
           setIsBannerDialogOpen={setIsBannerDialogOpen}
         />
 

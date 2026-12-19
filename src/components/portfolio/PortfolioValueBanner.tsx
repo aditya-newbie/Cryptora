@@ -3,12 +3,12 @@ import { formatNumber } from "@/utils/format";
 import { Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import banner from "@/assets/moon_banner_7x1_no_logo.png"
 
 interface PortfolioValueBannerProps {
   totalValue: number;
   portfolioSnapshots: PortfolioSnapshot[];
   now: number;
+  bannerPreset: string;
   setIsBannerDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
@@ -18,11 +18,13 @@ interface Change24H {
   isPositive: boolean;
 }
 
+
 function get24hTotalValueChange(
   totalValue: number,
   portfolioSnapshots: PortfolioSnapshot[],
   now: number,
 ): Change24H {
+
   const portfolioSnapshot24hAgo = portfolioSnapshots.findLast(
     (snapshot) => snapshot.timestamp <= now - 1000 * 60 * 60 * 24,
   );
@@ -64,11 +66,12 @@ export default function PortfolioValueBanner({
   totalValue,
   portfolioSnapshots,
   now,
+  bannerPreset,
   setIsBannerDialogOpen,
 }: PortfolioValueBannerProps) {
-  const [selectedTimespan, setSelectedTimespan] = useState(timespans[2]);
+  const [selectedTimespan, setSelectedTimespan] = useState(timespans[5]);
   const [isPortfolioValueVisible, setIsPortfolioValueVisible] = useState(true);
-  
+
 
   function handleTimespanChange(event: ChangeEvent<HTMLInputElement>) {
     setSelectedTimespan(event.target.value);
@@ -82,8 +85,12 @@ export default function PortfolioValueBanner({
     .sort((a, b) => a.timestamp - b.timestamp);
 
   return (
-    <section className="rounded-2xl border border-card-border bg-transparent p-4 sm:p-5 relative object-cover overflow-hidden">
-      <img src={banner} className="absolute right-0 top-0" />
+    <section className="relative overflow-hidden rounded-2xl border border-card-border bg-card p-4 sm:p-5">
+      <img
+        src={bannerPreset}
+        alt=""
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left & Middle: Value + Timeframe + Graph (~2/3 width) */}
         <div className="grid grid-rows-[auto_1fr] gap-3 lg:col-span-8">
@@ -106,18 +113,16 @@ export default function PortfolioValueBanner({
 
             <div
               aria-hidden={!isPortfolioValueVisible}
-              className={`flex flex-wrap items-center gap-1 rounded-xl border border-card-border bg-canvas/70 p-1 transition-opacity duration-150 ${
-                isPortfolioValueVisible ? "opacity-100" : "pointer-events-none invisible opacity-0"
-              }`}
+              className={`flex flex-wrap items-center gap-1 rounded-xl border border-card-border bg-canvas/70 p-1 transition-opacity duration-150 ${isPortfolioValueVisible ? "opacity-100" : "pointer-events-none invisible opacity-0"
+                }`}
             >
               {timespans.map((span) => (
                 <label
                   key={span}
-                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition z-10 ${
-                    selectedTimespan === span
-                      ? "bg-accent text-white"
-                      : "text-gray-400 hover:text-white"
-                  }`}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition z-10 ${selectedTimespan === span
+                    ? "bg-accent text-white"
+                    : "text-gray-400 hover:text-white"
+                    }`}
                 >
                   <input
                     type="radio"
@@ -137,11 +142,10 @@ export default function PortfolioValueBanner({
           <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[auto_1fr] sm:gap-6 z-10">
             <div
               aria-hidden={!isPortfolioValueVisible}
-              className={`shrink-0 transition-opacity duration-150 ${
-                isPortfolioValueVisible
-                  ? "opacity-100"
-                  : "pointer-events-none invisible select-none opacity-0"
-              }`}
+              className={`shrink-0 transition-opacity duration-150 ${isPortfolioValueVisible
+                ? "opacity-100"
+                : "pointer-events-none invisible select-none opacity-0"
+                }`}
             >
               <p className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
                 {formattedTotalValue}
@@ -149,18 +153,16 @@ export default function PortfolioValueBanner({
 
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
                 <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${
-                    change24h.isPositive
-                      ? "bg-gain/15 text-gain"
-                      : "bg-loss/15 text-loss"
-                  }`}
+                  className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${change24h.isPositive
+                    ? "bg-gain/15 text-gain"
+                    : "bg-loss/15 text-loss"
+                    }`}
                 >
                   {change24h.percent}
                 </span>
                 <span
-                  className={`font-medium tabular-nums ${
-                    change24h.isPositive ? "text-gain" : "text-loss"
-                  }`}
+                  className={`font-medium tabular-nums ${change24h.isPositive ? "text-gain" : "text-loss"
+                    }`}
                 >
                   {change24h.value} (24h)
                 </span>
@@ -170,9 +172,8 @@ export default function PortfolioValueBanner({
             <div className="grid h-18 w-full overflow-hidden bg-transparent sm:h-20">
               <div
                 aria-hidden={!isPortfolioValueVisible}
-                className={`col-start-1 row-start-1 h-full w-full transition-opacity duration-150 ${
-                  isPortfolioValueVisible ? "opacity-100" : "pointer-events-none invisible opacity-0"
-                }`}
+                className={`col-start-1 row-start-1 h-full w-full transition-opacity duration-150 ${isPortfolioValueVisible ? "opacity-100" : "pointer-events-none invisible opacity-0"
+                  }`}
               >
                 <ResponsiveContainer width="100%" height="100%" >
                   <LineChart
@@ -209,7 +210,7 @@ export default function PortfolioValueBanner({
             type="button"
             aria-label="Upload banner image"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-card-border bg-canvas/70 text-gray-300 transition hover:text-white"
-            onClick={() => {setIsBannerDialogOpen(true)}}
+            onClick={() => { setIsBannerDialogOpen(true) }}
           >
             <ImagePlus className="h-4 w-4" />
           </button>
