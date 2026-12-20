@@ -1,5 +1,5 @@
 import type { BannerItem, PortfolioSnapshot } from "@/db";
-import { formatNumber } from "@/utils/format";
+import { formatNumber, formatSignedNumber } from "@/utils/format";
 import { Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
@@ -32,8 +32,8 @@ function get24hTotalValueChange(
 
   if (!portfolioSnapshot24hAgo) {
     return {
-      value: `₹${formatNumber(totalValue) ?? 0}`,
-      percent: totalValue > 0 ? "100%" : "0.00%",
+      value: `₹${formatSignedNumber(totalValue) ?? 0}`,
+      percent: totalValue > 0 ? "+100%" : "0.00%",
       isPositive: true,
     };
   }
@@ -41,12 +41,12 @@ function get24hTotalValueChange(
   const change = totalValue - portfolioSnapshot24hAgo.value;
   const percentValue =
     portfolioSnapshot24hAgo.value > 0
-      ? ((change / portfolioSnapshot24hAgo.value) * 100).toFixed(2)
-      : "0.00";
+      ? (change / portfolioSnapshot24hAgo.value) * 100
+      : 0;
 
   return {
-    value: `₹${formatNumber(change) ?? 0}`,
-    percent: `${percentValue}%`,
+    value: `₹${formatSignedNumber(change) ?? 0}`,
+    percent: `${formatSignedNumber(percentValue) ?? "0.00"}%`,
     isPositive: change >= 0,
   };
 }

@@ -17,7 +17,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useParams } from "react-router";
-import { formatMatricPrefix, formatNumber } from "@/utils/format";
+import { formatMatricPrefix, formatNumber, formatSignedNumber } from "@/utils/format";
 import { changeTextClass } from "@/utils/other";
 import Description from "@/components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "@/components/asset-details/AssetCharts";
@@ -137,8 +137,8 @@ export default function AssetDetails() {
                 ₹{formatNumber(marketData?.current_price.inr)}
               </p>
               <p className={`mt-1 inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${changeBadgeClass(marketData?.price_change_percentage_24h)}`}>
-                {formatNumber(marketData?.price_change_24h)} (
-                {formatNumber(marketData?.price_change_percentage_24h)}%)
+                {formatSignedNumber(marketData?.price_change_24h)} (
+                {formatSignedNumber(marketData?.price_change_percentage_24h)}%)
                 <span className="ml-1 font-normal text-gray-300">24h</span>
               </p>
             </div>
@@ -149,7 +149,7 @@ export default function AssetDetails() {
               <div key={label} className="min-w-17 text-center">
                 <p className="text-[11px] text-gray-300">{label}</p>
                 <p className={`mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${changeBadgeClass(value)}`}>
-                  {formatNumber(value)}%
+                  {formatSignedNumber(value)}%
                 </p>
               </div>
             ))}
@@ -285,7 +285,7 @@ export default function AssetDetails() {
                 <span>
                   ₹{marketData?.ath.inr}{" "}
                   <span className={changeTextClass(athChange)}>
-                    ({formatNumber(athChange)}%)
+                    ({formatSignedNumber(athChange)}%)
                   </span>
                 </span>
               </div>
@@ -297,7 +297,7 @@ export default function AssetDetails() {
                 <span>
                   ₹{marketData?.atl.inr}{" "}
                   <span className={changeTextClass(atlChange)}>
-                    ({formatNumber(atlChange)}%)
+                    ({formatSignedNumber(atlChange)}%)
                   </span>
                 </span>
               </div>

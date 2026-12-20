@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { convertToINR } from "./calc";
 
 export function formatNumber(num: number | undefined | null): string | null {
-  if (!num) {
+  if (num === undefined || num === null) {
     return null
   }
 
@@ -17,6 +17,27 @@ export function formatNumber(num: number | undefined | null): string | null {
   }
 
   return num.toLocaleString("en-US", { maximumFractionDigits });
+}
+
+export function formatSignedNumber(num: number | undefined | null): string | null {
+  if (num === undefined || num === null || !Number.isFinite(num)) {
+    return null;
+  }
+
+  if (num === 0) {
+    return "0";
+  }
+
+  const formatted = formatNumber(num);
+  if (formatted === null) {
+    return null;
+  }
+
+  return num > 0 ? `+${formatted}` : formatted;
+}
+
+export function getGainOrLoss(num: number): "gain" | "loss" {
+  return num < 0 ? "loss" : "gain";
 }
 
 export function formatMatricPrefix(num: number | undefined | null): string {

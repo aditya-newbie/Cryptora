@@ -164,10 +164,14 @@ export default function AssetFiat({
           paperCurrency: newBalance,
         });
 
-        await holdingsStore.put({
-          ...savedToken,
-          amount: newTokenAmount,
-        });
+        if (newTokenAmount === 0) {
+          await holdingsStore.delete([savedToken.networkId, savedToken.tokenAddress])
+        } else {
+          await holdingsStore.put({
+            ...savedToken,
+            amount: newTokenAmount,
+          });
+        }
 
         await addFiatTransaction(
           tx,

@@ -137,7 +137,7 @@ export default function BannerDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="banner-dialog-title"
-        className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-accent/50 bg-[#0d0e1f] p-5 text-white shadow-[0_0_50px_rgba(139,92,246,0.2)] sm:p-6"
+        className="dialog-animation-slide relative w-full max-w-3xl overflow-hidden rounded-2xl border border-accent/50 bg-[#0d0e1f] p-5 text-white shadow-[0_0_50px_rgba(139,92,246,0.2)] sm:p-6"
         ref={ref}
       >
         <img

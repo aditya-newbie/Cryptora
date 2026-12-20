@@ -1,6 +1,6 @@
 import { dbPromise, type BannerItem, type PortfolioSnapshot, type Holding, type Transaction } from "@/db";
 import { useMarketStore } from "@/stores/market-store";
-import { capitalise, formatNumber } from "@/utils/format";
+import { capitalise, formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
 import {
   ArrowDown,
@@ -216,10 +216,10 @@ export default function Portfolio() {
   function getPNL(holding: Holding) {
     const avgPrice = holding.avgPrice;
     const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
-    if (!currentPrice) return { formatedPnlPercent: "N/A", pnlClass: "" };
+    if (!currentPrice || !avgPrice) return { formatedPnlPercent: "N/A", pnlClass: "" };
     const pnlPercent = ((currentPrice - avgPrice) / avgPrice) * 100
     return {
-      formatedPnlPercent: `${pnlPercent.toFixed(2)}%`,
+      formatedPnlPercent: `${formatSignedNumber(pnlPercent) ?? "0"}%`,
       pnlClass: pnlPercent >= 0 ? "text-gain" : "text-loss"
     }
   }
@@ -265,14 +265,50 @@ export default function Portfolio() {
   }
 
 
+
+  const allBanners = [...FEATURED_BANNERS, ...customBanners];
+
   const totalValue = holdings.reduce((accum, holding) => {
     const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
     if (!currentPrice) return accum;
     return accum + holding.amount * currentPrice;
   }, 0);
-  const allBanners = [...FEATURED_BANNERS, ...customBanners];
+  const invested = holdings.reduce((accum, holding) => {
+    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
+    if (!currentPrice) return accum;
+    return accum + (holding.avgPrice * holding.amount)
+  }, 0)
 
   const sortedTransactions = [...transactions].sort((a, b) => b.timestamp - a.timestamp);
+  const unrealizedPNLValue = totalValue - invested;
+  const unrealizedPNL = {
+    value: unrealizedPNLValue,
+    percent:
+      invested === 0
+        ? "N/A"
+        : `${formatSignedNumber(Number(((unrealizedPNLValue / invested) * 100).toFixed(2)))}%`,
+    isPositive: unrealizedPNLValue >= 0,
+  };
+
+
+  const snapshot24hAgo = portfolioSnapshots.findLast(
+    (snapshot) => snapshot.timestamp <= now - 1000 * 60 * 60 * 24,
+  );
+  const change24hValue = snapshot24hAgo ? totalValue - snapshot24hAgo.value : totalValue;
+  const change24hPercent = snapshot24hAgo
+    ? snapshot24hAgo.value > 0
+      ? (change24hValue / snapshot24hAgo.value) * 100
+      : 0
+    : totalValue > 0
+      ? 100
+      : 0;
+  const change24h = {
+    value: `₹${formatSignedNumber(change24hValue) ?? 0}`,
+    percent: `${formatSignedNumber(change24hPercent) ?? "0.00"}%`,
+    isPositive: !snapshot24hAgo || change24hValue >= 0,
+  };
+
+
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6 relative">
@@ -311,7 +347,7 @@ export default function Portfolio() {
                 <div className="min-w-0">
                   <p className="text-xs text-gray-400">Invested</p>
                   <p className="mt-0.5 truncate text-base font-bold tabular-nums text-white sm:text-lg">
-                    ₹9,92,970.77
+                    ₹{formatNumber(invested)}
                   </p>
                 </div>
               </div>
@@ -322,8 +358,8 @@ export default function Portfolio() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-gray-400">Unrealized P&amp;L</p>
-                  <p className="mt-0.5 truncate text-sm font-bold tabular-nums text-gain sm:text-base">
-                    +₹74,871.36 <span className="text-xs font-semibold">(+7.54%)</span>
+                  <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${unrealizedPNL.isPositive ? "text-gain" : "text-loss"}`}>
+                    ₹{formatNumber(unrealizedPNL.value)} <span className="text-xs font-semibold">({unrealizedPNL.percent})</span>
                   </p>
                 </div>
               </div>
@@ -334,8 +370,8 @@ export default function Portfolio() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-gray-400">24h P&amp;L</p>
-                  <p className="mt-0.5 truncate text-sm font-bold tabular-nums text-gain sm:text-base">
-                    +₹54,871.36 <span className="text-xs font-semibold">(+5.42%)</span>
+                  <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${change24h.isPositive ? "text-gain" : "text-loss"}`}>
+                    {change24h.value} <span className="text-xs font-semibold">({change24h.percent})</span>
                   </p>
                 </div>
               </div>
@@ -347,7 +383,7 @@ export default function Portfolio() {
                 <div className="min-w-0">
                   <p className="text-xs text-gray-400">Holdings</p>
                   <p className="mt-0.5 text-base font-bold tabular-nums text-white sm:text-lg">
-                    8 Assets
+                    {holdings.length} Assets
                   </p>
                 </div>
               </div>

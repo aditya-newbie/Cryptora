@@ -1,8 +1,6 @@
 import { ArrowUpDown } from "lucide-react"
 import type { Pool, Token } from "@/types/trade"
 import React, { useEffect, useRef, useState } from "react"
-import { TokenIcon } from "@web3icons/react/dynamic";
-import notAvailableIcon from "@/assets/not-available-network.svg"
 import { formatNumber } from "@/utils/format";
 import { dbPromise, type Holding } from "@/db";
 import { useTradeStore } from "@/stores/trade-store";
@@ -66,10 +64,6 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
     getInputToken();
   }, [inputToken, networkId, isProcessing])
 
-  function getIconSymbol(symbol: string) {
-    return symbol.toUpperCase() === "WETH" ? "ETH" : symbol;
-  }
-
   function handleAmountChange(event: React.ChangeEvent<HTMLInputElement>) {
     setInputAmount(event.target.value)
   }
@@ -106,8 +100,8 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       const db = await dbPromise;
       const tx = db.transaction(["holdings", "transaction", "portfolioSnapshots"], "readwrite");
       const holdingsStore = tx.objectStore("holdings");
-      const savedInputToken = await holdingsStore.get([networkId, inputToken?.attributes.address]);
-      const savedOutputToken = await holdingsStore.get([networkId, outputToken?.attributes.address]);
+      const savedInputToken = await holdingsStore.get([networkId, inputToken.attributes.address]);
+      const savedOutputToken = await holdingsStore.get([networkId, outputToken.attributes.address]);
       const incomingAvg = (outputTokenInInrRef.current ?? (
         tradeType === "Buy"
           ? Number(currentPool.attributes.base_token_price_usd)
@@ -119,8 +113,8 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
       if (!savedOutputToken) {
         const newOutputToken: Holding = {
-          networkId: networkId ?? "",
-          tokenAddress: outputToken?.attributes.address,
+          networkId: networkId,
+          tokenAddress: outputToken.attributes.address,
           tokenSymbol: outputToken.attributes.symbol.toUpperCase(),
           imgUrl: outputToken.attributes.image_url ?? "",
           amount: receiveAmountRef.current,
@@ -138,11 +132,17 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         })
       }
 
-      const newInputToken: Holding = {
-        ...savedInputToken,
-        amount: savedInputToken.amount - inputAmountNumber
+      const newAmount = savedInputToken.amount - inputAmountNumber
+
+      if (newAmount === 0) {
+        await holdingsStore.delete([savedInputToken.networkId, savedInputToken.tokenAddress])
+      } else {
+        await holdingsStore.put({
+          ...savedInputToken,
+          amount: newAmount,
+        });
       }
-      await holdingsStore.put(newInputToken);
+
 
       await addSwapTransaction(
         tx,
@@ -169,6 +169,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       setIsProcessing(false)
     }
   }
+
 
   return (
     <div className="bg-card border border-card rounded-xl p-4 flex-1 flex flex-col justify-between">
@@ -212,7 +213,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         <div>
           <label className="flex text-xs text-slate-400 mb-1.5">
             Amount
-            <span className="ml-auto">Balance: {inputTokenHoldingAmount.toFixed(8)} {inputToken?.attributes.symbol}</span>
+            <span className="ml-auto">Balance: {inputTokenHoldingAmount} {inputToken?.attributes.symbol}</span>
           </label>
           <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
             <input
@@ -227,19 +228,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
               type="button"
               className="flex items-center gap-1.5 text-sm font-medium"
             >
-              <TokenIcon
-                key={inputToken?.attributes.symbol || "unknown"}
-                symbol={getIconSymbol(inputToken?.attributes.symbol ?? "")}
-                size={28}
-                variant="branded"
-                fallback={
-                  <img
-                    src={notAvailableIcon}
-                    alt={inputToken?.attributes.symbol || "Unknown token"}
-                    className="object-contain size-7"
-                  />
-                }
-              />
+              <img src={inputToken?.attributes.image_url ?? ""} className="size-6 rounded-full" />
               <span>{inputToken?.attributes.symbol}</span>
             </button>
           </div>
@@ -263,19 +252,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
             <div className="flex justify-between">
               <span className="font-bold text-xl">{formatNumber(receiveAmount)}</span>
               <div className="flex">
-                <TokenIcon
-                  key={outputToken?.attributes.symbol || "unknown"}
-                  symbol={getIconSymbol(outputToken?.attributes.symbol ?? "")}
-                  size={28}
-                  variant="branded"
-                  fallback={
-                    <img
-                      src={notAvailableIcon}
-                      alt={outputToken?.attributes.symbol || "Unknown token"}
-                      className="object-contain size-7"
-                    />
-                  }
-                />
+                <img src={outputToken?.attributes.image_url ?? ""} className="size-6 rounded-full" />
                 <span>{outputToken?.attributes.symbol}</span>
               </div>
             </div>

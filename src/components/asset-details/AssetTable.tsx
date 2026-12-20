@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React from "react";
-import { formatMatricPrefix, formatNumber } from "@/utils/format";
+import { formatMatricPrefix, formatSignedNumber } from "@/utils/format";
 import MiniChart from "../MiniChart";
 import { convertChartData } from "@/utils/mutate";
 import type MarketCoin from "@/types/MarketCoin";
@@ -125,7 +125,7 @@ export default function AssetTable({
                     : "text-loss"
                     }`}
                 >
-                  {formatNumber(coin.price_change_percentage_24h)}%
+                  {formatSignedNumber(coin.price_change_percentage_24h)}%
                 </td>
                 <td
                   className={`flex items-center px-5 py-4 tabular-nums ${(coin.price_change_percentage_7d_in_currency ?? 0) >= 0
@@ -133,7 +133,7 @@ export default function AssetTable({
                     : "text-loss"
                     }`}
                 >
-                  {coin.price_change_percentage_7d_in_currency?.toFixed(2)}%
+                  {formatSignedNumber(coin.price_change_percentage_7d_in_currency)}%
                 </td>
                 <td className="flex items-center px-5 py-4 tabular-nums">
                   ₹{formatMatricPrefix(coin.market_cap)}

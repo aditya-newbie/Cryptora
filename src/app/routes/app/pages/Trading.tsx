@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Pool } from "@/types/trade";
 import { MarketSelectorBar } from "@/components/trading/MarketSelectorBar";
 import PoolIcon from "@/components/icons/PoolIcon";
-import { formatInr as formatUsdToInr, formatMatricPrefix, formatNumber } from "@/utils/format";
+import { formatInr as formatUsdToInr, formatMatricPrefix, formatNumber, formatSignedNumber } from "@/utils/format";
 import BuySellCard from "@/components/trading/BuySellCard";
 import { poolQuery, poolsQuery } from "@/queries/gecko-terminal";
 import { RateQuery } from "@/queries/other";
@@ -258,7 +258,7 @@ export default function TrendingTerminal() {
                 <div className="mt-4 flex items-center gap-2.5 flex-wrap">
                   <span className="text-lg font-semibold tabular-nums">{formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.name ?? ""}</span>
                   <span className="bg-gain/15 text-gain text-xs font-medium px-2.5 py-0.5 rounded-full tabular-nums">
-                    {currentPool.attributes.price_change_percentage.h24}% (24h)
+                    {formatSignedNumber(Number(currentPool.attributes.price_change_percentage.h24)) ?? "0"}% (24h)
                   </span>
                 </div>
 

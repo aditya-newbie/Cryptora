@@ -6,7 +6,7 @@ import {
   Bitcoin,
 } from "lucide-react";
 
-import { formatNumber, formatMatricPrefix, capitalise } from "@/utils/format";
+import { formatNumber, formatSignedNumber, formatMatricPrefix, capitalise } from "@/utils/format";
 import { getMarketBreadth } from "@/utils/calc";
 import useDashboard from "@/hooks/useDashboard";
 import { useShallow } from "zustand/react/shallow";
@@ -83,7 +83,7 @@ export default function Dashboard() {
                           ${coin.item.data.price_change_percentage_24h.inr >= 0
                             ? "text-gain"
                             : "text-loss"
-                          } tabular-nums`}>{formatNumber(coin.item.data.price_change_percentage_24h.inr)}%</span>
+                          } tabular-nums`}>{formatSignedNumber(coin.item.data.price_change_percentage_24h.inr)}%</span>
                       </div>
                     )
                   })}
@@ -155,7 +155,7 @@ export default function Dashboard() {
                   <p className={
                     `mt-1 text-sm tabular-nums 
                   ${(marketCapChangePercentage ?? 1) >= 0 ? "text-gain" : "text-loss"}`
-                  }>{formatNumber(marketCapChangePercentage)}%</p>
+                  }>{formatSignedNumber(marketCapChangePercentage)}%</p>
                 </div>
 
                 {/* 24h Volume */}
@@ -172,7 +172,7 @@ export default function Dashboard() {
                         ? "text-gain"
                         : "text-loss"}`
                     }
-                  >{formatNumber(globalData?.data?.volume_change_percentage_24h_usd)}%</p>
+                  >{formatSignedNumber(globalData?.data?.volume_change_percentage_24h_usd)}%</p>
                 </div>
 
                 {/* Market Sentiment */}
