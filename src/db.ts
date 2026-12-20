@@ -105,6 +105,15 @@ export interface CustomBanner {
   banners: CustomBannerItem[];
 }
 
+export interface ChangePercent {
+  timestamp: number;
+  value: number
+}
+
+export interface portfolioPerformance {
+  key: string;
+  changePercent: ChangePercent[];
+}
 
 export interface CryptoraDB extends DBSchema {
   queryCache: {
@@ -142,6 +151,11 @@ export interface CryptoraDB extends DBSchema {
     value: CustomBanner
   }
 
+  portfolioPerformance: {
+    key: string;
+    value: portfolioPerformance;
+  }
+
 }
 
 export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
@@ -153,6 +167,7 @@ export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
     db.createObjectStore("transaction", { keyPath: "key" });
     db.createObjectStore("portfolioSnapshots");
     db.createObjectStore("banners", { keyPath: "key" });
+    db.createObjectStore("portfolioPerformance", {keyPath: "key"})
   }
 })
 

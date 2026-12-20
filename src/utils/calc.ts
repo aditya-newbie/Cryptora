@@ -126,10 +126,14 @@ export function calculateMinAmountOut(
   return expectedOutput * (1 - slippageTolerance / 100);
 }
 
-export function getCurrentPriceByAddress(address: string) {
-  const coinId = useMarketStore.getState().coinsMap.get(address)?.id;
+export function getCurrentPriceByAddress(
+  address: string,
+  coinsMap = useMarketStore.getState().coinsMap,
+  data = useMarketStore.getState().data,
+) {
+  const coinId = coinsMap.get(address.toLowerCase())?.id;
   if (!coinId) return;
-  const price = useMarketStore.getState().data.find(coin => coin.id === coinId)?.current_price;
+  const price = data.find(coin => coin.id === coinId)?.current_price;
   return price
 }
 
@@ -146,43 +150,37 @@ export function getAllocations(
   const valuedHoldings = holdings
     .map((holding) => {
       const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
-      if (currentPrice === undefined || currentPrice <= 0) return null;
+      if (!currentPrice || currentPrice <= 0) return null;
       return { holding, value: currentPrice * holding.amount };
     })
     .filter((entry): entry is { holding: Holding; value: number } => entry !== null);
 
   const sortedHoldings = valuedHoldings.toSorted((a, b) => b.value - a.value);
+  let percentageLeft = 100
 
-  sortedHoldings.forEach(({ holding, value }, i) => {
+  sortedHoldings.slice(0, 4).forEach(({ holding, value }) => {
     const allocationPercent = (value / totalValue) * 100;
-
-    if (i < 4) {
-      const id = `${holding.networkId}:${holding.tokenAddress}`;
-      allocations.set(id, {
-        networkId: holding.networkId,
-        address: holding.tokenAddress,
-        symbol: holding.tokenSymbol,
-        image_url: holding.imgUrl,
-        percent: allocationPercent,
-      });
-    } else {
-      const savedOthers = allocations.get("others");
-      if (savedOthers) {
-        allocations.set("others", {
-          ...savedOthers,
-          percent: savedOthers.percent + allocationPercent,
-        });
-      } else {
-        allocations.set("others", {
-          networkId: "",
-          address: "others",
-          symbol: "Others",
-          image_url: "",
-          percent: allocationPercent,
-        });
-      }
-    }
+    const id = `${holding.networkId}:${holding.tokenAddress}`;
+    allocations.set(id, {
+      networkId: holding.networkId,
+      address: holding.tokenAddress,
+      symbol: holding.tokenSymbol,
+      image_url: holding.imgUrl,
+      percent: allocationPercent,
+      formatedPercent: `${Math.round(allocationPercent)}%`,
+    });
+    percentageLeft -= allocationPercent
   });
+  if (sortedHoldings.length > 4) {
+    allocations.set("others", {
+      networkId: "",
+      address: "",
+      symbol: "oth",
+      image_url: "",
+      percent: percentageLeft,
+      formatedPercent: `${Math.round(percentageLeft)}%`,
+    })
+  }
 
   return allocations;
 }

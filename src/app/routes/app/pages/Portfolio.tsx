@@ -1,4 +1,4 @@
-import { dbPromise, type BannerItem, type PortfolioSnapshot, type Holding, type Transaction } from "@/db";
+import { dbPromise, type BannerItem, type PortfolioSnapshot, type Holding, type Transaction, type portfolioPerformance } from "@/db";
 import { capitalise, formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
 import {
@@ -18,7 +18,11 @@ import PortfolioValueBanner from "@/components/portfolio/PortfolioValueBanner";
 import { useEffect, useRef, useState } from "react";
 import BannerDialog from "@/components/portfolio/BannerDialog";
 import { useEventListener } from "@/hooks/useEventListener";
-import { getCurrentPriceByAddress } from "@/utils/calc";
+import { getAllocations, getCurrentPriceByAddress } from "@/utils/calc";
+import { useMarketStore } from "@/stores/market-store";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+
+const ALLOCATION_COLORS = ["#8B5CF6", "#F59E0B", "#38BDF8", "#F472B6", "#6B7280"];
 
 const FEATURED_BANNERS: BannerItem[] = [
   { id: "featured-1", url: "/Banners/banner1.jpg" },
@@ -29,26 +33,109 @@ const FEATURED_BANNERS: BannerItem[] = [
   { id: "featured-6", url: "/Banners/banner6.jpg" },
 ];
 
-const allocations = [
-  { name: "ETH", percent: "42.8%", dotClass: "bg-accent" },
-  { name: "BTC", percent: "24.1%", dotClass: "bg-amber-400" },
-  { name: "SOL", percent: "10.6%", dotClass: "bg-sky-400" },
-  { name: "ARB", percent: "6.4%", dotClass: "bg-pink-400" },
-  { name: "Others", percent: "16.1%", dotClass: "bg-gray-500" },
-];
-
 export default function Portfolio() {
 
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [portfolioSnapshots, setPortfolioSnapshots] = useState<PortfolioSnapshot[]>([])
+  const [portforlioPerformance, setPortfolioPerformance] = useState<portfolioPerformance | undefined>()
   const [now, setNow] = useState(() => Date.now())
   const [bannerPreset, setBannerPreset] = useState<string>(FEATURED_BANNERS[0].id);
   const [customBanners, setCustomBanners] = useState<BannerItem[]>([]);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false)
   const bannerDialogRef = useRef<HTMLDivElement | null>(null)
   const createdUrlsRef = useRef<Set<string>>(new Set());
+  const coinsMap = useMarketStore(state => state.coinsMap);
+  const marketData = useMarketStore(state => state.data);
 
+  const [hasPerformanceLoaded, setHasPerformanceLoaded] = useState(false)
+  const [hasHoldingLoaded, setHasHoldingLoaded] = useState(false)
+  const [hasSnapshotsLoaded, setHasSnapshotsLoaded] = useState(false)
+
+  const totalValue = holdings.reduce((accum, holding) => {
+    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress, coinsMap, marketData);
+    if (!currentPrice) return accum;
+    return accum + holding.amount * currentPrice;
+  }, 0);
+
+  useEffect(() => {
+    async function loadPortfolioPerformance() {
+      const db = await dbPromise;
+      const savedPortfolioPerformance = await db.get("portfolioPerformance", "local-user")
+      setPortfolioPerformance(savedPortfolioPerformance)
+      setHasPerformanceLoaded(true)
+    }
+    loadPortfolioPerformance()
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false;
+    const ONE_HOUR_MS = 1000 * 60 * 60;
+
+    async function savePorfolioPerformance() {
+      if (!hasHoldingLoaded || !hasPerformanceLoaded || !hasSnapshotsLoaded) return;
+      if (holdings.length > 0 && (coinsMap.size === 0 || marketData.length === 0)) return;
+
+      const currentNow = Date.now();
+      const snapshot1hAgo = portfolioSnapshots.findLast(
+        (snap) => snap.timestamp <= currentNow - ONE_HOUR_MS
+      );
+      const change1hValue = snapshot1hAgo ? totalValue - snapshot1hAgo.value : totalValue;
+      const change1hPercent = snapshot1hAgo
+        ? snapshot1hAgo.value > 0
+          ? (change1hValue / snapshot1hAgo.value) * 100
+          : 0
+        : totalValue > 0
+          ? 100
+          : 0;
+
+      const db = await dbPromise;
+      const tx = db.transaction("portfolioPerformance", "readwrite");
+      const existing = await tx.store.get("local-user");
+      const lastTimestamp = existing?.changePercent.at(-1)?.timestamp;
+
+      if (!existing || !lastTimestamp) {
+        const nextPerformance: portfolioPerformance = {
+          key: "local-user",
+          changePercent: [{ timestamp: currentNow, value: change1hPercent }],
+        };
+        await tx.store.put(nextPerformance);
+        await tx.done;
+        if (!cancelled) setPortfolioPerformance(nextPerformance);
+        return;
+      }
+
+      if (lastTimestamp <= currentNow - ONE_HOUR_MS) {
+        const nextPerformance: portfolioPerformance = {
+          ...existing,
+          changePercent: [
+            ...existing.changePercent,
+            { timestamp: currentNow, value: change1hPercent },
+          ],
+        };
+        await tx.store.put(nextPerformance);
+        await tx.done;
+        if (!cancelled) setPortfolioPerformance(nextPerformance);
+        return;
+      }
+
+      await tx.done;
+    }
+
+    savePorfolioPerformance();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    portfolioSnapshots,
+    totalValue,
+    holdings.length,
+    coinsMap.size,
+    marketData.length,
+    hasHoldingLoaded,
+    hasPerformanceLoaded,
+    hasSnapshotsLoaded,
+  ]);
 
   useEffect(() => {
 
@@ -57,11 +144,13 @@ export default function Portfolio() {
       const portfolio = await db.get("portfolioSnapshots", "local-user")
       setPortfolioSnapshots(portfolio ?? []);
       setNow(Date.now());
+      setHasSnapshotsLoaded(true)
     }
     async function getHodings() {
       const db = await dbPromise;
       const holdings = await db.getAll("holdings")
       setHoldings(holdings)
+      setHasHoldingLoaded(true)
     }
     async function getTransactions() {
       const db = await dbPromise;
@@ -195,20 +284,20 @@ export default function Portfolio() {
 
 
   function getformatedCurrentPriceByAddress(address: string): string {
-    const currentPrice = getCurrentPriceByAddress(address)
+    const currentPrice = getCurrentPriceByAddress(address, coinsMap, marketData)
     if (!currentPrice) return "N/A";
     return `₹${currentPrice.toFixed(3)}`
   }
 
   function getTotalValue(address: string, amount: number): string {
-    const currentPrice = getCurrentPriceByAddress(address)
+    const currentPrice = getCurrentPriceByAddress(address, coinsMap, marketData)
     if (!currentPrice) return "N/A";
     return `₹${formatNumber(currentPrice * amount)}`
   }
 
   function getPNL(holding: Holding) {
     const avgPrice = holding.avgPrice;
-    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
+    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress, coinsMap, marketData);
     if (!currentPrice || !avgPrice) return { formatedPnlPercent: "N/A", pnlClass: "" };
     const pnlPercent = ((currentPrice - avgPrice) / avgPrice) * 100
     return {
@@ -247,7 +336,7 @@ export default function Portfolio() {
     if (tx.type === "sell") {
       return { text: `₹${formatNumber(tx.inrAmount) ?? tx.inrAmount}`, className: "text-loss" };
     }
-    const priceInr = getCurrentPriceByAddress(tx.tokenAddress);
+    const priceInr = getCurrentPriceByAddress(tx.tokenAddress, coinsMap, marketData);
     const inrTotal = priceInr ? priceInr * tx.tokenAmount : null;
     return {
       text: inrTotal
@@ -257,17 +346,22 @@ export default function Portfolio() {
     };
   }
 
-
-
   const allBanners = [...FEATURED_BANNERS, ...customBanners];
 
-  const totalValue = holdings.reduce((accum, holding) => {
-    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
-    if (!currentPrice) return accum;
-    return accum + holding.amount * currentPrice;
-  }, 0);
+  const snapshot24hAgo = portfolioSnapshots.findLast(
+    (snapshot) => snapshot.timestamp <= now - 1000 * 60 * 60 * 24,
+  );
+  const change24hValue = snapshot24hAgo ? totalValue - snapshot24hAgo.value : totalValue;
+  const change24hPercent = snapshot24hAgo
+    ? snapshot24hAgo.value > 0
+      ? (change24hValue / snapshot24hAgo.value) * 100
+      : 0
+    : totalValue > 0
+      ? 100
+      : 0;
+
   const invested = holdings.reduce((accum, holding) => {
-    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
+    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress, coinsMap, marketData);
     if (!currentPrice) return accum;
     return accum + (holding.avgPrice * holding.amount)
   }, 0)
@@ -283,23 +377,18 @@ export default function Portfolio() {
     isPositive: unrealizedPNLValue >= 0,
   };
 
-
-  const snapshot24hAgo = portfolioSnapshots.findLast(
-    (snapshot) => snapshot.timestamp <= now - 1000 * 60 * 60 * 24,
-  );
-  const change24hValue = snapshot24hAgo ? totalValue - snapshot24hAgo.value : totalValue;
-  const change24hPercent = snapshot24hAgo
-    ? snapshot24hAgo.value > 0
-      ? (change24hValue / snapshot24hAgo.value) * 100
-      : 0
-    : totalValue > 0
-      ? 100
-      : 0;
   const change24h = {
     value: `₹${formatSignedNumber(change24hValue) ?? 0}`,
     percent: `${formatSignedNumber(change24hPercent) ?? "0.00"}%`,
     isPositive: !snapshot24hAgo || change24hValue >= 0,
   };
+
+  const allocations = getAllocations(holdings, totalValue);
+  const allocationList = Array.from(allocations, ([id, asset], index) => ({
+    id,
+    ...asset,
+    color: id === "others" ? "#6B7280" : (ALLOCATION_COLORS[index] ?? "#6B7280"),
+  }));
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6 relative">
@@ -390,24 +479,64 @@ export default function Portfolio() {
                 </div>
 
                 <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:justify-between">
-                  <div className="flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-full border border-card bg-transparent text-center">
-                    <span className="text-xs font-bold tabular-nums text-white">
-                      ₹10,67,842.13
-                    </span>
-                    <span className="mt-0.5 text-[10px] text-gray-400">
-                      Total Value
-                    </span>
+                  <div className="relative h-32 w-32 shrink-0">
+                    {allocationList.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={allocationList}
+                            dataKey="percent"
+                            nameKey="symbol"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={44}
+                            outerRadius={60}
+                            startAngle={90}
+                            endAngle={-270}
+                            stroke="none"
+                            paddingAngle={allocationList.length > 1 ? 2 : 0}
+                          >
+                            {allocationList.map((entry) => (
+                              <Cell key={entry.id} fill={entry.color} />
+                            ))}
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="h-full w-full rounded-full border-12 border-card-border/50" />
+                    )}
+
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
+                      <span className="max-w-full truncate text-xs font-bold tabular-nums text-white">
+                        ₹{formatNumber(totalValue) ?? 0}
+                      </span>
+                      <span className="mt-0.5 text-[10px] text-gray-400">
+                        Total Value
+                      </span>
+                    </div>
                   </div>
 
                   <ul className="w-full flex-1 space-y-2.5 text-xs">
-                    {allocations.map((item) => (
-                      <li key={item.name} className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-gray-200">
-                          <span className={`h-2.5 w-2.5 rounded-full ${item.dotClass}`} />
-                          <span>{item.name}</span>
+                    {allocationList.map((asset) => (
+                      <li key={asset.id} className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-2 text-gray-200">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: asset.color }}
+                          />
+                          {asset.image_url && (
+                            <img
+                              src={asset.image_url}
+                              alt={asset.symbol}
+                              className="h-4 w-4 shrink-0 rounded-full object-cover"
+                            />
+                          )}
+                          <span className="truncate">
+                            {asset.id === "others" ? "Others" : asset.symbol.toUpperCase()}
+                          </span>
                         </span>
-                        <span className="font-medium tabular-nums text-gray-300">
-                          {item.percent}
+                        <span className="shrink-0 font-medium tabular-nums text-gray-300">
+                          {asset.formatedPercent}
                         </span>
                       </li>
                     ))}

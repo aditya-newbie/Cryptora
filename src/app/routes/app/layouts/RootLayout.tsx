@@ -61,8 +61,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     setData(marketData ?? [])
-  })
-
+  }, [marketData, setData])
 
   return <Outlet />
 }

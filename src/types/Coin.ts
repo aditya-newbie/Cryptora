@@ -94,5 +94,6 @@ export interface AllocationAsset {
   address: string;
   symbol: string;
   image_url: string;
-  percent: number;
+  percent: number
+  formatedPercent: string;
 }
