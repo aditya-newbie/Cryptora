@@ -15,6 +15,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import PortfolioValueBanner from "@/components/portfolio/PortfolioValueBanner";
+import PerformanceChart from "@/components/portfolio/PerformanceChart";
 import { useEffect, useRef, useState } from "react";
 import BannerDialog from "@/components/portfolio/BannerDialog";
 import { useEventListener } from "@/hooks/useEventListener";
@@ -554,13 +555,23 @@ export default function Portfolio() {
 
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-gray-400">Total</span>
-                    <span className="rounded-full bg-gain/15 px-2.5 py-0.5 font-semibold tabular-nums text-gain">
-                      +7.54%
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${
+                        unrealizedPNL.percent === "N/A"
+                          ? "bg-card-hover text-gray-400"
+                          : unrealizedPNL.isPositive
+                            ? "bg-gain/15 text-gain"
+                            : "bg-loss/15 text-loss"
+                      }`}
+                    >
+                      {unrealizedPNL.percent}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-4 min-h-36 flex-1 rounded-xl border border-card bg-transparent" />
+                <div className="mt-4 h-36 min-h-36 w-full flex-1">
+                  <PerformanceChart data={portforlioPerformance?.changePercent ?? []} />
+                </div>
               </div>
             </div>
 

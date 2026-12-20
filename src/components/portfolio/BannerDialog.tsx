@@ -293,9 +293,6 @@ function FeaturedBanners({
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-lg border border-accent/30 bg-accent/15 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-          8:1 Ratio
-        </span>
       </div>
 
       <div className="flex h-40 w-full flex-col gap-2 overflow-auto pr-1 scrollbar-thin scrollbar-thumb-[#391294]">
