@@ -1,5 +1,7 @@
 import type MarketCoin from "../types/MarketCoin";
-import type { ChartData } from "../types/Coin";
+import type { AllocationAsset, ChartData } from "../types/Coin";
+import type { Holding } from "@/db";
+import { useMarketStore } from "@/stores/market-store";
 
 interface MarketBreadth {
   advancing: number,
@@ -122,4 +124,65 @@ export function calculateMinAmountOut(
   slippageTolerance: number
 ) {
   return expectedOutput * (1 - slippageTolerance / 100);
+}
+
+export function getCurrentPriceByAddress(address: string) {
+  const coinId = useMarketStore.getState().coinsMap.get(address)?.id;
+  if (!coinId) return;
+  const price = useMarketStore.getState().data.find(coin => coin.id === coinId)?.current_price;
+  return price
+}
+
+export function getAllocations(
+  holdings: Holding[],
+  totalValue: number,
+): Map<string, AllocationAsset> {
+  const allocations = new Map<string, AllocationAsset>();
+
+  if (totalValue <= 0 || holdings.length === 0) {
+    return allocations;
+  }
+
+  const valuedHoldings = holdings
+    .map((holding) => {
+      const currentPrice = getCurrentPriceByAddress(holding.tokenAddress);
+      if (currentPrice === undefined || currentPrice <= 0) return null;
+      return { holding, value: currentPrice * holding.amount };
+    })
+    .filter((entry): entry is { holding: Holding; value: number } => entry !== null);
+
+  const sortedHoldings = valuedHoldings.toSorted((a, b) => b.value - a.value);
+
+  sortedHoldings.forEach(({ holding, value }, i) => {
+    const allocationPercent = (value / totalValue) * 100;
+
+    if (i < 4) {
+      const id = `${holding.networkId}:${holding.tokenAddress}`;
+      allocations.set(id, {
+        networkId: holding.networkId,
+        address: holding.tokenAddress,
+        symbol: holding.tokenSymbol,
+        image_url: holding.imgUrl,
+        percent: allocationPercent,
+      });
+    } else {
+      const savedOthers = allocations.get("others");
+      if (savedOthers) {
+        allocations.set("others", {
+          ...savedOthers,
+          percent: savedOthers.percent + allocationPercent,
+        });
+      } else {
+        allocations.set("others", {
+          networkId: "",
+          address: "others",
+          symbol: "Others",
+          image_url: "",
+          percent: allocationPercent,
+        });
+      }
+    }
+  });
+
+  return allocations;
 }

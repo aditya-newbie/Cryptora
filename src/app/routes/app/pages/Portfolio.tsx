@@ -1,5 +1,4 @@
 import { dbPromise, type BannerItem, type PortfolioSnapshot, type Holding, type Transaction } from "@/db";
-import { useMarketStore } from "@/stores/market-store";
 import { capitalise, formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
 import {
@@ -19,6 +18,7 @@ import PortfolioValueBanner from "@/components/portfolio/PortfolioValueBanner";
 import { useEffect, useRef, useState } from "react";
 import BannerDialog from "@/components/portfolio/BannerDialog";
 import { useEventListener } from "@/hooks/useEventListener";
+import { getCurrentPriceByAddress } from "@/utils/calc";
 
 const FEATURED_BANNERS: BannerItem[] = [
   { id: "featured-1", url: "/Banners/banner1.jpg" },
@@ -49,8 +49,6 @@ export default function Portfolio() {
   const bannerDialogRef = useRef<HTMLDivElement | null>(null)
   const createdUrlsRef = useRef<Set<string>>(new Set());
 
-  const coinsMap = useMarketStore(state => state.coinsMap)
-  const marketData = useMarketStore(state => state.data)
 
   useEffect(() => {
 
@@ -194,12 +192,7 @@ export default function Portfolio() {
     }
   })
 
-  function getCurrentPriceByAddress(address: string) {
-    const coinId = coinsMap.get(address)?.id;
-    if (!coinId) return;
-    const price = marketData.find(coin => coin.id === coinId)?.current_price;
-    return price
-  }
+
 
   function getformatedCurrentPriceByAddress(address: string): string {
     const currentPrice = getCurrentPriceByAddress(address)
@@ -307,8 +300,6 @@ export default function Portfolio() {
     percent: `${formatSignedNumber(change24hPercent) ?? "0.00"}%`,
     isPositive: !snapshot24hAgo || change24hValue >= 0,
   };
-
-
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6 relative">

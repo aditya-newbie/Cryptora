@@ -88,3 +88,11 @@ export interface Coin {
   name: string;
   platforms: Record<string, string>;
 }
+
+export interface AllocationAsset {
+  networkId: string;
+  address: string;
+  symbol: string;
+  image_url: string;
+  percent: number;
+}
