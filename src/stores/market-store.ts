@@ -1,5 +1,5 @@
-import type { Coin } from "@/types/Coin";
-import type MarketCoin from "@/types/MarketCoin";
+import type { Coin } from "@/types/Market";
+import type MarketCoin from "@/types/Market";
 import { create } from "zustand";
 
 interface MarketStore {

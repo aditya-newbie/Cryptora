@@ -1,13 +1,13 @@
 import { createBrowserRouter, RouterProvider } from "react-router";
 
-import RootLayout from "./routes/app/layouts/RootLayout";
-import AppLayout from "./routes/app/layouts/AppLayout"
-import Dashboard from "./routes/app/pages/Dashboard";
-import MarketLayout from "./routes/app/layouts/MarketLayout";
-import Market from "./routes/app/pages/Market";
-import AssetDetails from "./routes/app/pages/AssetDetails";
-import Trading from "./routes/app/pages/Trading";
-import Portfolio from "./routes/app/pages/Portfolio";
+import RootLayout from "./routes/layouts/RootLayout";
+import AppLayout from "./routes/layouts/AppLayout"
+import Dashboard from "./routes/pages/Dashboard";
+import MarketLayout from "./routes/layouts/MarketLayout";
+import Market from "./routes/pages/Market";
+import AssetDetails from "./routes/pages/AssetDetails";
+import Trading from "./routes/pages/Trading";
+import Portfolio from "./routes/pages/Portfolio";
 
 
 const router = createBrowserRouter([

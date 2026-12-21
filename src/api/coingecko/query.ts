@@ -1,5 +1,5 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query"
-import { fetchCategory, fetchCoinDetail, fetchCoinMarket, fetchCoinsList, fetchGlobal, fetchMarket, fetchTrending } from "../services/coingecko"
+import { fetchCategory, fetchCoinDetail, fetchCoinMarket, fetchCoinsList, fetchGlobal, fetchMarket, fetchTrending } from "./fetcher"
 
 export const coinDetailQuery = (coinId: string | undefined) => {
   return queryOptions({

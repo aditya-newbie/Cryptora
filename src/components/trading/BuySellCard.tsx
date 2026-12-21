@@ -1,14 +1,14 @@
 import { ArrowUpDown } from "lucide-react"
-import type { Pool, Token } from "@/types/trade"
+import type { Pool, Token } from "@/types/Trading"
 import React, { useEffect, useRef, useState } from "react"
 import { formatNumber } from "@/utils/format";
 import { dbPromise, type Holding } from "@/db";
 import { useTradeStore } from "@/stores/trade-store";
 import { toast } from "sonner";
-import { FilterSelect } from "@/components/select";
+import { FilterSelect } from "@/components/ui/select";
 import { calculateMinAmountOut } from "@/utils/calc";
 import { useQuery } from "@tanstack/react-query";
-import { RateQuery } from "@/queries/other";
+import { RateQuery } from "@/api/rates/query";
 import { addSwapTransaction } from "@/utils/db";
 
 

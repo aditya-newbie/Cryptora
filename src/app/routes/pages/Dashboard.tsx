@@ -11,7 +11,7 @@ import { getMarketBreadth } from "@/utils/calc";
 import useDashboard from "@/hooks/useDashboard";
 import { useShallow } from "zustand/react/shallow";
 import { useFilterStore } from "@/stores/dashboard-filter-store";
-import { FilterSelect } from "@/components/select";
+import { FilterSelect } from "@/components/ui/select";
 import {
   filter24hChange,
   filterCategory,

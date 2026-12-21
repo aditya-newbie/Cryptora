@@ -1,7 +1,7 @@
 import { NetworkIcon } from "@web3icons/react/dynamic"
-import PoolIcon from "../icons/PoolIcon"
+import PoolIcon from "../PoolIcon"
 import { useEffect, useRef, useState } from "react";
-import type { Pool, Pools } from "@/types/trade";
+import type { Pool, Pools } from "@/types/Trading";
 import type { NavigateOptions, URLSearchParamsInit } from "react-router";
 import { useEventListener } from "@/hooks/useEventListener";
 import notAvailableIcon from "@/assets/not-available-network.svg"
@@ -153,7 +153,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
     )
   }) ?? []
 
-  
+
 
   return (
     <div className="bg-card border border-card rounded-xl px-3 py-2">

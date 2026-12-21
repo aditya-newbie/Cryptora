@@ -1,6 +1,6 @@
 import { NetworkIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "@/assets/not-available-network.svg";
-import type { Network, TokenNetwork } from "@/types/trade";
+import type { Network, TokenNetwork } from "@/types/Trading";
 import type React from "react";
 import { ArrowRight } from "lucide-react";
 

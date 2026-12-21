@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { TokenNetwork } from "@/types/trade";
+import type { TokenNetwork } from "@/types/Trading";
 import NetworkSelector from "./NetworkSelector";
 import PoolSelector from "./PoolSelector";
 import { Info, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { selectedPoolQuery } from "@/queries/gecko-terminal";
-import { coinDetailQuery } from "@/queries/coingecko";
+import { selectedPoolQuery } from "@/api/gecko-terminal/query";
+import { coinDetailQuery } from "@/api/coingecko/query";
 
 interface AssetSwapProps {
   coinId: string | undefined;

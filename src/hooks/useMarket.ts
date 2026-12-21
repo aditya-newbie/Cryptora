@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { marketQuery, trendingQuery, categoryQuery } from "../queries/coingecko";
+import { marketQuery, trendingQuery, categoryQuery } from "@/api/coingecko/query";
 
 
 export default function useMarket() {

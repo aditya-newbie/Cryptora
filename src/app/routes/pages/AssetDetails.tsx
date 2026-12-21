@@ -23,7 +23,7 @@ import Description from "@/components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "@/components/asset-details/AssetCharts";
 import { useRef, useState } from "react";
 import { useEventListener } from "@/hooks/useEventListener";
-import { coinDetailQuery } from "@/queries/coingecko";
+import { coinDetailQuery } from "@/api/coingecko/query";
 import AssetSwap from "@/components/asset-details/AssetSwap";
 import useTokenNetwork from "@/hooks/useTokenNetwork";
 import Pending from "@/components/Pending";

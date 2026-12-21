@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
-import { fetchCurrencyRate } from "../services/other"
+import { fetchCurrencyRate } from "./fetcher"
 
 export const RateQuery = () => {
   return queryOptions({

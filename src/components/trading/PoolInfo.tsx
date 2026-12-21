@@ -1,8 +1,8 @@
 import type { NormalizedNetwork } from "@/hooks/useNetwork";
-import type { Dex, Pool, Token } from "@/types/trade";
+import type { Dex, Pool, Token } from "@/types/Trading";
 import { formatInr, formatMatricPrefix } from "@/utils/format";
 import { copy } from "@/utils/other";
-import { RateQuery } from "@/queries/other";
+import { RateQuery } from "@/api/rates/query";
 import { useQuery } from "@tanstack/react-query";
 import { TokenIcon } from "@web3icons/react/dynamic";
 import { CircleDollarSign, Coins, Copy, DollarSign, FileText, Layers } from "lucide-react";
@@ -40,11 +40,10 @@ export function PoolInfo({ currentNetwork, currentPool, dex, baseToken }: PoolIn
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-            className={`cursor-pointer font-medium px-3 py-1.5 rounded-lg transition ${
-              activeTab === tab
+            className={`cursor-pointer font-medium px-3 py-1.5 rounded-lg transition ${activeTab === tab
                 ? "bg-accent/20 text-accent border border-accent/40"
                 : "text-slate-400 hover:text-white border border-transparent"
-            }`}
+              }`}
           >
             {tab}
           </button>

@@ -1,6 +1,6 @@
 import type { IDBPTransaction, StoreNames } from "idb";
 import { dbPromise, type CryptoraDB, type Holding, type RecentPool, type Users } from "../db";
-import type { Pool, Token } from "../types/trade";
+import type { Pool, Token } from "../types/Trading";
 import { useMarketStore } from "@/stores/market-store";
 
 

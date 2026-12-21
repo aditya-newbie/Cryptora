@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Coin } from "../types/Coin";
+import type { Coin } from "../types/Market";
 import { useMemo } from "react";
 import useNetwork from "./useNetwork";
-import type { TokenNetwork } from "../types/trade";
-import { coinsListQuery } from "../queries/coingecko";
+import type { TokenNetwork } from "../types/Trading";
+import { coinsListQuery } from "@/api/coingecko/query";
 
 interface Api {
   tokenNetworks?: TokenNetwork[];

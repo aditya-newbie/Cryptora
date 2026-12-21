@@ -1,6 +1,6 @@
 import * as Select from "@radix-ui/react-select";
 import { ChevronDown, Check, Layers } from "lucide-react";
-import type { SelectItem } from "../types/Dashboard";
+import type { SelectItem } from "@/types/Market";
 
 interface FilterSelectProps {
   value: string;

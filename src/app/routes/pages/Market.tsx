@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 
 import { filter24hChange, filterCategory, filterMarketCap, filterTabPill, filterVolume24h } from "@/utils/mutate";
-import { FilterSelect } from "@/components/select";
+import { FilterSelect } from "@/components/ui/select";
 import { useFilterStore } from "@/stores/dashboard-filter-store";
 import React, { useMemo, useState } from "react";
 import useMarket from "@/hooks/useMarket";
@@ -36,7 +36,7 @@ export default function Market() {
   const volume24h = useFilterStore((state) => state.volume24h);
   const setVolume24h = useFilterStore((state) => state.setVolume24h);
   const volume24hFilters = useFilterStore((state) => state.volume24hFilters);
-  
+
 
   const filteredSelected = useMemo(() => {
     const filteredTab = filterTabPill(selectedTabPill, marketData, trendingData)
@@ -68,7 +68,7 @@ export default function Market() {
   }
 
 
-  
+
   return (
     <div className="font-body min-h-screen bg-canvas text-white">
       <div className="mx-auto max-w-350 px-3 py-4 sm:px-6">

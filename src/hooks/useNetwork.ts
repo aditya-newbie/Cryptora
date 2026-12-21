@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
-import { networkQuery } from "../queries/gecko-terminal";
+import { networkQuery } from "@/api/gecko-terminal/query";
 
 export interface NormalizedNetwork {
   name: string;

@@ -3,10 +3,10 @@ import {
   Maximize2,
   SlidersHorizontal,
 } from "lucide-react";
-import type { Timeframe } from "@/types/trade";
+import type { Timeframe } from "@/types/Trading";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import dayjs from "dayjs";
-import { ohlcvQuery } from "@/queries/gecko-terminal";
+import { ohlcvQuery } from "@/api/gecko-terminal/query";
 import { useQuery } from "@tanstack/react-query";
 import {
   createChart,
@@ -81,7 +81,7 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
 
   useEffect(() => {
     setExchangeRate(baseTokenInQuoteToken)
-  },[baseTokenInQuoteToken, setExchangeRate])
+  }, [baseTokenInQuoteToken, setExchangeRate])
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -228,16 +228,16 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
     candleLayerRef.current.setData(candleData);
     volumeLayerRef.current.setData(volumeData);
   }, [ohlcv.data])
-  
+
   function handleTimeframeChange(event: ChangeEvent<HTMLInputElement>) {
     setActiveTimeframe(event.target.value)
   }
 
-  if(ohlcv.isPending) <CardPending />
+  if (ohlcv.isPending) <CardPending />
 
-  if(!ohlcv.data && ohlcv.isError) {
+  if (!ohlcv.data && ohlcv.isError) {
     return (
-      <ErrorState 
+      <ErrorState
         message={ohlcv.error.message}
         cols
         onRetry={ohlcv.refetch}

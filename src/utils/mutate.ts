@@ -1,7 +1,7 @@
-import type { ChartData } from "../types/Coin";
-import type { CategoryMarkets } from "../types/Dashboard";
-import type MarketCoin from "../types/MarketCoin";
-import type { TrendingResponse } from "../types/TrendingCoin";
+import type { ChartData } from "../types/Market";
+import type { CategoryMarkets } from "../types/Market";
+import type MarketCoin from "../types/Market";
+import type { TrendingResponse } from "../types/Trending";
 
 export function filterCategory(
   category: string,
@@ -135,16 +135,16 @@ export function convertChartData(data: number[] | undefined | null) {
 }
 
 export function getBarChartData(data: ChartData[]) {
-  const barSize = Math.round(data.length/60); 
+  const barSize = Math.round(data.length / 60);
   const barChartData = [];
-  let barPrice:number =  0;
+  let barPrice: number = 0;
 
   for (let i = 0; i < data.length; i++) {
     barPrice += data[i].price
 
-    if ((i+1) % barSize === 0) {
-      const price = barPrice/barSize;
-      barChartData.push({time: data[i].time, price})
+    if ((i + 1) % barSize === 0) {
+      const price = barPrice / barSize;
+      barChartData.push({ time: data[i].time, price })
       barPrice = 0;
     }
   }

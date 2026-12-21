@@ -1,6 +1,6 @@
-import { recentTradeQuery } from "@/queries/gecko-terminal";
-import { RateQuery } from "@/queries/other";
-import type { Token } from "@/types/trade";
+import { recentTradeQuery } from "@/api/gecko-terminal/query";
+import { RateQuery } from "@/api/rates/query";
+import type { Token } from "@/types/Trading";
 import { capitalise, formatInr, formatNumber } from "@/utils/format";
 import { getErrorMessage } from "@/utils/api-error";
 import { useQuery } from "@tanstack/react-query";
@@ -102,9 +102,8 @@ export default function RecentTrades({
                       {dayjs(trade.attributes.block_timestamp).format("HH:mm:ss")}
                     </td>
                     <td
-                      className={`py-2 font-medium ${
-                        isBuy ? "text-gain" : "text-loss"
-                      }`}
+                      className={`py-2 font-medium ${isBuy ? "text-gain" : "text-loss"
+                        }`}
                     >
                       {capitalise(trade.attributes.kind)}
                     </td>

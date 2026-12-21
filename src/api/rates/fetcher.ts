@@ -1,5 +1,4 @@
-
-import { ApiError } from "../utils/api-error";
+import { ApiError } from "@/utils/api-error";
 
 export async function fetchCurrencyRate(signal?: AbortSignal) {
   const res = await fetch(

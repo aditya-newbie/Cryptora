@@ -1,6 +1,6 @@
-import type { Networks, OhlcvResponse, Pool, Pools, PoolTradesResponse, Timeframe } from "../types/trade";
-import { ApiError } from "../utils/api-error";
-import { useRequestCountStore } from "../stores/request-count-store";
+import type { Networks, OhlcvResponse, Pool, Pools, PoolTradesResponse, Timeframe } from "@/types/Trading";
+import { ApiError } from "@/utils/api-error";
+import { useRequestCountStore } from "@/stores/request-count-store";
 import { useTradeStore } from "@/stores/trade-store";
 
 const url = "https://api.geckoterminal.com";
@@ -137,11 +137,11 @@ export async function fetchPool(networkId: string, poolAddress: string, signal?:
     })
   }
 
-  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}?include_volume_breakdown=true&include=base_token,quote_token,dex&sort=h24_volume_usd_desc&include_composition=true`, {signal})
+  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}?include_volume_breakdown=true&include=base_token,quote_token,dex&sort=h24_volume_usd_desc&include_composition=true`, { signal })
 
   useRequestCountStore.getState().addRequest();
 
-  if(!res.ok) {
+  if (!res.ok) {
     throw new ApiError("failed to fetch pool data", res.status);
   }
 
@@ -173,6 +173,3 @@ export async function fetchRecentTrades(
 
   return res.json();
 }
-
-
-

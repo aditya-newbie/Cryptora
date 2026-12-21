@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type MarketCoin from "../types/MarketCoin";
-import type { TrendingResponse } from "../types/TrendingCoin";
-import type GlobalMarketResponse from "../types/GlobalMarket";
-import type { CategoryMarkets } from "../types/Dashboard";
-import { marketQuery, trendingQuery, globalQuery, categoryQuery } from "../queries/coingecko";
+import type MarketCoin from "../types/Market";
+import type { TrendingResponse } from "../types/Trending";
+import type GlobalMarketResponse from "../types/Global";
+import type { CategoryMarkets } from "../types/Market";
+import { marketQuery, trendingQuery, globalQuery, categoryQuery } from "@/api/coingecko/query";
 
 interface DashboardApi {
   market: {

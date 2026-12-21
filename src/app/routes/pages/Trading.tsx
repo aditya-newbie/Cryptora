@@ -6,13 +6,13 @@ import {
 import useNetwork from "@/hooks/useNetwork";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import type { Pool } from "@/types/trade";
+import type { Pool } from "@/types/Trading";
 import { MarketSelectorBar } from "@/components/trading/MarketSelectorBar";
-import PoolIcon from "@/components/icons/PoolIcon";
+import PoolIcon from "@/components/PoolIcon";
 import { formatInr as formatUsdToInr, formatMatricPrefix, formatNumber, formatSignedNumber } from "@/utils/format";
 import BuySellCard from "@/components/trading/BuySellCard";
-import { poolQuery, poolsQuery } from "@/queries/gecko-terminal";
-import { RateQuery } from "@/queries/other";
+import { poolQuery, poolsQuery } from "@/api/gecko-terminal/query";
+import { RateQuery } from "@/api/rates/query";
 import Pending, { CardPending } from "@/components/Pending";
 import ErrorState from "@/components/ErrorState";
 import { EmptyState, InvalidState } from "@/components/trading/TradingStates";

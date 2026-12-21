@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { SelectItem } from "../types/Dashboard";
+import type { SelectItem } from "../types/Market";
 
 interface FilterStore {
   category: string;

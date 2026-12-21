@@ -1,9 +1,8 @@
-import type { TrendingResponse } from "../types/TrendingCoin";
-import type { CategoryMarkets } from "../types/Dashboard";
-import type GlobalMarketResponse from "../types/GlobalMarket";
-import type MarketCoin from "../types/MarketCoin";
-import type { ApiMarketData, Coin, CoinDetail, MarketChartData } from "../types/Coin";
-import { ApiError } from "../utils/api-error";
+import type { TrendingResponse } from "@/types/Trending";
+import type GlobalMarketResponse from "@/types/Global";
+import type MarketCoin from "@/types/Market";
+import type { ApiMarketData, CategoryMarkets, Coin, CoinDetail, MarketChartData } from "@/types/Market";
+import { ApiError } from "@/utils/api-error";
 
 
 const API_KEY = import.meta.env.VITE_COINGECKO_API_KEY

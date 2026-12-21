@@ -3,7 +3,7 @@ import React from "react";
 import { formatMatricPrefix, formatSignedNumber } from "@/utils/format";
 import MiniChart from "../MiniChart";
 import { convertChartData } from "@/utils/mutate";
-import type MarketCoin from "@/types/MarketCoin";
+import type MarketCoin from "@/types/Market";
 import { Link } from "react-router";
 import { CardPending } from "../Pending";
 import ErrorState from "../ErrorState";

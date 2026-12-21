@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { NetworkIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "@/assets/not-available-network.svg";
 import { dbPromise, type Holding } from "@/db";
-import { coinDetailQuery } from "@/queries/coingecko";
-import type { TokenNetwork } from "@/types/trade";
+import { coinDetailQuery } from "@/api/coingecko/query";
+import type { TokenNetwork } from "@/types/Trading";
 import { formatNumber } from "@/utils/format";
 import { addFiatTransaction } from "@/utils/db";
 

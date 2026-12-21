@@ -1,5 +1,5 @@
-import type MarketCoin from "../types/MarketCoin";
-import type { AllocationAsset, ChartData } from "../types/Coin";
+import type MarketCoin from "../types/Market";
+import type { AllocationAsset, ChartData } from "../types/Market";
 import type { Holding } from "@/db";
 import { useMarketStore } from "@/stores/market-store";
 

@@ -1,4 +1,4 @@
-import type { ChartData } from "../types/Coin";
+import type { ChartData } from "../types/Market";
 import dayjs from "dayjs";
 import { convertToINR } from "./calc";
 
