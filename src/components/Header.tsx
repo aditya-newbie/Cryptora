@@ -166,6 +166,7 @@ export function Header({ setIsSettingsOpen }: HeaderProps) {
                 key={navLink.lable}
                 to={navLink.to}
                 end={navLink.end}
+                onClick={() => { setIsMobileNavMenuOpen(false) }}
                 className={({ isActive }) =>
                   `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-accent-soft text-accent" : "text-muted hover:text-foreground "
                   }`

@@ -144,7 +144,7 @@ export default function Dashboard() {
                 className="min-h-36 flex-7"
               />
             ) : (
-              <div className="grid flex-7 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+              <div className="grid flex-7 gap-3 grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 {/* Total Market Cap */}
                 <div className="theme-card rounded-xl border px-6 py-5">
                   <div className="flex items-center gap-2 text-xs text-muted">
