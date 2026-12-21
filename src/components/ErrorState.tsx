@@ -23,7 +23,7 @@ export default function ErrorState({
     return (
       <div
         role="alert"
-        className={`font-body relative flex h-full w-full min-h-0 flex-col items-center justify-center gap-3.5 overflow-hidden rounded-xl border border-card-border bg-card p-6 text-center text-white shadow-lg ${className}`}
+        className={`font-body relative flex h-full w-full min-h-0 flex-col items-center justify-center gap-3.5 overflow-hidden rounded-xl border border-card-border bg-card p-6 text-center text-foreground shadow-lg ${className}`}
       >
         <div
           aria-hidden="true"
@@ -40,8 +40,8 @@ export default function ErrorState({
               {statusLabel}
             </span>
           )}
-          <h3 className="text-sm font-semibold text-white sm:text-base">{title}</h3>
-          <p className="line-clamp-2 text-xs leading-relaxed text-gray-400">{message}</p>
+          <h3 className="text-sm font-semibold text-foreground sm:text-base">{title}</h3>
+          <p className="line-clamp-2 text-xs leading-relaxed text-muted">{message}</p>
         </div>
 
         {onRetry && (
@@ -61,7 +61,7 @@ export default function ErrorState({
   return (
     <div
       role="alert"
-      className={`font-body flex h-full w-full min-h-0 flex-row items-center justify-between gap-2.5 overflow-hidden rounded-xl border border-loss/25 bg-card px-3 py-1.5 text-white ${className}`}
+      className={`font-body flex h-full w-full min-h-0 flex-row items-center justify-between gap-2.5 overflow-hidden rounded-xl border border-loss/25 bg-card px-3 py-1.5 text-foreground ${className}`}
     >
       <div className="flex min-w-0 items-center gap-2">
         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-loss/30 bg-loss/15 text-loss">
@@ -74,7 +74,7 @@ export default function ErrorState({
           </span>
         )}
 
-        <p className="truncate text-xs text-gray-300">{message}</p>
+        <p className="truncate text-xs text-muted">{message}</p>
       </div>
 
       {onRetry && (

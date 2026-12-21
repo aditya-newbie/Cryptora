@@ -2,7 +2,7 @@ import { openDB, type DBSchema } from "idb";
 
 export interface Users {
   key: string;
-  theme: "light" | "dark" | "system";
+  theme: "light" | "dark";
   currency: "USD" | "INR";
   paperCurrency: number;
 
@@ -167,7 +167,7 @@ export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
     db.createObjectStore("transaction", { keyPath: "key" });
     db.createObjectStore("portfolioSnapshots");
     db.createObjectStore("banners", { keyPath: "key" });
-    db.createObjectStore("portfolioPerformance", {keyPath: "key"})
+    db.createObjectStore("portfolioPerformance", { keyPath: "key" })
   }
 })
 

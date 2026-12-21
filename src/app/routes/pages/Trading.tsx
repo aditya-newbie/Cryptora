@@ -206,7 +206,7 @@ export default function TrendingTerminal() {
   )
 
   return (
-    <div className="min-h-screen bg-canvas text-white font-body px-4 p-2 md:p-4">
+    <div className="min-h-screen bg-canvas text-foreground font-body px-4 p-2 md:p-4">
       <div className="max-w-360 mx-auto space-y-4">
         {/* Top Selector Bar */}
         <MarketSelectorBar
@@ -229,7 +229,7 @@ export default function TrendingTerminal() {
             {/* Left Sidebar */}
             <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4">
               {/* Token Pair & Stats Card */}
-              <div className="bg-card border border-card rounded-xl p-4">
+              <div className="theme-card border border-card-border rounded-xl p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div className="flex -space-x-2">
@@ -241,15 +241,15 @@ export default function TrendingTerminal() {
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h1 className="text-sm font-semibold">{currentPool.attributes.name}</h1>
-                        <ExternalLink onClick={handleShare} className="w-3.5 h-3.5 text-slate-400 cursor-pointer" />
+                        <ExternalLink onClick={handleShare} className="w-3.5 h-3.5 text-muted cursor-pointer" />
                       </div>
-                      <p className="text-xs text-slate-400">{dex.attributes.name}</p>
+                      <p className="text-xs text-muted">{dex.attributes.name}</p>
                     </div>
                   </div>
 
                   <button
                     type="button"
-                    className="p-2 rounded-lg border border-card hover-card text-slate-300"
+                    className="p-2 rounded-lg border border-card-border hover-card text-muted"
                   >
                     <Star className="w-4 h-4" />
                   </button>
@@ -262,29 +262,29 @@ export default function TrendingTerminal() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 pt-4 mt-4 border-t border-card">
+                <div className="grid grid-cols-3 gap-3 pt-4 mt-4 border-t border-divider">
                   <div>
-                    <p className="text-[11px] text-slate-400">24h Volume</p>
+                    <p className="text-[11px] text-muted">24h Volume</p>
                     <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.volume_usd.h24)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400">Liquidity</p>
+                    <p className="text-[11px] text-muted">Liquidity</p>
                     <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.reserve_in_usd)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400">24h Txns</p>
+                    <p className="text-[11px] text-muted">24h Txns</p>
                     <p className="text-sm font-semibold tabular-nums mt-0.5">{Number(currentPool.attributes.transactions.h24.buys) + Number(currentPool.attributes.transactions.h24.sells)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400">Market Cap</p>
+                    <p className="text-[11px] text-muted">Market Cap</p>
                     <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.market_cap_usd)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400">FDV</p>
+                    <p className="text-[11px] text-muted">FDV</p>
                     <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.fdv_usd)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400">Buy/Sell Ratio</p>
+                    <p className="text-[11px] text-muted">Buy/Sell Ratio</p>
                     <p className="text-sm font-semibold tabular-nums mt-0.5">{buySellRatio}</p>
                   </div>
                 </div>
@@ -324,10 +324,10 @@ export default function TrendingTerminal() {
                     <>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {/* Buy / Sell Activity */}
-                        <div className="bg-card border border-card rounded-xl p-4">
-                          <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium">
+                        <div className="theme-card border border-card-border rounded-xl p-4">
+                          <div className="flex items-center gap-1.5 text-xs text-muted font-medium">
                             <span>Buy / Sell Activity (24h)</span>
-                            <Info className="w-3.5 h-3.5 text-slate-400" />
+                            <Info className="w-3.5 h-3.5 text-muted" />
                           </div>
 
                           <div className="flex items-center justify-between mt-3 text-base font-semibold tabular-nums">
@@ -335,22 +335,22 @@ export default function TrendingTerminal() {
                             <span className="text-loss">{sellPercent.toFixed(1)}% Sell</span>
                           </div>
 
-                          <div className="h-2 w-full rounded-full overflow-hidden flex bg-canvas mt-2.5">
+                          <div className="h-2 w-full rounded-full overflow-hidden flex bg-surface/80 mt-2.5">
                             <div className='bg-gain' style={{ width: `${Math.round(buyPercent)}%` }} />
                             <div className='bg-loss' style={{ width: `${Math.round(sellPercent)}%` }} />
                           </div>
 
-                          <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400 tabular-nums">
+                          <div className="flex items-center justify-between mt-3 text-[11px] text-muted tabular-nums">
                             <span>{formatInr(currentPool.attributes.buy_volume_usd?.h24 ?? "")} Buy Vol</span>
                             <span>{formatInr(currentPool.attributes.sell_volume_usd?.h24 ?? "")} Sell Vol</span>
                           </div>
                         </div>
 
                         {/* Liquidity Card */}
-                        <div className="bg-card border border-card rounded-xl p-4">
-                          <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium">
+                        <div className="theme-card border border-card-border rounded-xl p-4">
+                          <div className="flex items-center gap-1.5 text-xs text-muted font-medium">
                             <span>Liquidity</span>
-                            <Info className="w-3.5 h-3.5 text-slate-400" />
+                            <Info className="w-3.5 h-3.5 text-muted" />
                           </div>
 
                           <div className="flex items-center gap-2.5 mt-3">
@@ -360,15 +360,15 @@ export default function TrendingTerminal() {
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-card">
+                          <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-divider">
                             <div>
-                              <p className="text-[11px] text-slate-400">{baseToken?.attributes.symbol.toUpperCase()} Reserve</p>
+                              <p className="text-[11px] text-muted">{baseToken?.attributes.symbol.toUpperCase()} Reserve</p>
                               <p className="text-xs font-medium tabular-nums mt-0.5">
                                 {formatMatricPrefix(Number(currentPool.attributes.base_token_balance))} {baseToken?.attributes.symbol.toUpperCase()}
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="text-[11px] text-slate-400">{quoteToken?.attributes.symbol.toUpperCase()} Reserve</p>
+                              <p className="text-[11px] text-muted">{quoteToken?.attributes.symbol.toUpperCase()} Reserve</p>
                               <p className="text-xs font-medium tabular-nums mt-0.5">
                                 {formatMatricPrefix(Number(currentPool.attributes.quote_token_balance))} {quoteToken?.attributes.symbol.toUpperCase()}
                               </p>

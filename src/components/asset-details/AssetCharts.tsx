@@ -9,6 +9,7 @@ import { marketChartQuery } from "@/api/coingecko/query";
 import type React from "react";
 import { useState } from "react";
 import { useActiveTimeStore } from "@/stores/asset-details-store";
+import { useThemeStore } from "@/stores/theme-store";
 import { Info } from "lucide-react";
 import { CardPending } from "../Pending";
 import ErrorState from "../ErrorState";
@@ -31,7 +32,13 @@ interface RsiProp {
 export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
 
   const { activeTimeSpan, setActiveTimeSpan } = useActiveTimeStore()
+  const theme = useThemeStore((state) => state.theme);
   const [activePrimaryChart, setActivePrimaryChart] = useState("Price");
+  const isLight = theme === "light";
+  const tickColor = isLight ? "#64748B" : "#9CA3AF";
+  const gridColor = isLight ? "#E5E3F3" : "#64748b";
+  const dotFill = isLight ? "#FFFFFF" : "#241e41";
+  const dotStroke = isLight ? "#7C3AED" : "#afafaf";
 
   const marketChart = useQuery(marketChartQuery(coinId, activeTimeSpan));
 
@@ -59,15 +66,15 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
   )
 
   return (
-    <div className="rounded-xl border border-card-border bg-card p-3 sm:p-4">
+    <div className="theme-card rounded-xl border p-3 sm:p-4">
       <div className="flex items-center justify-between pb-1">
         <div className="flex items-center gap-1.5">
 
           {["Price", "Market Cap"].map(option => {
             return (
-              <label key={option} className={`rounded-lg border bg-accent/20 px-3.5 py-1 ${activePrimaryChart === option
-                ? "border-accent bg-accent/20"
-                : "border-card-border text-gray-300"
+              <label key={option} className={`cursor-pointer rounded-lg border px-3.5 py-1 transition-colors ${activePrimaryChart === option
+                ? "border-accent bg-accent-soft text-accent font-medium"
+                : "border-card-border bg-surface/50 text-muted hover:text-foreground"
                 }`} >
                 <span className="text-xs">{option}</span>
                 <input
@@ -83,14 +90,14 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
           })}
 
         </div>
-        <div className="flex items-center rounded-xl border-2 border-card-border">
+        <div className="flex items-center rounded-xl border border-card-border bg-surface/60 p-0.5">
           {timeSpans.map(timeSpan => {
             return (
-              <label key={timeSpan.time} className={`px-1.5 rounded-lg ${timeSpan.days === activeTimeSpan
-                ? "bg-violet-500"
-                : ""
+              <label key={timeSpan.time} className={`cursor-pointer px-2 py-0.5 rounded-lg transition-colors ${timeSpan.days === activeTimeSpan
+                ? "bg-accent text-white"
+                : "text-muted hover:text-foreground"
                 }`}>
-                <span className="text-xs text-gray-300">
+                <span className="text-xs">
                   {timeSpan.time}
                 </span>
                 <input
@@ -111,8 +118,8 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
           <LineChart data={marketTrendData}>
             <CartesianGrid
               vertical={false}
-              stroke="#64748b"
-              strokeOpacity={0.2}
+              stroke={gridColor}
+              strokeOpacity={isLight ? 1 : 0.2}
               strokeDasharray="3 3"
             />
             <Tooltip
@@ -132,11 +139,11 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
                 }
 
                 return (
-                  <div className="rounded-lg border border-card-border bg-canvas px-3 py-2 text-xs shadow-lg">
-                    <p className="mb-1 text-gray-400">
+                  <div className="rounded-lg border border-card-border bg-popover px-3 py-2 text-xs shadow-lg">
+                    <p className="mb-1 text-subtle">
                       {dayjs(label).format(time === "24H" ? "DD MMM, ha" : "DD MMM YYYY, h:mm A")}
                     </p>
-                    <p className="font-semibold tabular-nums text-white">
+                    <p className="font-semibold tabular-nums text-foreground">
                       ₹{price.toLocaleString("en-IN", {
                         maximumFractionDigits: price < 1 ? 6 : 2,
                       })}
@@ -148,7 +155,7 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
             <XAxis
               dataKey="time"
               type="number"
-              tick={{ fill: "#64748B", fontSize: 12 }}
+              tick={{ fill: tickColor, fontSize: 12 }}
               ticks={getTimeTicks(marketTrendData)}
               tickFormatter={(timeMs) => {
                 switch (time) {
@@ -169,7 +176,7 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
             />
             <YAxis
               type="number"
-              tick={{ fill: "#64748B", fontSize: 12 }}
+              tick={{ fill: tickColor, fontSize: 12 }}
               ticks={getPriceTicks(marketTrendData)}
               tickFormatter={(price) => {
                 if (price < 1) {
@@ -202,8 +209,8 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
               dot={false}
               activeDot={{
                 r: 5,
-                fill: "#241e41",
-                stroke: "#afafaf",
+                fill: dotFill,
+                stroke: dotStroke,
                 strokeWidth: 2,
               }}
               isAnimationActive={true}
@@ -219,6 +226,8 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
 export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
 
   const { activeTimeSpan } = useActiveTimeStore()
+  const theme = useThemeStore((state) => state.theme);
+  const tickColor = theme === "light" ? "#64748B" : "#9CA3AF";
   const marketChart = useQuery(marketChartQuery(coinId, activeTimeSpan));
 
   const volumeData = marketChart.data?.total_volumes ?? [];
@@ -242,7 +251,7 @@ export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
       <div className="mb-1 flex items-center justify-between text-[10px]">
         <span className="flex items-center gap-1.5 font-semibold">
           Trading Volume
-          <Info className="h-3 w-3 text-gray-400" />
+          <Info className="h-3 w-3 text-subtle" />
         </span>
       </div>
 
@@ -251,7 +260,7 @@ export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
           <BarChart data={aggregatedData}>
             <XAxis
               dataKey="time"
-              tick={{ fill: "#64748B", fontSize: 12 }}
+              tick={{ fill: tickColor, fontSize: 12 }}
               ticks={getTimeTicks(aggregatedData)}
               tickFormatter={(timeMs) => {
                 switch (time) {
@@ -272,7 +281,7 @@ export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
             />
             <YAxis
               type="number"
-              tick={{ fill: "#64748B", fontSize: 12 }}
+              tick={{ fill: tickColor, fontSize: 12 }}
               ticks={getPriceTicks(aggregatedData)}
               tickFormatter={(price) => {
                 if (price < 1) {
@@ -309,6 +318,12 @@ export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
 export function RsiChart({ coinId, timeSpans }: RsiProp) {
 
   const { activeTimeSpan } = useActiveTimeStore()
+  const theme = useThemeStore((state) => state.theme);
+  const isLight = theme === "light";
+  const tickColor = isLight ? "#64748B" : "#9CA3AF";
+  const gridColor = isLight ? "#E5E3F3" : "#64748b";
+  const dotFill = isLight ? "#FFFFFF" : "#241e41";
+  const dotStroke = isLight ? "#7C3AED" : "#afafaf";
   const { data: hourlyData, isPending: isHourlyDataPending } = useQuery(marketChartQuery(coinId, "90"))
   const { data: dailyData, isPending: isDailyDataPending } = useQuery(marketChartQuery(coinId, "365"))
   const marketChart = useQuery(marketChartQuery(coinId, activeTimeSpan));
@@ -335,11 +350,11 @@ export function RsiChart({ coinId, timeSpans }: RsiProp) {
       <div className="mb-1 flex items-center justify-between text-[10px]">
         <span className="flex items-center gap-1.5 font-semibold">
           RSI (14)
-          <Info className="h-3 w-3 text-gray-400" />
+          <Info className="h-3 w-3 text-subtle" />
         </span>
         <span className="font-bold">
           {getCurrentRsi(marketChart?.data?.price, time)}
-          <span className="ml-1 rounded-full border border-card-border px-2 py-0.5 text-[9px] font-normal text-gray-300">
+          <span className="ml-1 rounded-full border border-card-border px-2 py-0.5 text-[9px] font-normal text-muted">
             Neutral
           </span>
         </span>
@@ -349,15 +364,15 @@ export function RsiChart({ coinId, timeSpans }: RsiProp) {
           <LineChart data={rsiData}>
             <CartesianGrid
               vertical={false}
-              stroke="#64748b"
-              strokeOpacity={0.2}
+              stroke={gridColor}
+              strokeOpacity={isLight ? 1 : 0.2}
               strokeDasharray="3 3"
             />
 
             <XAxis
               dataKey="time"
               type="number"
-              tick={{ fill: "#64748B", fontSize: 12 }}
+              tick={{ fill: tickColor, fontSize: 12 }}
               ticks={getTimeTicks(rsiData)}
               tickFormatter={(timeMs) => {
                 switch (time) {
@@ -378,7 +393,7 @@ export function RsiChart({ coinId, timeSpans }: RsiProp) {
             />
             <YAxis
               type="number"
-              tick={{ fill: "#64748B", fontSize: 12 }}
+              tick={{ fill: tickColor, fontSize: 12 }}
               ticks={getPriceTicks(rsiData)}
               tickFormatter={(price) => {
                 if (price < 1) {
@@ -409,8 +424,8 @@ export function RsiChart({ coinId, timeSpans }: RsiProp) {
               dot={false}
               activeDot={{
                 r: 5,
-                fill: "#241e41",
-                stroke: "#afafaf",
+                fill: dotFill,
+                stroke: dotStroke,
                 strokeWidth: 2,
               }}
               isAnimationActive={true}

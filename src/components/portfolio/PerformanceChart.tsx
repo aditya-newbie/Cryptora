@@ -1,4 +1,5 @@
 import type { ChangePercent } from "@/db";
+import { useThemeStore } from "@/stores/theme-store";
 import { formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
 import {
@@ -47,8 +48,8 @@ function PerformanceTooltip({ active, payload }: PerformanceTooltipProps) {
   const formatted = formatSignedNumber(point.value) ?? "0";
 
   return (
-    <div className="rounded-lg border border-card-border bg-canvas/95 px-2.5 py-1.5 text-xs shadow-lg backdrop-blur-sm">
-      <p className="text-[10px] text-gray-400">
+    <div className="rounded-lg border border-card-border bg-popover px-2.5 py-1.5 text-xs shadow-lg backdrop-blur-sm">
+      <p className="text-[10px] text-muted">
         {dayjs(point.timestamp).format("MMM D, HH:mm")}
       </p>
       <p
@@ -67,9 +68,15 @@ interface PerformanceChartProps {
 }
 
 export default function PerformanceChart({ data }: PerformanceChartProps) {
+  const theme = useThemeStore((state) => state.theme);
+  const isLight = theme === "light";
+  const gridColor = isLight ? "#E5E3F3" : "#222646";
+  const baselineColor = isLight ? "#CBD5E1" : "#3B416E";
+  const tickColor = isLight ? "#64748B" : "#9CA3AF";
+
   if (data.length === 0) {
     return (
-      <div className="flex h-full min-h-36 w-full items-center justify-center rounded-xl border border-card-border/50 bg-transparent text-xs text-gray-400">
+      <div className="flex h-full min-h-36 w-full items-center justify-center rounded-xl border border-card-border/70 bg-transparent text-xs text-muted">
         No performance data yet.
       </div>
     );
@@ -104,8 +111,8 @@ export default function PerformanceChart({ data }: PerformanceChartProps) {
 
           <CartesianGrid
             vertical={false}
-            stroke="#222646"
-            strokeOpacity={0.6}
+            stroke={gridColor}
+            strokeOpacity={isLight ? 1 : 0.6}
           />
 
           <XAxis
@@ -113,7 +120,7 @@ export default function PerformanceChart({ data }: PerformanceChartProps) {
             axisLine={false}
             tickLine={false}
             minTickGap={24}
-            tick={{ fill: "#9CA3AF", fontSize: 10 }}
+            tick={{ fill: tickColor, fontSize: 10 }}
             tickFormatter={(ts: number) =>
               dayjs(ts).format(isSameDay ? "HH:mm" : "MMM D")
             }
@@ -126,11 +133,11 @@ export default function PerformanceChart({ data }: PerformanceChartProps) {
             axisLine={false}
             tickLine={false}
             width={38}
-            tick={{ fill: "#9CA3AF", fontSize: 10 }}
+            tick={{ fill: tickColor, fontSize: 10 }}
             tickFormatter={formatAxisTick}
           />
 
-          <ReferenceLine y={0} stroke="#3B416E" strokeWidth={1} />
+          <ReferenceLine y={0} stroke={baselineColor} strokeWidth={1} />
 
           <Tooltip
             content={<PerformanceTooltip />}

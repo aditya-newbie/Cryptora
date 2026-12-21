@@ -57,7 +57,7 @@ export default function Dashboard() {
 
 
   return (
-    <main className="font-body min-h-screen bg-canvas text-white">
+    <main className="font-body min-h-screen bg-canvas text-foreground">
       {/* ── Ticker Tape ── */}
       <section className="h-11 px-3 py-1 sm:px-6">
         {isTrendingPending ? <CardPending className="rounded-lg" /> :
@@ -66,7 +66,7 @@ export default function Dashboard() {
               message={getErrorMessage(trendingError)}
               onRetry={trendingRefetch}
             /> : (
-              <div className="w-full overflow-x-auto scrollbar-hide border-b border-card bg-canvas">
+              <div className="w-full overflow-x-auto scrollbar-hide border-b border-card-border bg-canvas/80">
                 <div className="flex items-center gap-8 px-2 py-1.5 whitespace-nowrap min-w-max">
 
                   {trendingData?.coins.map(coin => {
@@ -77,7 +77,7 @@ export default function Dashboard() {
                           src={coin.item.thumb}
                           alt={coin.item.name}
                         />
-                        <span className="text-sm text-gray-300">{coin.item.name}</span>
+                        <span className="text-sm text-muted">{coin.item.name}</span>
                         <span className="text-sm font-medium tabular-nums">₹{formatNumber(coin.item.data.price)}</span>
                         <span className={`text-sm 
                           ${coin.item.data.price_change_percentage_24h.inr >= 0
@@ -110,17 +110,17 @@ export default function Dashboard() {
               <div className="flex flex-2 flex-col justify-between gap-2.5">
                 <div>
                   <h1 className="text-2xl font-bold leading-tight">Overview</h1>
-                  <p className="mt-0.5 text-xs text-gray-400">
+                  <p className="mt-0.5 text-xs text-muted">
                     Your portfolio, market overview and top assets.
                   </p>
                 </div>
 
                 {/* Market Breadth Card */}
-                <div className="w-full rounded-xl border border-card bg-card px-4 py-3 sm:w-fit">
-                  <div className="flex items-center gap-2 text-xs text-gray-300">
+                <div className="theme-card w-full rounded-xl border px-4 py-3 sm:w-fit">
+                  <div className="flex items-center gap-2 text-xs text-muted">
                     <span>Market Breadth</span>
-                    <Info className="h-3.5 w-3.5 text-gray-500" />
-                    <span className="ml-4 text-gray-400">
+                    <Info className="h-3.5 w-3.5 text-subtle" />
+                    <span className="ml-4 text-subtle">
                       <span className="text-xs text-gain">{formatNumber(marketBreadth?.advancing)}%</span>
                       <span className="mx-1">·</span>
                       <span className="text-xs text-loss">{formatNumber(marketBreadth?.declining)}%</span>
@@ -146,8 +146,8 @@ export default function Dashboard() {
             ) : (
               <div className="grid flex-7 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 {/* Total Market Cap */}
-                <div className="rounded-xl border border-card bg-card px-6 py-5">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                <div className="theme-card rounded-xl border px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-muted">
                     <DollarSign className="h-4 w-4 text-accent" />
                     <span>Total Market Cap</span>
                   </div>
@@ -159,8 +159,8 @@ export default function Dashboard() {
                 </div>
 
                 {/* 24h Volume */}
-                <div className="rounded-xl border border-card bg-card px-6 py-5">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                <div className="theme-card rounded-xl border px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-muted">
                     <BarChart3 className="h-4 w-4 text-accent" />
                     <span>24h Volume</span>
                   </div>
@@ -176,8 +176,8 @@ export default function Dashboard() {
                 </div>
 
                 {/* Market Sentiment */}
-                <div className="rounded-xl border border-card bg-card px-6 py-5">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                <div className="theme-card rounded-xl border px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-muted">
                     <Gauge className="h-4 w-4 text-accent" />
                     <span>Market Sentiment</span>
                   </div>
@@ -191,8 +191,8 @@ export default function Dashboard() {
                 </div>
 
                 {/* BTC Dominance */}
-                <div className="rounded-xl border border-card bg-card px-6 py-5">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                <div className="theme-card rounded-xl border px-6 py-5">
+                  <div className="flex items-center gap-2 text-xs text-muted">
                     <Bitcoin className="h-4 w-4 text-accent" />
                     <span>BTC Dominance</span>
                   </div>

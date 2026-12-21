@@ -4,7 +4,7 @@ import AppRouter from "./router";
 function App() {
   return (
     <AppProvider>
-      <div className="min-h-screen bg-canvas text-white">
+      <div className="min-h-screen bg-canvas text-foreground">
         <AppRouter />
       </div>
     </AppProvider>

@@ -56,12 +56,12 @@ export default function AssetTable({
   return (
     <section
       ref={scrollContainerRef}
-      className="mt-6 max-h-[70vh] overflow-auto scrollbar-thumb-slate-700 rounded-xl border border-card bg-card"
+      className="theme-card mt-6 max-h-[70vh] overflow-auto scrollbar-thumb-accent/30 rounded-xl border"
     >
       <table className="grid min-w-270 w-full text-sm">
         <thead className="sticky top-0 z-10 grid bg-card">
           <tr
-            className="grid w-full border-b border-card text-left text-xs text-gray-500"
+            className="grid w-full border-b border-divider text-left text-xs text-subtle"
             style={{ gridTemplateColumns }}
           >
             <th className="px-5 py-4 font-medium">#</th>
@@ -86,14 +86,14 @@ export default function AssetTable({
             return (
               <tr
                 key={coin.id}
-                className="absolute left-0 top-0 grid w-full border-b border-card hover-card"
+                className="absolute left-0 top-0 grid w-full border-b border-divider hover-card"
                 style={{
                   height: `${virtualItem.size}px`,
                   gridTemplateColumns,
                   transform: `translateY(${virtualItem.start}px)`,
                 }}
               >
-                <td className="flex items-center px-5 py-4 text-gray-400">
+                <td className="flex items-center px-5 py-4 text-muted">
                   {coin.market_cap_rank}
                 </td>
                 <td className="flex min-w-0 items-center">
@@ -109,7 +109,7 @@ export default function AssetTable({
                       />
                       <div className="min-w-0 truncate">
                         <span className="font-medium">{coin.name}</span>
-                        <span className="ml-2 text-xs text-gray-500">
+                        <span className="ml-2 text-xs text-subtle">
                           {coin.symbol}
                         </span>
                       </div>
@@ -146,7 +146,7 @@ export default function AssetTable({
                   {coin.symbol.toUpperCase()}
                 </td>
                 <td className="flex items-center px-5 py-4">
-                  <div className="h-8 w-24 rounded bg-gray-800/50">
+                  <div className="h-8 w-24 rounded bg-surface/60">
                     <MiniChart
                       data={convertChartData(coin.sparkline_in_7d?.price)}
                       gain={

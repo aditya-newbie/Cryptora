@@ -25,6 +25,7 @@ import {
 import { useRequestCountStore } from "@/stores/request-count-store";
 import { getBaseToQuoteRate } from "@/utils/calc";
 import { useTradeStore } from "@/stores/trade-store";
+import { useThemeStore } from "@/stores/theme-store";
 import ErrorState from "../ErrorState";
 import { CardPending } from "../Pending";
 
@@ -66,6 +67,7 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
   const requests = useRequestCountStore((state) => state.requests)
   const maxRequests = useRequestCountStore((state) => state.maxRequests)
   const setExchangeRate = useTradeStore(state => state.setExchangeRate)
+  const theme = useThemeStore((state) => state.theme);
   const availableRequests = maxRequests - requests.length
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -86,42 +88,43 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
   useEffect(() => {
     if (!containerRef.current) return;
 
+    const isLight = useThemeStore.getState().theme === "light";
     const chart = createChart(containerRef.current, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: "#111327" },
-        textColor: '#94a3b8',
+        background: { type: ColorType.Solid, color: isLight ? "#FFFFFF" : "#111327" },
+        textColor: isLight ? "#64748B" : "#94a3b8",
         panes: {
-          separatorColor: '#404463',
-          separatorHoverColor: '#626680',
+          separatorColor: isLight ? "#E5E3F3" : "#404463",
+          separatorHoverColor: isLight ? "#C4B5FD" : "#626680",
           enableResize: true,
         }
       },
       grid: {
-        vertLines: { color: '#0d1420' },
-        horzLines: { color: '#1e293b' },
+        vertLines: { color: isLight ? "#F1EFFB" : "#0d1420" },
+        horzLines: { color: isLight ? "#E5E3F3" : "#1e293b" },
       },
       rightPriceScale: {
-        borderColor: '#334155',
+        borderColor: isLight ? "#E5E3F3" : "#334155",
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: '#64748b',
+          color: isLight ? "#7C3AED" : "#64748b",
           width: 1,
-          labelBackgroundColor: '#334155',
+          labelBackgroundColor: isLight ? "#7C3AED" : "#334155",
           style: LineStyle.LargeDashed,
         },
         horzLine: {
-          color: '#64748b',
+          color: isLight ? "#7C3AED" : "#64748b",
           width: 1,
-          labelBackgroundColor: '#334155',
+          labelBackgroundColor: isLight ? "#7C3AED" : "#334155",
           style: LineStyle.LargeDashed,
         },
 
       },
       timeScale: {
-        borderColor: '#334155',
+        borderColor: isLight ? "#E5E3F3" : "#334155",
         fixLeftEdge: true,
         fixRightEdge: true,
         timeVisible: true,
@@ -168,6 +171,41 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
       candleLayerRef.current = null;
     }
   }, [])
+
+  useEffect(() => {
+    const isLight = theme === "light";
+    chartRef.current?.applyOptions({
+      layout: {
+        background: { type: ColorType.Solid, color: isLight ? "#FFFFFF" : "#111327" },
+        textColor: isLight ? "#64748B" : "#94a3b8",
+        panes: {
+          separatorColor: isLight ? "#E5E3F3" : "#404463",
+          separatorHoverColor: isLight ? "#C4B5FD" : "#626680",
+          enableResize: true,
+        },
+      },
+      grid: {
+        vertLines: { color: isLight ? "#F1EFFB" : "#0d1420" },
+        horzLines: { color: isLight ? "#E5E3F3" : "#1e293b" },
+      },
+      rightPriceScale: {
+        borderColor: isLight ? "#E5E3F3" : "#334155",
+      },
+      crosshair: {
+        vertLine: {
+          color: isLight ? "#7C3AED" : "#64748b",
+          labelBackgroundColor: isLight ? "#7C3AED" : "#334155",
+        },
+        horzLine: {
+          color: isLight ? "#7C3AED" : "#64748b",
+          labelBackgroundColor: isLight ? "#7C3AED" : "#334155",
+        },
+      },
+      timeScale: {
+        borderColor: isLight ? "#E5E3F3" : "#334155",
+      },
+    });
+  }, [theme])
 
   useEffect(() => {
     chartRef.current?.applyOptions({
@@ -246,18 +284,18 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
   }
 
   return (
-    <div className="bg-card border border-card rounded-xl p-4">
+    <div className="theme-card border rounded-xl p-4">
       {/* Chart Toolbar */}
-      <div className="flex flex-end items-center justify-end gap-3 pb-3 border-b border-card">
+      <div className="flex flex-end items-center justify-end gap-3 pb-3 border-b border-divider">
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Timeframe Selector */}
-          <div className="flex items-center gap-0.5 bg-canvas/70 border border-card rounded-lg p-1 text-xs">
+          <div className="flex items-center gap-0.5 bg-surface border border-card-border rounded-lg p-1 text-xs">
             {timeframes.map(timeframe => {
               return (
-                <label key={timeframe.name} className={`px-2.5 py-1 rounded transition-all  ${activeTimeframe === timeframe.name
-                  ? "bg-accent text-white hover:bg-accent/50 hover:border border-accent"
-                  : "bg-card  text-slate-400 hover:text-white"
+                <label key={timeframe.name} className={`cursor-pointer px-2.5 py-1 rounded transition-all ${activeTimeframe === timeframe.name
+                  ? "bg-accent text-white hover:opacity-90"
+                  : "text-muted hover:text-foreground"
                   }`}>
                   <span>{timeframe.name}</span>
                   <input
@@ -275,7 +313,7 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
           {/* Indicators */}
           <button
             type="button"
-            className="bg-canvas/70 border border-card hover-card rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-slate-200"
+            className="bg-surface border border-card-border hover-card rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-foreground"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Indicators</span>
@@ -284,13 +322,13 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
           {/* Snapshot & Fullscreen */}
           <button
             type="button"
-            className="bg-canvas/70 border border-card hover-card rounded-lg p-1.5 text-slate-300"
+            className="bg-surface border border-card-border hover-card rounded-lg p-1.5 text-muted hover:text-foreground"
           >
             <Camera className="w-4 h-4" />
           </button>
           <button
             type="button"
-            className="bg-canvas/70 border border-card hover-card rounded-lg p-1.5 text-slate-300"
+            className="bg-surface border border-card-border hover-card rounded-lg p-1.5 text-muted hover:text-foreground"
           >
             <Maximize2 className="w-4 h-4" />
           </button>
@@ -298,7 +336,7 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
       </div>
 
       {/* Blank Price Chart Graph Placeholder */}
-      <div className="mt-3 h-90 w-full rounded-lg border border-dashed border-card bg-canvas/40"
+      <div className="mt-3 h-90 w-full rounded-lg border border-card-border bg-card"
         ref={containerRef}
       >
       </div>

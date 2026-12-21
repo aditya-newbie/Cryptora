@@ -172,10 +172,10 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
 
   return (
-    <div className="bg-card border border-card rounded-xl p-4 flex-1 flex flex-col justify-between">
+    <div className="theme-card border rounded-xl p-4 flex-1 flex flex-col justify-between">
       <div>
         {/* Buy / Sell Tabs */}
-        <div className="flex bg-canvas border border-card relative rounded-lg p-1 mb-4">
+        <div className="flex bg-surface border border-card-border relative rounded-lg p-1 mb-4">
           <div
             className={`
               absolute inset-y-1 w-[calc(50%-4px)] rounded-md
@@ -190,7 +190,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
             type="button"
             className={` w-1/2 text-sm font-medium py-2 rounded-md z-10 transition-all duration-200 ${tradeType === "Buy"
               ? 'text-white'
-              : 'text-gray-400'
+              : 'text-muted'
               }`}
             onClick={() => { setTradeType("Buy") }}
           >
@@ -198,9 +198,9 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
           </button>
           <button
             type="button"
-            className={`text-slate-400 w-1/2 text-sm font-medium py-2 rounded-md z-10 transition-all duration-200 ${tradeType === "Sell"
+            className={`w-1/2 text-sm font-medium py-2 rounded-md z-10 transition-all duration-200 ${tradeType === "Sell"
               ? 'text-white'
-              : 'text-gray-400'
+              : 'text-muted'
               }
             }`}
             onClick={() => { setTradeType("Sell") }}
@@ -211,13 +211,13 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
         {/* Amount Input */}
         <div>
-          <label className="flex text-xs text-slate-400 mb-1.5">
+          <label className="flex text-xs text-muted mb-1.5">
             Amount
             <span className="ml-auto">Balance: {inputTokenHoldingAmount} {inputToken?.attributes.symbol}</span>
           </label>
-          <div className="bg-canvas/70 border border-card rounded-lg px-3 py-2.5 flex items-center justify-between">
+          <div className="bg-input border border-card-border rounded-lg px-3 py-2.5 flex items-center justify-between">
             <input
-              className="w-2/3 outline-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="w-2/3 bg-transparent text-foreground outline-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               type="number"
               inputMode="decimal"
               placeholder="0.00"
@@ -239,41 +239,41 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
           <div className="absolute top-3 h-[2px] w-full bg-card-border" />
           <button
             type="button"
-            className="bg-card border border-card hover-card rounded-full p-1.5 text-slate-300 z-10"
+            className="bg-card border border-card-border hover-card rounded-full p-1.5 text-muted z-10"
           >
             <ArrowUpDown className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {/* Estimated Output */}
-        <p className="text-xs text-slate-400 ">You will recive</p>
-        <div className="mt-1 grid grid-rows-2 w-full bg-accent/10 border border-accent rounded-lg px-4 py-2">
+        <p className="text-xs text-muted ">You will recive</p>
+        <div className="mt-1 grid grid-rows-2 w-full bg-accent-soft/60 border border-accent rounded-lg px-4 py-2">
           <div className="row-span-1">
             <div className="flex justify-between">
-              <span className="font-bold text-xl">{formatNumber(receiveAmount)}</span>
-              <div className="flex">
+              <span className="font-bold text-xl text-foreground">{formatNumber(receiveAmount)}</span>
+              <div className="flex items-center gap-1.5 text-foreground">
                 <img src={outputToken?.attributes.image_url ?? ""} className="size-6 rounded-full" />
                 <span>{outputToken?.attributes.symbol}</span>
               </div>
             </div>
 
           </div>
-          <div className="row-span-1 mt-1.5 text-[11px] text-gray-100">
+          <div className="row-span-1 mt-1.5 text-[11px] text-muted">
             Minimum received: {formatNumber(minReceiveAmount)} {outputToken?.attributes.symbol} ({parsedSlippage}%)
           </div>
         </div>
 
         {/* Order Details */}
-        <div className="space-y-2.5 text-xs mt-4 pt-4 border-t border-card">
+        <div className="space-y-2.5 text-xs mt-4 pt-4 border-t border-divider">
           <div className="flex items-center justify-between">
-            <span className="text-slate-400">Price</span>
+            <span className="text-muted">Price</span>
             <span className="font-medium tabular-nums">
               1 {baseToken?.attributes.symbol} = {formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.symbol}
             </span>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-slate-400">Slippage Tolerance</span>
+            <span className="text-muted">Slippage Tolerance</span>
             <div className="flex items-center gap-2">
               <FilterSelect
                 value={slippageTolerance}
@@ -286,10 +286,10 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
                   { id: "3.00", name: "3.00%" },
                   { id: "custom", name: "Custom" },
                 ]}
-                className="flex h-7 items-center justify-between gap-1 rounded-md border border-card bg-canvas/70 px-2 py-1 text-xs font-medium tabular-nums hover-card cursor-pointer transition-colors outline-none focus:border-accent"
+                className="flex h-7 items-center justify-between gap-1 rounded-md border bg-input border border-card-border px-2 py-1 text-xs font-medium tabular-nums hover-card cursor-pointer transition-colors outline-none focus:border-accent"
               />
               {slippageTolerance === "custom" && (
-                <label className="flex h-7 items-center gap-1 rounded-md border border-card bg-canvas/70 px-2 py-1">
+                <label className="flex h-7 items-center gap-1 rounded-md border bg-input border border-card-border px-2 py-1">
                   <input
                     aria-label="Custom slippage tolerance"
                     className="w-12 bg-transparent text-right font-medium tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"

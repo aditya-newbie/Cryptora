@@ -1,14 +1,22 @@
 @import "tailwindcss";
 @plugin "tailwind-scrollbar";
 
-@theme {
-  --color-accent: #8B5CF6;
-  --color-gain: #059669;
-  --color-loss: #E11D48;
-  --color-canvas: #0B0C15;
-  --color-card: #16182E;
-  --color-card-border: #222646;
-  --color-card-hover: #1C1F3A;
+@theme inline {
+  --color-accent: var(--theme-accent);
+  --color-accent-soft: var(--theme-accent-soft);
+  --color-gain: var(--theme-gain);
+  --color-loss: var(--theme-loss);
+  --color-canvas: var(--theme-canvas);
+  --color-card: var(--theme-card);
+  --color-card-border: var(--theme-card-border);
+  --color-card-hover: var(--theme-card-hover);
+  --color-surface: var(--theme-surface);
+  --color-divider: var(--theme-divider);
+  --color-foreground: var(--theme-foreground);
+  --color-muted: var(--theme-muted);
+  --color-subtle: var(--theme-subtle);
+  --color-popover: var(--theme-popover);
+  --color-input: var(--theme-input);
   --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
@@ -16,29 +24,93 @@
    Design Tokens (CSS Custom Properties)
    ═══════════════════════════════════════════ */
 :root {
+  color-scheme: dark;
+
   /* Brand */
-  --color-accent: #8B5CF6;
+  --theme-accent: #8B5CF6;
+  --theme-accent-soft: rgba(139, 92, 246, 0.15);
 
   /* Semantic */
-  --color-gain: #059669;
-  --color-loss: #E11D48;
+  --theme-gain: #059669;
+  --theme-loss: #E11D48;
 
   /* Dark Mode (default) */
-  --color-canvas: #080914;
-  --color-card: #111327;
-  --color-card-border: #222646;
-  --color-card-hover: #151830;
+  --theme-canvas: #080914;
+  --theme-card: #111327;
+  --theme-card-border: #222646;
+  --theme-card-hover: #151830;
+  --theme-surface: #1A1D36;
+  --theme-divider: #222646;
+  --theme-popover: #111327;
+  --theme-input: #080914;
 
   /* Typography */
+  --theme-foreground: #FFFFFF;
+  --theme-muted: #9CA3AF;
+  --theme-subtle: #6B7280;
+
+  /* Extras */
+  --theme-card-shadow: none;
+  --theme-backdrop: rgba(0, 0, 0, 0.65);
+  --theme-shimmer: rgba(255, 255, 255, 0.1);
+  --theme-chart-grid: #222646;
+  --theme-chart-baseline: #3B416E;
+  --theme-chart-tick: #9CA3AF;
+  --theme-canvas-gradient: none;
+
   --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Brand */
+  --theme-accent: #7C3AED;
+  --theme-accent-soft: #EDE9FE;
+
+  /* Semantic */
+  --theme-gain: #059669;
+  --theme-loss: #E11D48;
+
+  /* Light Mode */
+  --theme-canvas: #F5F4FB;
+  --theme-card: #FFFFFF;
+  --theme-card-border: #E5E3F3;
+  --theme-card-hover: #F1EFFB;
+  --theme-surface: #F2F1FA;
+  --theme-divider: #ECEAF7;
+  --theme-popover: #FFFFFF;
+  --theme-input: #F6F5FC;
+
+  /* Typography */
+  --theme-foreground: #0F172A;
+  --theme-muted: #475569;
+  --theme-subtle: #64748B;
+
+  /* Extras */
+  --theme-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(124, 58, 237, 0.05);
+  --theme-backdrop: rgba(15, 23, 42, 0.35);
+  --theme-shimmer: rgba(124, 58, 237, 0.08);
+  --theme-chart-grid: #E5E3F3;
+  --theme-chart-baseline: #CBD5E1;
+  --theme-chart-tick: #64748B;
+  --theme-canvas-gradient: radial-gradient(ellipse 80% 40% at 80% 0%, rgba(139, 92, 246, 0.09), transparent 65%),
+    radial-gradient(ellipse 60% 35% at 15% 0%, rgba(167, 139, 250, 0.07), transparent 60%);
+}
+
+html,
 body {
-  background-color: #0B0C15;
-  color: #ffffff;
+  background-color: var(--theme-canvas);
+  color: var(--theme-foreground);
   font-family: var(--font-body);
   margin: 0;
   padding: 0;
+}
+
+body {
+  background-image: var(--theme-canvas-gradient);
+  background-attachment: fixed;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 @layer base {
@@ -48,37 +120,59 @@ body {
 }
 
 /* ═══════════════════════════════════════════
-   Utility Classes
+   Semantic Theme Utility Classes
    ═══════════════════════════════════════════ */
+@layer utilities {
+  /* — Backgrounds — */
+  .bg-canvas       { background-color: var(--theme-canvas); }
+  .bg-card         { background-color: var(--theme-card); }
+  .bg-card-border  { background-color: var(--theme-card-border); }
+  .bg-surface      { background-color: var(--theme-surface); }
+  .bg-popover      { background-color: var(--theme-popover); }
+  .bg-input        { background-color: var(--theme-input); }
+  .bg-accent       { background-color: var(--theme-accent); }
+  .bg-accent-soft  { background-color: var(--theme-accent-soft); }
+  .bg-gain         { background-color: var(--theme-gain); }
+  .bg-loss         { background-color: var(--theme-loss); }
+  .bg-overlay      { background-color: var(--theme-backdrop); }
 
-/* — Backgrounds — */
-.bg-canvas       { background-color: var(--color-canvas); }
-.bg-card         { background-color: var(--color-card); }
-.bg-card-border  { background-color: var(--color-card-border); }
-.bg-accent       { background-color: var(--color-accent); }
-.bg-gain         { background-color: var(--color-gain); }
-.bg-loss         { background-color: var(--color-loss); }
+  /* — Text Colors — */
+  .text-foreground { color: var(--theme-foreground); }
+  .text-muted      { color: var(--theme-muted); }
+  .text-subtle     { color: var(--theme-subtle); }
+  .text-accent     { color: var(--theme-accent); }
+  .text-gain       { color: var(--theme-gain); }
+  .text-loss       { color: var(--theme-loss); }
 
-/* — Text Colors — */
-.text-accent { color: var(--color-accent); }
-.text-gain   { color: var(--color-gain); }
-.text-loss   { color: var(--color-loss); }
+  /* — Borders — */
+  .border-card    { border-color: var(--theme-card-border); }
+  .border-divider { border-color: var(--theme-divider); }
+  .border-accent  { border-color: var(--theme-accent); }
 
-/* — Borders — */
-.border-card { border-color: var(--color-card-border); }
-.border-accent { border-color: var(--color-accent); }
+  /* — Cards & Elevation — */
+  .theme-card {
+    background-color: var(--theme-card);
+    border-color: var(--theme-card-border);
+    box-shadow: var(--theme-card-shadow);
+  }
 
-/* — Hover — */
-.hover-card { transition: background-color 150ms ease; }
-.hover-card:hover { background-color: var(--color-card-hover); }
+  /* — Hover — */
+  .hover-card { transition: background-color 150ms ease; }
+  .hover-card:hover { background-color: var(--theme-card-hover); }
 
-/* — Typography — */
-.font-body {
-  font-family: var(--font-body);
-}
+  /* — Typography — */
+  .font-body {
+    font-family: var(--font-body);
+  }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* — Shimmer Tint — */
+  .shimmer-sweep {
+    background-image: linear-gradient(90deg, transparent, var(--theme-shimmer), transparent);
+  }
 }
 
 /* ═══════════════════════════════════════════
@@ -87,7 +181,6 @@ body {
 html {
   -ms-overflow-style: none;
   scrollbar-width: none;
-  background-color: #0B0C15;
 }
 html::-webkit-scrollbar {
   display: none;

@@ -69,7 +69,7 @@ export function NetworkSelector({ query, networks, setSelectedNetwork, setIsSele
                 }
                 className="shrink-0"
               />
-              <span className="truncate text-sm font-semibold text-white/90">
+              <span className="truncate text-sm font-semibold text-foreground">
                 {name}
               </span>
             </div>
@@ -83,7 +83,7 @@ export function NetworkSelector({ query, networks, setSelectedNetwork, setIsSele
           </label>
         );
       })}
-      <button type="submit" className="py-1 bg-accent flex items-center justify-center rounded-lg font-bold">
+      <button type="submit" className="py-1 bg-accent text-white flex items-center justify-center rounded-lg font-bold">
         Next
         <ArrowRight className="stroke-2.5 ml-2 size-4.5" />
       </button>

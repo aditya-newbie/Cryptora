@@ -343,7 +343,7 @@ export default function Portfolio() {
       text: inrTotal
         ? `₹${formatNumber(inrTotal) ?? inrTotal}`
         : `${formatNumber(tx.quoteAmount) ?? tx.quoteAmount} ${tx.quoteTokenSymbol.toUpperCase()}`,
-      className: "text-white",
+      className: "text-foreground",
     };
   }
 
@@ -392,7 +392,7 @@ export default function Portfolio() {
   }));
 
   return (
-    <main className="font-body min-h-screen bg-canvas px-3 py-4 text-white sm:px-6 relative">
+    <main className="font-body min-h-screen bg-canvas px-3 py-4 text-foreground sm:px-6 relative">
       {isBannerDialogOpen && (
         <BannerDialog
           FEATURED_BANNERS={FEATURED_BANNERS}
@@ -421,49 +421,49 @@ export default function Portfolio() {
           <div className="flex flex-col gap-4">
             {/* Stat Cards */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[0.85fr_1.15fr_1.15fr_0.85fr]">
-              <div className="flex items-center gap-3.5 rounded-2xl border border-card-border bg-card p-4">
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
                   <Coins className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-gray-400">Invested</p>
-                  <p className="mt-0.5 truncate text-base font-bold tabular-nums text-white sm:text-lg">
+                  <p className="text-xs text-muted">Invested</p>
+                  <p className="mt-0.5 truncate text-base font-bold tabular-nums text-foreground sm:text-lg">
                     ₹{formatNumber(invested)}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5 rounded-2xl border border-card-border bg-card p-4">
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
                   <TrendingUp className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-gray-400">Unrealized P&amp;L</p>
+                  <p className="text-xs text-muted">Unrealized P&amp;L</p>
                   <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${unrealizedPNL.isPositive ? "text-gain" : "text-loss"}`}>
                     ₹{formatNumber(unrealizedPNL.value)} <span className="text-xs font-semibold">({unrealizedPNL.percent})</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5 rounded-2xl border border-card-border bg-card p-4">
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
                   <BarChart3 className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-gray-400">24h P&amp;L</p>
+                  <p className="text-xs text-muted">24h P&amp;L</p>
                   <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${change24h.isPositive ? "text-gain" : "text-loss"}`}>
                     {change24h.value} <span className="text-xs font-semibold">({change24h.percent})</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5 rounded-2xl border border-card-border bg-card p-4">
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
                   <Layers className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-gray-400">Holdings</p>
-                  <p className="mt-0.5 text-base font-bold tabular-nums text-white sm:text-lg">
+                  <p className="text-xs text-muted">Holdings</p>
+                  <p className="mt-0.5 text-base font-bold tabular-nums text-foreground sm:text-lg">
                     {holdings.length} Assets
                   </p>
                 </div>
@@ -473,7 +473,7 @@ export default function Portfolio() {
             {/* Allocation & Performance Row */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Allocation Card */}
-              <div className="rounded-2xl border border-card-border bg-card p-5 lg:col-span-5">
+              <div className="theme-card rounded-2xl border p-5 lg:col-span-5">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <Layers className="h-4 w-4 text-accent" />
                   <h2>Allocation</h2>
@@ -508,10 +508,10 @@ export default function Portfolio() {
                     )}
 
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
-                      <span className="max-w-full truncate text-xs font-bold tabular-nums text-white">
+                      <span className="max-w-full truncate text-xs font-bold tabular-nums text-foreground">
                         ₹{formatNumber(totalValue) ?? 0}
                       </span>
-                      <span className="mt-0.5 text-[10px] text-gray-400">
+                      <span className="mt-0.5 text-[10px] text-muted">
                         Total Value
                       </span>
                     </div>
@@ -520,7 +520,7 @@ export default function Portfolio() {
                   <ul className="w-full flex-1 space-y-2.5 text-xs">
                     {allocationList.map((asset) => (
                       <li key={asset.id} className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-2 text-gray-200">
+                        <span className="flex min-w-0 items-center gap-2 text-muted">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{ backgroundColor: asset.color }}
@@ -536,7 +536,7 @@ export default function Portfolio() {
                             {asset.id === "others" ? "Others" : asset.symbol.toUpperCase()}
                           </span>
                         </span>
-                        <span className="shrink-0 font-medium tabular-nums text-gray-300">
+                        <span className="shrink-0 font-medium tabular-nums text-muted">
                           {asset.formatedPercent}
                         </span>
                       </li>
@@ -546,7 +546,7 @@ export default function Portfolio() {
               </div>
 
               {/* Performance Card */}
-              <div className="flex flex-col rounded-2xl border border-card-border bg-card p-5 lg:col-span-7">
+              <div className="flex flex-col theme-card rounded-2xl border p-5 lg:col-span-7">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-semibold">
                     <BarChart3 className="h-4 w-4 text-accent" />
@@ -554,11 +554,11 @@ export default function Portfolio() {
                   </div>
 
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-gray-400">Total</span>
+                    <span className="text-muted">Total</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${
                         unrealizedPNL.percent === "N/A"
-                          ? "bg-card-hover text-gray-400"
+                          ? "bg-card-hover text-muted"
                           : unrealizedPNL.isPositive
                             ? "bg-gain/15 text-gain"
                             : "bg-loss/15 text-loss"
@@ -576,12 +576,12 @@ export default function Portfolio() {
             </div>
 
             {/* Holdings Table Card */}
-            <div className="rounded-2xl border border-card-border bg-card p-5">
+            <div className="theme-card rounded-2xl border p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <Layers className="h-4 w-4 text-accent" />
                   <h2 className="text-sm font-semibold">Holdings</h2>
-                  <span className="rounded-md border border-card-border bg-canvas/70 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-300">
+                  <span className="rounded-md border border-card-border bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-muted">
                     {holdings.length}
                   </span>
                 </div>
@@ -591,7 +591,7 @@ export default function Portfolio() {
               <div className="mt-4 overflow-x-auto scrollbar-hide">
                 <table className="w-full min-w-160 text-xs tabular-nums">
                   <thead>
-                    <tr className="border-b border-card-border text-left text-gray-400">
+                    <tr className="border-b border-divider text-left text-muted">
                       <th className="pb-3 font-medium">Asset</th>
                       <th className="pb-3 font-medium text-right">Amount</th>
                       <th className="pb-3 font-medium text-right">Avg. Price</th>
@@ -601,38 +601,38 @@ export default function Portfolio() {
                       <th className="pb-3 text-right font-medium" aria-label="Actions" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-card-border/70">
+                  <tbody className="divide-y divide-divider">
                     {holdings.map((holding) => (
                       <tr key={holding.tokenSymbol} className="hover-card">
                         <td className="py-2.5">
                           <div className="flex items-center gap-2.5">
                             <img className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold `} src={holding.imgUrl} />
 
-                            <span className="font-semibold text-white">
+                            <span className="font-semibold text-foreground">
                               {holding.tokenSymbol}
                             </span>
                           </div>
                         </td>
-                        <td className="py-2.5 text-right text-gray-200">
+                        <td className="py-2.5 text-right text-muted">
                           {holding.amount.toFixed(3)}
                         </td>
-                        <td className="py-2.5 text-right text-gray-200">
+                        <td className="py-2.5 text-right text-muted">
                           {holding.avgPrice.toFixed(3)}
                         </td>
-                        <td className="py-2.5 text-right text-gray-200">
+                        <td className="py-2.5 text-right text-muted">
                           {getformatedCurrentPriceByAddress(holding.tokenAddress)}
                         </td>
                         <td className={`py-2.5 text-right font-semibold ${getPNL(holding).pnlClass}`}>
                           {getPNL(holding).formatedPnlPercent}
                         </td>
-                        <td className="py-2.5 text-right font-semibold text-white">
+                        <td className="py-2.5 text-right font-semibold text-foreground">
                           {getTotalValue(holding.tokenAddress, holding.amount)}
                         </td>
                         <td className="py-2.5 text-right">
                           <button
                             type="button"
                             aria-label={`More actions for ${holding.tokenSymbol}`}
-                            className="rounded-md p-1 text-gray-400 hover:bg-card-hover hover:text-white"
+                            className="rounded-md p-1 text-muted hover:bg-card-hover hover:text-foreground"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
@@ -646,7 +646,7 @@ export default function Portfolio() {
           </div>
 
           {/* Right Column: Recent Transactions */}
-          <aside className="flex flex-col rounded-2xl border border-card-border bg-card p-5">
+          <aside className="flex flex-col theme-card rounded-2xl border p-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Clock className="h-4 w-4 text-accent" />
@@ -662,9 +662,9 @@ export default function Portfolio() {
               </button>
             </div>
 
-            <div className="mt-4 divide-y divide-card-border/70">
+            <div className="mt-4 divide-y divide-divider">
               {sortedTransactions.length === 0 ? (
-                <p className="py-8 text-center text-xs text-gray-400">
+                <p className="py-8 text-center text-xs text-muted">
                   No recent transactions yet.
                 </p>
               ) : (
@@ -702,7 +702,7 @@ export default function Portfolio() {
                                 alt={swapFromSymbol}
                                 className="size-4 shrink-0 rounded-full object-cover"
                               />
-                              <ArrowRight className="size-2.5 shrink-0 text-gray-300" />
+                              <ArrowRight className="size-2.5 shrink-0 text-muted" />
                               <img
                                 src={tx.kind === "Buy" ? tx.tokenImgUrl : tx.quoteTokenImgUrl}
                                 alt={swapToSymbol}
@@ -719,25 +719,25 @@ export default function Portfolio() {
                         </div>
 
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1 truncate text-[10px] font-semibold text-white">
+                          <div className="flex items-center gap-1 truncate text-[10px] font-semibold text-foreground">
                             {tx.type === "swap" ? (
                               <>
                                 <span>Swap {swapFromSymbol}</span>
-                                <MoveRight className="size-3 shrink-0 text-gray-300" />
+                                <MoveRight className="size-3 shrink-0 text-muted" />
                                 <span>{swapToSymbol}</span>
                               </>
                             ) : (
                               <span>{`${capitalise(tx.type)} ${tx.tokenSymbol.toUpperCase()}`}</span>
                             )}
                           </div>
-                          <p className="mt-0.5 truncate text-[11px] text-gray-400 tabular-nums">
+                          <p className="mt-0.5 truncate text-[11px] text-muted tabular-nums">
                             {getTxSubtitle(tx)}
                           </p>
                         </div>
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <p className="text-[11px] text-gray-400">
+                        <p className="text-[11px] text-muted">
                           {dayjs(tx.timestamp).format("MMM D, HH:mm")}
                         </p>
                         <p className={`mt-0.5 text-xs font-semibold tabular-nums ${txAmount.className}`}>

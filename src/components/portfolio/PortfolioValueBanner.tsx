@@ -93,7 +93,7 @@ export default function PortfolioValueBanner({
       <img
         src={bannerUrl}
         alt=""
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right"
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left & Middle: Value + Timeframe + Graph (~2/3 width) */}

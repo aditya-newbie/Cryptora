@@ -66,7 +66,7 @@ export function PoolSelector({ query, pools, networkId, isPoolPending, isPoolErr
                 networkId={resolvedNetworkId}
                 size={32}
               />
-              <span className="truncate text-sm font-semibold text-white/90">
+              <span className="truncate text-sm font-semibold text-foreground">
                 {pool.attributes.name}
               </span>
             </div>
@@ -82,10 +82,10 @@ export function PoolSelector({ query, pools, networkId, isPoolPending, isPoolErr
       })}
 
       <div className="grid grid-cols-12 gap-0.5 h-8">
-        <button className="col-span-5 rounded-lg border border-accent/40 px-4" type="button" onClick={handleBackToNetwork}>
+        <button className="col-span-5 rounded-lg border border-accent/40 px-4 text-foreground hover:bg-card-hover" type="button" onClick={handleBackToNetwork}>
           Back
         </button>
-        <button className="col-span-7 bg-accent/90 rounded-lg mx-2" type="submit">
+        <button className="col-span-7 bg-accent/90 text-white rounded-lg mx-2 hover:opacity-90" type="submit">
           Confirm
         </button>
       </div>

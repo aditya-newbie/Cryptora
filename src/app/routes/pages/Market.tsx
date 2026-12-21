@@ -70,17 +70,17 @@ export default function Market() {
 
 
   return (
-    <div className="font-body min-h-screen bg-canvas text-white">
+    <div className="font-body min-h-screen bg-canvas text-foreground">
       <div className="mx-auto max-w-350 px-3 py-4 sm:px-6">
         {/* ── Page Title ── */}
         <h1 className="text-3xl font-bold">Markets</h1>
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-muted">
           Explore and compare cryptocurrencies.
         </p>
 
         {/* ── Tab Pills ── */}
         <div className="mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
-          <label className="flex items-center gap-2 rounded-full border border-card px-4 py-2 text-sm text-gray-400 hover:text-white cursor-pointer has-checked:bg-accent has-checked:border-accent has-checked:text-white">
+          <label className="flex items-center gap-2 rounded-full border border-card-border bg-card px-4 py-2 text-sm text-muted hover:text-foreground cursor-pointer transition-colors has-checked:bg-accent has-checked:border-accent has-checked:text-white">
             <input
               type="radio"
               name="market-tab"
@@ -92,7 +92,7 @@ export default function Market() {
             <span>All Assets</span>
           </label>
 
-          <label className="flex items-center gap-2 rounded-full border border-card px-4 py-2 text-sm text-gray-400 hover:text-white cursor-pointer has-checked:bg-accent has-checked:border-accent has-checked:text-white">
+          <label className="flex items-center gap-2 rounded-full border border-card-border bg-card px-4 py-2 text-sm text-muted hover:text-foreground cursor-pointer transition-colors has-checked:bg-accent has-checked:border-accent has-checked:text-white">
             <input
               type="radio"
               name="market-tab"
@@ -105,7 +105,7 @@ export default function Market() {
             <span>Trending</span>
           </label>
 
-          <label className="flex items-center gap-2 rounded-full border border-card px-4 py-2 text-sm text-gray-400 hover:text-white cursor-pointer has-checked:bg-accent has-checked:border-accent has-checked:text-white">
+          <label className="flex items-center gap-2 rounded-full border border-card-border bg-card px-4 py-2 text-sm text-muted hover:text-foreground cursor-pointer transition-colors has-checked:bg-accent has-checked:border-accent has-checked:text-white">
             <input
               type="radio"
               name="market-tab"
@@ -118,7 +118,7 @@ export default function Market() {
             <span>Gainers</span>
           </label>
 
-          <label className="flex items-center gap-2 rounded-full border border-card px-4 py-2 text-sm text-gray-400 hover:text-white cursor-pointer has-checked:bg-accent has-checked:border-accent has-checked:text-white">
+          <label className="flex items-center gap-2 rounded-full border border-card-border bg-card px-4 py-2 text-sm text-muted hover:text-foreground cursor-pointer transition-colors has-checked:bg-accent has-checked:border-accent has-checked:text-white">
             <input
               type="radio"
               name="market-tab"
@@ -131,7 +131,7 @@ export default function Market() {
             <span>Losers</span>
           </label>
 
-          <label className="flex items-center gap-2 rounded-full border border-card px-4 py-2 text-sm text-gray-400 hover:text-white cursor-pointer has-checked:bg-accent has-checked:border-accent has-checked:text-white">
+          <label className="flex items-center gap-2 rounded-full border border-card-border bg-card px-4 py-2 text-sm text-muted hover:text-foreground cursor-pointer transition-colors has-checked:bg-accent has-checked:border-accent has-checked:text-white">
             <input
               type="radio"
               name="market-tab"
@@ -149,7 +149,7 @@ export default function Market() {
             onChange={setCategory}
             values={categoryFilters}
             placeholder="Category"
-            className="flex h-10 items-center justify-between gap-2.5 rounded-full border border-card bg-card px-4 py-2 text-sm text-gray-300 hover:text-white cursor-pointer transition-colors outline-none focus:border-accent"
+            className="flex h-10 items-center justify-between gap-2.5 rounded-full border border-card-border bg-card px-4 py-2 text-sm text-muted hover:text-foreground cursor-pointer transition-colors outline-none focus:border-accent"
             icons={true}
           />
         </div>
@@ -157,17 +157,17 @@ export default function Market() {
         {/* ── Search + Filter Bar ── */}
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {/* Search Input */}
-          <div className="flex w-full items-center gap-3 rounded-lg border border-card bg-card px-4 py-2.5 sm:min-w-64 sm:flex-1">
-            <Search className="h-4 w-4 text-gray-500" />
+          <div className="theme-card flex w-full items-center gap-3 rounded-lg border px-4 py-2.5 sm:min-w-64 sm:flex-1">
+            <Search className="h-4 w-4 text-subtle" />
             <input
               type="search"
               aria-label="Search assets"
               placeholder="Search assets (BTC, ETH, SOL...)"
               value={search}
               onChange={handleSearchChange}
-              className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-gray-500"
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-subtle"
             />
-            <span className="ml-auto rounded border border-card px-2 py-0.5 text-xs text-gray-500">Ctrl K</span>
+            <span className="ml-auto rounded border border-card-border bg-surface px-2 py-0.5 text-xs text-subtle">Ctrl K</span>
           </div>
 
           {/* Market Cap Dropdown */}

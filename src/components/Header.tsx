@@ -9,7 +9,11 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router";
 import { dbPromise } from "../db";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+
+interface HeaderProps {
+  setIsSettingsOpen: React.Dispatch<React.SetStateAction<boolean>>
+}
 
 interface NavLinkData {
   lable: string;
@@ -22,7 +26,7 @@ interface Connectivity {
   pool: string;
 }
 
-export function Header() {
+export function Header({ setIsSettingsOpen }: HeaderProps) {
   const [selectedConnectivity, setSelectedConnectivity] = useState<Connectivity>({
     network: "eth",
     pool: "eth_0x96c711603887913f45bc06de445cb1cbdee1bd73"
@@ -49,13 +53,9 @@ export function Header() {
     { lable: "Portfolio", to: "/portfolio", icon: Wallet, end: false },
   ]
 
-  function handleMobileNavChange() {
-    setIsMobileNavMenuOpen(prev => !prev)
-  }
-
   return (
-    <header className="font-body sticky top-0 z-50 w-full bg-canvas px-4 py-3 sm:px-6">
-      <div className="mx-auto flex max-w-350 items-center justify-between rounded-2xl border border-card bg-card px-4 py-2 sm:px-5 relative">
+    <header className="font-body sticky top-0 z-50 w-full overflow-x-clip bg-canvas px-4 py-3 sm:px-6">
+      <div className="theme-card mx-auto flex max-w-350 items-center justify-between rounded-2xl border px-4 py-2 sm:px-5 relative">
         {/* Left: Brand + Navigation */}
         <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide sm:gap-5">
           {/* Logo */}
@@ -95,7 +95,7 @@ export function Header() {
                 />
               </svg>
             </div>
-            <span className="text-base font-bold tracking-tight text-white sm:text-lg">
+            <span className="text-base font-bold tracking-tight text-foreground sm:text-lg">
               Cryptora
             </span>
           </div>
@@ -112,13 +112,13 @@ export function Header() {
                   to={navLink.to}
                   end={navLink.end}
                   className={({ isActive }) =>
-                    `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-card-hover text-white" : "text-gray-400 hover:text-white "
+                    `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-accent-soft text-accent" : "text-muted hover:text-foreground "
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <navLink.icon className={`h-4 w-4 ${isActive ? "text-accent" : "text-gray-400"}`} />
+                      <navLink.icon className={`h-4 w-4 ${isActive ? "text-accent" : "text-muted"}`} />
                       <span>{navLink.lable}</span>
                     </>
                   )}
@@ -134,7 +134,8 @@ export function Header() {
           <button
             type="button"
             aria-label="Settings"
-            className="hover-card flex h-9 w-9 items-center justify-center rounded-xl border border-card bg-card text-gray-400 transition-colors hover:text-white cursor-pointer"
+            className="hover-card flex h-9 w-9 items-center justify-center rounded-xl border border-card-border bg-surface/60 text-muted transition-colors hover:text-foreground cursor-pointer"
+            onClick={() => setIsSettingsOpen(prev => !prev)}
           >
             <Settings className="h-4 w-4" />
           </button>
@@ -143,8 +144,8 @@ export function Header() {
           <button
             type="button"
             aria-label="Settings"
-            className="flex hover-card flex h-9 w-9 items-center justify-center rounded-xl border border-card bg-card text-gray-400 transition-colors hover:text-white cursor-pointer sm:hidden"
-            onClick={handleMobileNavChange}
+            className="hover-card flex h-9 w-9 items-center justify-center rounded-xl border border-card-border bg-surface/60 text-muted transition-colors hover:text-foreground cursor-pointer sm:hidden"
+            onClick={() => setIsMobileNavMenuOpen(prev => !prev)}
           >
             <List className=" h-4 w-4 " />
           </button>
@@ -153,11 +154,10 @@ export function Header() {
         {/* Mobile Nav Menu */}
         <nav
           aria-hidden={!isMobileNavMenuOpen}
-          className={`absolute right-0 top-14 flex flex-col items-center gap-1 rounded-xl border border-accent/40 bg-card p-2 transition-all duration-200 ease-out sm:hidden ${
-            isMobileNavMenuOpen
-              ? "translate-x-0 opacity-100 pointer-events-auto"
-              : "translate-x-full opacity-0 pointer-events-none"
-          }`}
+          className={`theme-card absolute right-0 top-14 flex flex-col items-center gap-1 rounded-xl border border-accent/40 p-2 transition-all duration-200 ease-out sm:hidden ${isMobileNavMenuOpen
+            ? "translate-x-0 opacity-100 pointer-events-auto"
+            : "translate-x-full opacity-0 pointer-events-none"
+            }`}
         >
 
           {navLinks.map((navLink) => {
@@ -167,13 +167,13 @@ export function Header() {
                 to={navLink.to}
                 end={navLink.end}
                 className={({ isActive }) =>
-                  `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-card-hover text-white" : "text-gray-400 hover:text-white "
+                  `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-accent-soft text-accent" : "text-muted hover:text-foreground "
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <navLink.icon className={`h-4 w-4 ${isActive ? "text-accent" : "text-gray-400"}`} />
+                    <navLink.icon className={`h-4 w-4 ${isActive ? "text-accent" : "text-muted"}`} />
                     <span>{navLink.lable}</span>
                   </>
                 )}

@@ -45,19 +45,19 @@ export default function RecentTrades({
   }
 
   return (
-    <div className="xl:col-span-5 bg-card border border-card rounded-xl p-4 flex flex-col">
+    <div className="theme-card xl:col-span-5 border rounded-xl p-4 flex flex-col">
       <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-1.5 text-xs text-slate-200 font-medium">
+        <div className="flex items-center gap-1.5 text-xs text-foreground font-medium">
           <span>Recent Trades</span>
-          <Info className="w-3.5 h-3.5 text-slate-400" />
+          <Info className="w-3.5 h-3.5 text-subtle" />
         </div>
         <button
           type="button"
           onClick={cycleFilter}
-          className="cursor-pointer bg-canvas/70 border border-card hover-card rounded-lg px-2.5 py-1 text-xs flex items-center gap-1.5 text-slate-300"
+          className="cursor-pointer bg-surface border border-card-border hover-card rounded-lg px-2.5 py-1 text-xs flex items-center gap-1.5 text-muted hover:text-foreground"
         >
           <span>{capitalise(filter)}</span>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          <ChevronDown className="w-3.5 h-3.5 text-subtle" />
         </button>
       </div>
 
@@ -74,7 +74,7 @@ export default function RecentTrades({
         <div className="overflow-auto max-h-63 scrollbar-hide">
           <table className="w-full text-[11px] tabular-nums">
             <thead className="sticky top-0 bg-card">
-              <tr className="text-slate-400 border-b border-card text-left">
+              <tr className="text-subtle border-b border-divider text-left">
                 <th className="pb-2 font-medium">Time</th>
                 <th className="pb-2 font-medium">Type</th>
                 <th className="pb-2 font-medium text-right">
@@ -86,7 +86,7 @@ export default function RecentTrades({
                 <th className="pb-2 font-medium text-right">Value</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#222646]">
+            <tbody className="divide-y divide-divider">
               {filteredTrades.slice(0, 30).map((trade) => {
                 const isBuy = trade.attributes.kind === "buy";
                 const baseAmount = isBuy
@@ -98,7 +98,7 @@ export default function RecentTrades({
 
                 return (
                   <tr key={trade.id}>
-                    <td className="py-2 text-slate-300 whitespace-nowrap">
+                    <td className="py-2 text-muted whitespace-nowrap">
                       {dayjs(trade.attributes.block_timestamp).format("HH:mm:ss")}
                     </td>
                     <td

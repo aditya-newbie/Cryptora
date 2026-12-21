@@ -210,12 +210,12 @@ export default function AssetFiat({
 
   return (
     <form
-      className={`bg-card absolute top-12 right-0 z-30 w-72 border border-card-border rounded-xl p-3.5 shadow-2xl sm:right-12 ${isFiatOpen ? "visible" : "hidden"
+      className={`bg-popover absolute top-12 right-0 z-30 w-72 border border-card-border rounded-xl p-3.5 shadow-2xl sm:right-12 ${isFiatOpen ? "visible" : "hidden"
         }`}
       onSubmit={handleFiat}
       ref={fiatDropdownRef}
     >
-      <div className="text-slate-400 text-xs font-semibold flex items-center justify-between">
+      <div className="text-muted text-xs font-semibold flex items-center justify-between">
         <span>
           <ArrowLeftRight className="size-3 inline-block mr-2 -translate-y-[1px]" />
           Fiat {coin?.symbol.toUpperCase()}
@@ -227,24 +227,24 @@ export default function AssetFiat({
             setIsFiatOpen(false);
             setIsFiatNetworkOpen(false);
           }}
-          className="rounded p-0.5 text-slate-400 hover:text-white"
+          className="rounded p-0.5 text-muted hover:text-foreground"
         >
           <X className="size-3.5" />
         </button>
       </div>
-      <p className="text-[10px] text-slate-300 mt-2 text-right">
+      <p className="text-[10px] text-muted mt-2 text-right">
         {(input === "INR" || fiatSelectedNetwork) && `Current Balance: ${formatNumber(availableBalance) ?? 0} ${input}`}
       </p>
 
       <div className="relative mt-3">
-        <span className="absolute -top-2 left-1.5 z-10 text-slate-400 text-[10px] bg-card px-1">
+        <span className="absolute -top-2 left-1.5 z-10 text-muted text-[10px] bg-popover px-1">
           Network
         </span>
         <button
           type="button"
           disabled={!tokenNetworks?.length}
           onClick={() => setIsFiatNetworkOpen((prev) => !prev)}
-          className="flex w-full items-center justify-between border border-accent/40 rounded-md px-2 h-8 text-xs text-gray-200 transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full items-center justify-between border border-accent/40 bg-input rounded-md px-2 h-8 text-xs text-foreground transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className="flex min-w-0 items-center gap-1.5">
             {fiatSelectedNetwork && (
@@ -267,13 +267,13 @@ export default function AssetFiat({
             </span>
           </span>
           <ChevronDown
-            className={`ml-2 h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${showNetworkMenu ? "rotate-180" : ""
+            className={`ml-2 h-3.5 w-3.5 shrink-0 text-muted transition-transform ${showNetworkMenu ? "rotate-180" : ""
               }`}
           />
         </button>
 
         {showNetworkMenu && tokenNetworks && tokenNetworks.length > 0 && (
-          <div className="absolute left-0 right-0 top-9 z-40 max-h-40 overflow-auto rounded-lg border border-card-border bg-card p-1 shadow-xl scrollbar-thin scrollbar-thumb-slate-700/90">
+          <div className="absolute left-0 right-0 top-9 z-40 max-h-40 overflow-auto rounded-lg border border-card-border bg-popover p-1 shadow-xl scrollbar-thin scrollbar-thumb-accent/30">
             {tokenNetworks.map((network) => {
               const isSelected = fiatSelectedNetwork?.id === network.id;
 
@@ -286,8 +286,8 @@ export default function AssetFiat({
                     setIsFiatNetworkOpen(false);
                   }}
                   className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${isSelected
-                    ? "bg-accent/20 text-white"
-                    : "text-gray-200 hover:bg-card-hover hover:text-white"
+                    ? "bg-accent-soft text-accent font-medium"
+                    : "text-muted hover:bg-card-hover hover:text-foreground"
                     }`}
                 >
                   <NetworkIcon
@@ -312,10 +312,10 @@ export default function AssetFiat({
       </div>
 
       <div className="relative mt-4">
-        <span className="absolute -top-2 left-1.5 text-slate-400 text-[10px] bg-card px-1">
+        <span className="absolute -top-2 left-1.5 text-muted text-[10px] bg-popover px-1">
           Amount
         </span>
-        <div className="flex items-center justify-between border border-accent/40 rounded-md px-2 h-8 text-gray-200">
+        <div className="flex items-center justify-between border border-accent/40 bg-input rounded-md px-2 h-8 text-foreground">
           <input
             className="outline-0 h-full text-xs leading-none w-full min-w-0 bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             name="amount"
@@ -330,20 +330,20 @@ export default function AssetFiat({
       </div>
 
       <div className="border border-accent/60 rounded-full size-5 flex items-center justify-center mx-auto mt-2">
-        <ArrowDown className="size-3.5 text-gray-100 stroke-2" />
+        <ArrowDown className="size-3.5 text-foreground stroke-2" />
       </div>
 
       <div className="relative mt-2">
-        <span className="absolute -top-2 left-1.5 text-slate-400 text-[10px] bg-card px-1">
+        <span className="absolute -top-2 left-1.5 text-muted text-[10px] bg-popover px-1">
           You Receive
         </span>
-        <div className="flex items-center justify-between border border-accent/40 bg-accent/5 rounded-md px-2 h-8 text-gray-200 text-xs">
+        <div className="flex items-center justify-between border border-accent/40 bg-accent-soft/50 rounded-md px-2 h-8 text-foreground text-xs">
           <span className="truncate tabular-nums">{formatNumber(receiveAmount)}</span>
           <span className="ml-2 shrink-0">{output}</span>
         </div>
       </div>
 
-      <p className="flex items-center justify-between text-slate-300 text-[10px] mt-3">
+      <p className="flex items-center justify-between text-muted text-[10px] mt-3">
         <span>Rate:</span>
         <span className="tabular-nums">
           1 {coin?.symbol.toUpperCase()} = {coin?.market_data.current_price.inr ?? 0} INR
@@ -355,8 +355,8 @@ export default function AssetFiat({
           type="button"
           onClick={toggleRamp}
           className={`flex w-full items-center justify-center gap-1.5 rounded-md border py-1.5 transition-all duration-150 ${rampType === "on-ramp"
-            ? "border-accent/40 bg-accent/10 text-white hover:bg-accent/20"
-            : "border-card-border bg-canvas/70 text-gray-200 hover:bg-card-hover hover:text-white"
+            ? "border-accent/40 bg-accent-soft text-accent hover:bg-accent/20"
+            : "border-card-border bg-surface text-foreground hover:bg-card-hover"
             }`}
         >
           <ArrowLeftRight
@@ -367,7 +367,7 @@ export default function AssetFiat({
         </button>
 
         <button
-          className="w-full py-1.5 bg-accent hover:opacity-90 rounded-md transition duration-150 disabled:cursor-not-allowed"
+          className="w-full py-1.5 bg-accent text-white hover:opacity-90 rounded-md transition duration-150 disabled:cursor-not-allowed disabled:opacity-50"
           type="submit"
           disabled={
             isFiatSubmitting ||

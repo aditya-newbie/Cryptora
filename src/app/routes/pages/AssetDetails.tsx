@@ -79,7 +79,7 @@ export default function AssetDetails() {
 
   function changeBadgeClass(change: number | null | undefined) {
     if (change == null) {
-      return "bg-gray-500/15 text-gray-400";
+      return "bg-gray-500/15 text-subtle";
     }
 
     return change < 0 ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain";
@@ -97,23 +97,23 @@ export default function AssetDetails() {
   )
 
   return (
-    <main className="min-h-screen bg-canvas px-3 pb-7 text-white sm:px-6">
+    <main className="min-h-screen bg-canvas px-3 pb-7 text-foreground sm:px-6">
       <div className="mx-auto max-w-350">
-        <div className="flex h-7 items-center gap-2 text-[10px] text-gray-400">
+        <div className="flex h-7 items-center gap-2 text-[10px] text-subtle">
           <span className="text-accent">⌃ Markets</span>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-gray-200">
+          <span className="text-muted">
             {coin?.name} ({coin?.symbol.toUpperCase()})
           </span>
         </div>
 
-        <section className="flex min-h-18 flex-wrap items-center justify-between gap-y-3 rounded-xl border border-card-border bg-card px-3 py-2.5 sm:px-4">
+        <section className="theme-card flex min-h-18 flex-wrap items-center justify-between gap-y-3 rounded-xl border px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
             <img className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" src={coinDetail?.data?.image.large} />
 
             <div className="min-w-0">
               <h1 className="text-lg font-bold">{coin?.name}</h1>
-              <p className="text-[10px] text-gray-300">
+              <p className="text-[10px] text-muted">
                 {coin?.symbol.toUpperCase()}
                 <span className="mx-1">•</span>
                 Rank #{marketData?.market_cap_rank}
@@ -139,15 +139,15 @@ export default function AssetDetails() {
               <p className={`mt-1 inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${changeBadgeClass(marketData?.price_change_percentage_24h)}`}>
                 {formatSignedNumber(marketData?.price_change_24h)} (
                 {formatSignedNumber(marketData?.price_change_percentage_24h)}%)
-                <span className="ml-1 font-normal text-gray-300">24h</span>
+                <span className="ml-1 font-normal text-muted">24h</span>
               </p>
             </div>
           </div>
 
-          <div className="hidden items-center gap-7 rounded-xl border border-card-border bg-canvas/60 px-5 py-2 sm:flex lg:gap-9 lg:px-6">
+          <div className="hidden items-center gap-7 rounded-xl border border-card-border bg-surface/70 px-5 py-2 sm:flex lg:gap-9 lg:px-6">
             {priceChangeTimeframes.map(({ label, value }) => (
               <div key={label} className="min-w-17 text-center">
-                <p className="text-[11px] text-gray-300">{label}</p>
+                <p className="text-[11px] text-muted">{label}</p>
                 <p className={`mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${changeBadgeClass(value)}`}>
                   {formatSignedNumber(value)}%
                 </p>
@@ -159,8 +159,8 @@ export default function AssetDetails() {
             <button
               type="button"
               className={`flex h-9 min-w-24 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition hover:opacity-90 ${tokenNetworks
-                ? "bg-accent"
-                : "bg-purple-900/20 text-slate-400/50"
+                ? "bg-accent text-white"
+                : "bg-accent/15 text-subtle"
                 }`}
               onClick={() => {
                 setIsSwapOpen(prev => !prev);
@@ -182,7 +182,7 @@ export default function AssetDetails() {
 
             <button
               type="button"
-              className="hover-card flex h-9 min-w-26 items-center justify-center gap-1.5 rounded-lg border border-card-border bg-card-hover/60 px-4 text-xs font-semibold text-gray-200 transition hover:text-white"
+              className="hover-card flex h-9 min-w-26 items-center justify-center gap-1.5 rounded-lg border border-card-border bg-surface px-4 text-xs font-semibold text-foreground transition"
               onClick={() => {
                 setIsFiatOpen(prev => !prev);
                 setIsSwapOpen(false)
@@ -204,14 +204,14 @@ export default function AssetDetails() {
             <button
               type="button"
               aria-label="Add to watchlist"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent text-gray-200"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent text-foreground"
             >
               <Star className="h-4 w-4" />
             </button>
             <button
               type="button"
               aria-label="Share"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-card-border text-gray-200"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-card-border text-foreground"
             >
               <Share2 className="h-4 w-4" />
             </button>
@@ -224,26 +224,26 @@ export default function AssetDetails() {
             timeSpans={timeSpans}
           />
 
-          <aside className="rounded-xl border border-card-border bg-card p-3 sm:p-4">
+          <aside className="theme-card rounded-xl border p-3 sm:p-4">
             <h2 className="text-sm font-bold">Market Statistics</h2>
             <div className="mt-1.5">
-              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
-                <span className="flex items-center gap-2 text-gray-200">
+              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
+                <span className="flex items-center gap-2 text-muted">
                   <CircleDot className="size-3 shrink-0" />
                   Market Cap
-                  <Info className="h-2.5 w-2.5 text-gray-500" />
+                  <Info className="h-2.5 w-2.5 text-subtle" />
                 </span>
                 <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.market_cap.inr)}</span>
               </div>
-              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
-                <span className="flex items-center gap-2 text-gray-200">
+              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
+                <span className="flex items-center gap-2 text-muted">
                   <Coins className="size-3 shrink-0" />
                   Fully Diluted Valuation
                 </span>
                 <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.fully_diluted_valuation.inr)}</span>
               </div>
-              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
-                <span className="flex items-center gap-2 text-gray-200">
+              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
+                <span className="flex items-center gap-2 text-muted">
                   <Wallet className="h-3 w-3 shrink-0" />
                   24h Volume
                 </span>
@@ -252,22 +252,22 @@ export default function AssetDetails() {
 
               <div className="my-1 border-t border-card-border" />
 
-              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
-                <span className="flex items-center gap-2 text-gray-200">
+              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
+                <span className="flex items-center gap-2 text-muted">
                   <CircleDot className="h-3 w-3 shrink-0" />
                   Circulating Supply
                 </span>
                 <span className="shrink-0">{formatMatricPrefix(coinDetail?.data?.market_data.circulating_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
-              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
-                <span className="flex items-center gap-2 text-gray-200">
+              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
+                <span className="flex items-center gap-2 text-muted">
                   <CircleDot className="h-3 w-3 shrink-0" />
                   Total Supply
                 </span>
                 <span>{formatMatricPrefix(coinDetail?.data?.market_data.total_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
-              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-card-border/70 text-[12px]">
-                <span className="flex items-center gap-2 text-gray-200">
+              <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
+                <span className="flex items-center gap-2 text-muted">
                   <Coins className="h-3 w-3 shrink-0" />
                   Max Supply
                 </span>
@@ -277,10 +277,10 @@ export default function AssetDetails() {
               <div className="my-2 border-t border-card-border" />
 
               <div className="flex mb-1.5 min-h-[22px] items-center justify-between gap-2 text-[14px]">
-                <span className="flex items-center gap-2 text-gray-200">
+                <span className="flex items-center gap-2 text-muted">
                   <ArrowUpRight className="h-3 w-3" />
                   All-Time High
-                  <Info className="h-2.5 w-2.5 text-gray-500" />
+                  <Info className="h-2.5 w-2.5 text-subtle" />
                 </span>
                 <span>
                   ₹{marketData?.ath.inr}{" "}
@@ -290,7 +290,7 @@ export default function AssetDetails() {
                 </span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 text-[14px]">
-                <span className="flex items-center gap-2 text-gray-200">
+                <span className="flex items-center gap-2 text-muted">
                   <ArrowDownRight className="h-3 w-3" />
                   All-Time Low
                 </span>
@@ -305,7 +305,7 @@ export default function AssetDetails() {
           </aside>
         </section>
 
-        <section className="mt-2.5 rounded-xl border border-card-border bg-card p-3 sm:p-4">
+        <section className="mt-2.5 theme-card rounded-xl border p-3 sm:p-4">
           <h2 className="text-sm font-bold">Technical &amp; Market Activity</h2>
           <div className="mt-2 grid grid-cols-1 gap-2.5 md:grid-cols-2">
             <TreadingVolume coinId={coinId} timeSpans={timeSpans} />
@@ -313,41 +313,41 @@ export default function AssetDetails() {
           </div>
         </section>
 
-        <section className="mt-2.5 rounded-xl border border-card-border bg-card p-3 sm:p-4">
+        <section className="mt-2.5 theme-card rounded-xl border p-3 sm:p-4">
           <h2 className="text-base font-bold">About {coin?.name}</h2>
           <div className="mt-1.5 grid gap-4 text-[10px] sm:grid-cols-[1.15fr_1fr_0.7fr]">
             <Description description={coinDetail?.data?.description.en ?? ''} />
 
             <div className="space-y-0.5 sm:border-r sm:border-card-border sm:pr-4">
-              <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                <Globe className="h-3 w-3 shrink-0 text-gray-400" />
-                <span className="w-20 shrink-0 text-gray-200">Website</span>
-                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.homepage[0]} target="_blank" rel="noreferrer">
+              <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                <Globe className="h-3 w-3 shrink-0 text-subtle" />
+                <span className="w-20 shrink-0 text-muted">Website</span>
+                <a className="truncate text-accent underline" href={coinDetail?.data?.links.homepage[0]} target="_blank" rel="noreferrer">
                   {coinDetail?.data?.links.homepage[0]}
                 </a>
               </div>
-              <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                <Blocks className="h-3 w-3 shrink-0 text-gray-400" />
-                <span className="w-20 shrink-0 text-gray-200">Whitepaper</span>
-                <a className="truncate text-purple-300 underline" href={coinDetail?.data?.links.whitepaper} target="_blank" rel="noreferrer">
+              <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                <Blocks className="h-3 w-3 shrink-0 text-subtle" />
+                <span className="w-20 shrink-0 text-muted">Whitepaper</span>
+                <a className="truncate text-accent underline" href={coinDetail?.data?.links.whitepaper} target="_blank" rel="noreferrer">
                   {coinDetail?.data?.links.whitepaper}
                 </a>
               </div>
-              <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
-                <span className="w-20 shrink-0 text-gray-200">Blockchain</span>
-                <a className="min-w-0 flex-1 truncate text-purple-300 underline" href={coinDetail?.data?.links.blockchain_site[0]} target="_blank" rel="noreferrer">
+              <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                <CircleDot className="h-3 w-3 shrink-0 text-subtle" />
+                <span className="w-20 shrink-0 text-muted">Blockchain</span>
+                <a className="min-w-0 flex-1 truncate text-accent underline" href={coinDetail?.data?.links.blockchain_site[0]} target="_blank" rel="noreferrer">
                   {coinDetail?.data?.links.blockchain_site[0]}
                 </a>
               </div>
-              <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                <CalendarDays className="h-3 w-3 shrink-0 text-gray-400" />
-                <span className="w-20 shrink-0 text-gray-200">Genesis Date</span>
-                <span className="truncate text-purple-300">{coinDetail?.data?.genesis_date}</span>
+              <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                <CalendarDays className="h-3 w-3 shrink-0 text-subtle" />
+                <span className="w-20 shrink-0 text-muted">Genesis Date</span>
+                <span className="truncate text-accent">{coinDetail?.data?.genesis_date}</span>
               </div>
               <div className="flex min-h-5 flex-wrap items-center gap-2">
-                <Link2 className="h-3 w-3 shrink-0 text-gray-400" />
-                <span className="w-20 shrink-0 text-gray-200">Categories</span>
+                <Link2 className="h-3 w-3 shrink-0 text-subtle" />
+                <span className="w-20 shrink-0 text-muted">Categories</span>
                 {coinDetail?.data?.categories[1] && (
                   <span className="min-h-[18px] min-w-10 rounded-full border border-card-border px-2 py-0.5 text-[9px]">
                     {coinDetail.data.categories[1]}
@@ -364,25 +364,25 @@ export default function AssetDetails() {
             <div>
               <h3 className="font-medium">Community</h3>
               <div className="mt-1 space-y-0.5">
-                <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                  <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
-                  <span className="w-14 shrink-0 text-gray-200">X</span>
-                  <span className="truncate text-purple-300">{coinDetail?.data?.links.twitter_screen_name}</span>
+                <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                  <CircleDot className="h-3 w-3 shrink-0 text-subtle" />
+                  <span className="w-14 shrink-0 text-muted">X</span>
+                  <span className="truncate text-accent">{coinDetail?.data?.links.twitter_screen_name}</span>
                 </div>
-                <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                  <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
-                  <span className="w-14 shrink-0 text-gray-200">Reddit</span>
-                  <a href={coinDetail?.data?.links.subreddit_url ?? ""} target="_blank" rel="noreferrer" className="truncate text-purple-300">{coinDetail?.data?.links.subreddit_url}</a>
+                <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                  <CircleDot className="h-3 w-3 shrink-0 text-subtle" />
+                  <span className="w-14 shrink-0 text-muted">Reddit</span>
+                  <a href={coinDetail?.data?.links.subreddit_url ?? ""} target="_blank" rel="noreferrer" className="truncate text-accent">{coinDetail?.data?.links.subreddit_url}</a>
                 </div>
-                <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                  <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
-                  <span className="w-14 shrink-0 text-gray-200">GitHub</span>
-                  <a href={coinDetail.data?.links.repos_url.github[0] ?? ""} target="_blank" rel="noreferrer" className="truncate text-purple-300">{coinDetail.data?.links.repos_url.github[0]}</a>
+                <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                  <CircleDot className="h-3 w-3 shrink-0 text-subtle" />
+                  <span className="w-14 shrink-0 text-muted">GitHub</span>
+                  <a href={coinDetail.data?.links.repos_url.github[0] ?? ""} target="_blank" rel="noreferrer" className="truncate text-accent">{coinDetail.data?.links.repos_url.github[0]}</a>
                 </div>
-                <div className="flex min-h-5 items-center gap-2 border-b border-card-border/70">
-                  <CircleDot className="h-3 w-3 shrink-0 text-gray-400" />
-                  <span className="w-14 shrink-0 text-gray-200">Telegram</span>
-                  <span className="truncate text-purple-300">{coinDetail?.data?.links.telegram_channel_identifier}</span>
+                <div className="flex min-h-5 items-center gap-2 border-b border-divider">
+                  <CircleDot className="h-3 w-3 shrink-0 text-subtle" />
+                  <span className="w-14 shrink-0 text-muted">Telegram</span>
+                  <span className="truncate text-accent">{coinDetail?.data?.links.telegram_channel_identifier}</span>
                 </div>
               </div>
             </div>
