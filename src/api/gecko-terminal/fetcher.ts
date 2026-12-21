@@ -109,6 +109,8 @@ export async function fetchSelectedPools(
   return pools;
 }
 
+let previousTimeFrame: string | undefined
+
 export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'): Promise<OhlcvResponse> {
 
   while (!useRequestCountStore.getState().canMakeRequest(1)) {
@@ -119,12 +121,15 @@ export async function fetchOHLCVData(networkId: string, poolAddress: string, tim
 
   const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, { signal })
 
-  useTradeStore.getState().setCanExecuteTrade(true);
+  if (previousTimeFrame === undefined || previousTimeFrame === timeframe.name) {
+    useTradeStore.getState().setCanExecuteTrade(true);
+  }
   useRequestCountStore.getState().addRequest();
 
   if (!res.ok) {
     throw new ApiError("Failed to fetch OHLCV data", res.status);
   }
+  previousTimeFrame = timeframe.name
 
   return res.json();
 }
