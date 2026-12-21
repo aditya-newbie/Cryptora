@@ -1,5 +1,5 @@
 import type { IDBPTransaction, StoreNames } from "idb";
-import { dbPromise, type CryptoraDB, type Holding, type RecentPool, type Users } from "../db";
+import { dbPromise, type CryptoraDB, type Holding, type RecentPool, type Users, type WatchlistItem } from "../db";
 import type { Pool, Token } from "../types/Trading";
 import { useMarketStore } from "@/stores/market-store";
 
@@ -173,4 +173,41 @@ export async function addFiatTransaction(
   });
 
   await savePortfolioSnapshot(tx, now);
+}
+
+export async function getWatchlist(): Promise<WatchlistItem[]> {
+  const db = await dbPromise;
+  const items = await db.getAll("watchlist");
+  return items.sort((a, b) => b.addedAt - a.addedAt);
+}
+
+export async function toggleWatchlistItem(
+  item: WatchlistItem
+): Promise<{ added: boolean; items: WatchlistItem[] }> {
+  const db = await dbPromise;
+  const tx = db.transaction("watchlist", "readwrite");
+  const existing = await tx.store.get(item.key);
+
+  let added = false;
+  if (existing) {
+    await tx.store.delete(item.key);
+  } else {
+    await tx.store.put(item);
+    added = true;
+  }
+
+  const items = (await tx.store.getAll()).sort((a, b) => b.addedAt - a.addedAt);
+  await tx.done;
+
+  return { added, items };
+}
+
+export async function removeFromWatchlist(key: string): Promise<WatchlistItem[]> {
+  const db = await dbPromise;
+  const tx = db.transaction("watchlist", "readwrite");
+  await tx.store.delete(key);
+  const items = (await tx.store.getAll()).sort((a, b) => b.addedAt - a.addedAt);
+  await tx.done;
+
+  return items;
 }

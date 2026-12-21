@@ -4,6 +4,7 @@ import {
   SlidersHorizontal,
   Wallet,
   Settings,
+  Star,
   type LucideIcon,
   List,
 } from "lucide-react";
@@ -51,6 +52,7 @@ export function Header({ setIsSettingsOpen }: HeaderProps) {
     { lable: "Market", to: "/market", icon: BarChart3, end: false },
     { lable: "Trading", to: `/trade?network=${selectedConnectivity?.network}&pool=${selectedConnectivity?.pool}`, icon: SlidersHorizontal, end: false },
     { lable: "Portfolio", to: "/portfolio", icon: Wallet, end: false },
+    { lable: "Watchlist", to: "/watchlist", icon: Star, end: false },
   ]
 
   return (

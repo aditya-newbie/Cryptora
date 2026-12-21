@@ -30,6 +30,7 @@ import Pending from "@/components/Pending";
 import ErrorState from "@/components/ErrorState";
 import { getErrorMessage } from "@/utils/api-error";
 import AssetFiat from "@/components/asset-details/AssetFiat";
+import useWatchlist from "@/hooks/useWatchlist";
 
 export interface TimeSpan {
   time: string,
@@ -56,6 +57,8 @@ export default function AssetDetails() {
   const swapButtonRef = useRef<HTMLButtonElement>(null);
 
   const coinDetail = useQuery(coinDetailQuery(coinId));
+  const { isInWatchlist, toggleItem } = useWatchlist();
+  const isWatchlisted = isInWatchlist(coinId);
 
   useEventListener<MouseEvent>("mousedown", (event) => {
     if ((!swapDropdownRef.current?.contains(event.target as Node)) && (!swapButtonRef.current?.contains(event.target as Node))) {
@@ -203,10 +206,31 @@ export default function AssetDetails() {
 
             <button
               type="button"
-              aria-label="Add to watchlist"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent text-foreground"
+              aria-label={isWatchlisted ? "Remove from watchlist" : "Add to watchlist"}
+              aria-pressed={isWatchlisted}
+              onClick={() => {
+                if (!coin) return;
+                toggleItem({
+                  key: coin.id,
+                  kind: "coin",
+                  addedAt: Date.now(),
+                  coinId: coin.id,
+                  name: coin.name,
+                  symbol: coin.symbol,
+                  image: coin.image.large || coin.image.small,
+                  priceInr: marketData?.current_price.inr ?? undefined,
+                  change24h: marketData?.price_change_percentage_24h ?? undefined,
+                  marketCapInr: marketData?.market_cap.inr ?? undefined,
+                  volume24hInr: marketData?.total_volume.inr ?? undefined,
+                });
+              }}
+              className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+                isWatchlisted
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-accent text-foreground hover-card"
+              }`}
             >
-              <Star className="h-4 w-4" />
+              <Star className={`h-4 w-4 ${isWatchlisted ? "fill-accent" : ""}`} />
             </button>
             <button
               type="button"

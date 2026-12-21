@@ -1,4 +1,4 @@
-import { ResponsiveContainer, LineChart, Line, CartesianGrid, YAxis, XAxis, Tooltip, Bar, BarChart } from "recharts";
+import { ResponsiveContainer, AreaChart, Area, LineChart, Line, CartesianGrid, YAxis, XAxis, Tooltip, Bar, BarChart } from "recharts";
 import dayjs from "dayjs"
 import { getPriceTicks, getTimeTicks } from "@/utils/format";
 import type { TimeSpan } from "@/app/routes/pages/AssetDetails";
@@ -45,6 +45,8 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
   const marketTrendData = (activePrimaryChart === "Price" ? marketChart.data?.price : marketChart.data?.market_caps) ?? []
   const time = timeSpans.find(timeSpan => timeSpan.days === activeTimeSpan)?.time;
   const gain = marketTrendData[0]?.price < marketTrendData[marketTrendData.length - 1]?.price
+  const strokeColor = gain ? "#059669" : "#E11D48"
+  const gradientId = gain ? "marketTrendGainGradient" : "marketTrendLossGradient"
 
   function handleChartChange(event: React.ChangeEvent<HTMLInputElement>) {
     setActivePrimaryChart(event.target.value)
@@ -115,7 +117,13 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
 
       <div className="mt-1 h-50 sm:h-[250px]">
         <ResponsiveContainer>
-          <LineChart data={marketTrendData}>
+          <AreaChart data={marketTrendData}>
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={strokeColor} stopOpacity={isLight ? 0.28 : 0.35} />
+                <stop offset="100%" stopColor={strokeColor} stopOpacity={0} />
+              </linearGradient>
+            </defs>
             <CartesianGrid
               vertical={false}
               stroke={gridColor}
@@ -176,6 +184,7 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
             />
             <YAxis
               type="number"
+              domain={["dataMin", "dataMax"]}
               tick={{ fill: tickColor, fontSize: 12 }}
               ticks={getPriceTicks(marketTrendData)}
               tickFormatter={(price) => {
@@ -198,14 +207,13 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
             />
 
 
-            <Line
+            <Area
               type="linear"
               dataKey="price"
-
-              stroke={
-                gain ? "#059669" : "#E11D48"
-              }
+              stroke={strokeColor}
               strokeWidth={2}
+              fill={`url(#${gradientId})`}
+              baseValue="dataMin"
               dot={false}
               activeDot={{
                 r: 5,
@@ -216,7 +224,7 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
               isAnimationActive={true}
               animationDuration={600}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>

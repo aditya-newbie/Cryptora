@@ -20,6 +20,7 @@ import { getErrorMessage } from "@/utils/api-error";
 import TradeChart from "@/components/trading/TradeChart";
 import { PoolInfo } from "@/components/trading/PoolInfo";
 import RecentTrades from "@/components/trading/RecentTrades";
+import useWatchlist from "@/hooks/useWatchlist";
 
 const emptyPool: Pool = {
   id: "",
@@ -151,6 +152,13 @@ export default function TrendingTerminal() {
   const inrRate = rateData?.rates?.INR;
   const baseToken = included?.baseToken;
   const quoteToken = included?.quoteToken;
+  const { isInWatchlist, toggleItem } = useWatchlist();
+  const watchlistKey = baseToken?.attributes.coingecko_coin_id
+    ? baseToken.attributes.coingecko_coin_id
+    : selectedNetworkId && baseToken?.attributes.address
+      ? `${selectedNetworkId}:${baseToken.attributes.address.toLowerCase()}`
+      : undefined;
+  const isWatchlisted = isInWatchlist(watchlistKey);
   const dex = included?.dex ?? {
     id: "",
     type: "dex",
@@ -249,9 +257,41 @@ export default function TrendingTerminal() {
 
                   <button
                     type="button"
-                    className="p-2 rounded-lg border border-card-border hover-card text-muted"
+                    aria-label={isWatchlisted ? "Remove from watchlist" : "Add to watchlist"}
+                    aria-pressed={isWatchlisted}
+                    onClick={() => {
+                      if (!baseToken || !watchlistKey) return;
+                      const priceUsd = Number(currentPool.attributes.base_token_price_usd);
+                      const marketCapUsd = Number(currentPool.attributes.market_cap_usd);
+                      const volume24hUsd = Number(currentPool.attributes.volume_usd.h24);
+                      const change24hNum = Number(currentPool.attributes.price_change_percentage.h24);
+                      const hasRate = typeof inrRate === "number" && Number.isFinite(inrRate);
+
+                      toggleItem({
+                        key: watchlistKey,
+                        kind: baseToken.attributes.coingecko_coin_id ? "coin" : "pool",
+                        addedAt: Date.now(),
+                        coinId: baseToken.attributes.coingecko_coin_id ?? undefined,
+                        networkId: selectedNetworkId ?? undefined,
+                        poolId: selectedPoolId ?? undefined,
+                        poolAddress: currentPool.attributes.address || undefined,
+                        tokenAddress: baseToken.attributes.address || undefined,
+                        name: baseToken.attributes.name,
+                        symbol: baseToken.attributes.symbol,
+                        image: baseToken.attributes.image_url ?? "",
+                        priceInr: hasRate && Number.isFinite(priceUsd) ? priceUsd * inrRate : undefined,
+                        change24h: Number.isFinite(change24hNum) ? change24hNum : undefined,
+                        marketCapInr: hasRate && Number.isFinite(marketCapUsd) && marketCapUsd > 0 ? marketCapUsd * inrRate : undefined,
+                        volume24hInr: hasRate && Number.isFinite(volume24hUsd) && volume24hUsd > 0 ? volume24hUsd * inrRate : undefined,
+                      });
+                    }}
+                    className={`p-2 rounded-lg border transition hover-card ${
+                      isWatchlisted
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-card-border text-muted"
+                    }`}
                   >
-                    <Star className="w-4 h-4" />
+                    <Star className={`w-4 h-4 ${isWatchlisted ? "fill-accent" : ""}`} />
                   </button>
                 </div>
 

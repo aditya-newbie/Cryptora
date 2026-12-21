@@ -32,6 +32,7 @@ const FEATURED_BANNERS: BannerItem[] = [
   { id: "featured-4", url: "/Banners/banner4.jpg" },
   { id: "featured-5", url: "/Banners/banner5.jpg" },
   { id: "featured-6", url: "/Banners/banner6.jpg" },
+  { id: "featured-7", url: "/Banners/banner-light-1.jpeg" },
 ];
 
 export default function Portfolio() {

@@ -8,6 +8,7 @@ import Market from "./routes/pages/Market";
 import AssetDetails from "./routes/pages/AssetDetails";
 import Trading from "./routes/pages/Trading";
 import Portfolio from "./routes/pages/Portfolio";
+import Watchlist from "./routes/pages/Watchlist";
 
 
 const router = createBrowserRouter([
@@ -43,7 +44,11 @@ const router = createBrowserRouter([
           {
             path: "/portfolio",
             Component: Portfolio,
-          }
+          },
+          {
+            path: "/watchlist",
+            Component: Watchlist,
+          },
         ]
       },
     ]

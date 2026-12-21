@@ -2,7 +2,7 @@ import type { BannerItem, PortfolioSnapshot } from "@/db";
 import { formatNumber, formatSignedNumber } from "@/utils/format";
 import { Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
-import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
 interface PortfolioValueBannerProps {
   totalValue: number;
@@ -72,7 +72,7 @@ export default function PortfolioValueBanner({
   setIsBannerDialogOpen,
 }: PortfolioValueBannerProps) {
   const [selectedTimespan, setSelectedTimespan] = useState(timespans[5]);
-  const [isPortfolioValueVisible, setIsPortfolioValueVisible] = useState(true);
+  const [isPortfolioValueVisible, setIsPortfolioValueVisible] = useState(false);
 
 
   function handleTimespanChange(event: ChangeEvent<HTMLInputElement>) {
@@ -180,10 +180,16 @@ export default function PortfolioValueBanner({
                   }`}
               >
                 <ResponsiveContainer width="100%" height="100%" >
-                  <LineChart
+                  <AreaChart
                     data={selectedPorfolioSnapshots}
                     margin={{ top: 8, right: 10, bottom: 8, left: 10 }}
                   >
+                    <defs>
+                      <linearGradient id="portfolioValueGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.35} />
+                        <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
                     <XAxis
                       dataKey="timestamp"
                       type="number"
@@ -191,17 +197,19 @@ export default function PortfolioValueBanner({
                       hide
                     />
                     <YAxis domain={["dataMin", "dataMax"]} hide />
-                    <Line
+                    <Area
                       type="linear"
                       dataKey="value"
                       stroke="#8B5CF6"
                       strokeWidth={2}
+                      fill="url(#portfolioValueGradient)"
+                      baseValue="dataMin"
                       dot={false}
                       activeDot={false}
                       isAnimationActive={true}
                       animationDuration={600}
                     />
-                  </LineChart>
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
