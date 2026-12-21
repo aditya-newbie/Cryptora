@@ -5,6 +5,7 @@ import {
   Wallet,
   Settings,
   type LucideIcon,
+  List,
 } from "lucide-react";
 import { NavLink } from "react-router";
 import { dbPromise } from "../db";
@@ -26,6 +27,7 @@ export function Header() {
     network: "eth",
     pool: "eth_0x96c711603887913f45bc06de445cb1cbdee1bd73"
   })
+  const [isMobileNavMenuOpen, setIsMobileNavMenuOpen] = useState(false)
 
   useEffect(() => {
     async function loadSelectedConnectivity() {
@@ -47,10 +49,13 @@ export function Header() {
     { lable: "Portfolio", to: "/portfolio", icon: Wallet, end: false },
   ]
 
+  function handleMobileNavChange() {
+    setIsMobileNavMenuOpen(prev => !prev)
+  }
 
   return (
     <header className="font-body sticky top-0 z-50 w-full bg-canvas px-4 py-3 sm:px-6">
-      <div className="mx-auto flex max-w-350 items-center justify-between rounded-2xl border border-card bg-card px-4 py-2 sm:px-5">
+      <div className="mx-auto flex max-w-350 items-center justify-between rounded-2xl border border-card bg-card px-4 py-2 sm:px-5 relative">
         {/* Left: Brand + Navigation */}
         <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide sm:gap-5">
           {/* Logo */}
@@ -99,7 +104,7 @@ export function Header() {
           <div className="h-5 w-px shrink-0 bg-card-border" />
 
           {/* Nav Links */}
-          <nav className="flex items-center gap-1 sm:gap-2">
+          <nav className="hidden items-center gap-1 sm:flex">
             {navLinks.map((navLink) => {
               return (
                 <NavLink
@@ -107,7 +112,7 @@ export function Header() {
                   to={navLink.to}
                   end={navLink.end}
                   className={({ isActive }) =>
-                    `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${isActive ? "bg-card-hover text-white" : "text-gray-400 hover:text-white"
+                    `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-card-hover text-white" : "text-gray-400 hover:text-white "
                     }`
                   }
                 >
@@ -133,7 +138,50 @@ export function Header() {
           >
             <Settings className="h-4 w-4" />
           </button>
+
+          <div className=" flex h-5 w-px bg-card-border sm:hidden" />
+          <button
+            type="button"
+            aria-label="Settings"
+            className="flex hover-card flex h-9 w-9 items-center justify-center rounded-xl border border-card bg-card text-gray-400 transition-colors hover:text-white cursor-pointer sm:hidden"
+            onClick={handleMobileNavChange}
+          >
+            <List className=" h-4 w-4 " />
+          </button>
         </div>
+
+        {/* Mobile Nav Menu */}
+        <nav
+          aria-hidden={!isMobileNavMenuOpen}
+          className={`absolute right-0 top-14 flex flex-col items-center gap-1 rounded-xl border border-accent/40 bg-card p-2 transition-all duration-200 ease-out sm:hidden ${
+            isMobileNavMenuOpen
+              ? "translate-x-0 opacity-100 pointer-events-auto"
+              : "translate-x-full opacity-0 pointer-events-none"
+          }`}
+        >
+
+          {navLinks.map((navLink) => {
+            return (
+              <NavLink
+                key={navLink.lable}
+                to={navLink.to}
+                end={navLink.end}
+                className={({ isActive }) =>
+                  `hover-card flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-card-hover text-white" : "text-gray-400 hover:text-white "
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <navLink.icon className={`h-4 w-4 ${isActive ? "text-accent" : "text-gray-400"}`} />
+                    <span>{navLink.lable}</span>
+                  </>
+                )}
+              </NavLink>
+            )
+          })}
+
+        </nav>
       </div>
     </header>
   );
