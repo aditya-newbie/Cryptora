@@ -1,4 +1,4 @@
-import { dbPromise, type BannerItem, type PortfolioSnapshot, type Holding, type Transaction, type portfolioPerformance } from "@/db";
+import { dbPromise, type PortfolioSnapshot, type Holding, type Transaction, type portfolioPerformance, type ChangePercent } from "@/db";
 import { capitalise, formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
 import {
@@ -14,26 +14,26 @@ import {
   MoveRight,
   TrendingUp,
 } from "lucide-react";
-import PortfolioValueBanner from "@/components/portfolio/PortfolioValueBanner";
-import PerformanceChart from "@/components/portfolio/PerformanceChart";
-import { useEffect, useRef, useState } from "react";
-import BannerDialog from "@/components/portfolio/BannerDialog";
-import { useEventListener } from "@/hooks/useEventListener";
+import { AllocationChart, PerformanceChart } from "@/components/portfolio/PortfolioCharts";
+import { useEffect, useMemo, useState } from "react";
 import { getAllocations, getCurrentPriceByAddress } from "@/utils/calc";
 import { useMarketStore } from "@/stores/market-store";
-import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import PortfolioBannerSection from "@/components/portfolio/PortfolioBannerSection";
+
+export interface Allocation {
+ color: string;
+ networkId: string;
+ address: string;
+ symbol: string;
+ image_url: string;
+ percent: number;
+ formatedPercent: string;
+ id: string;
+}
 
 const ALLOCATION_COLORS = ["#8B5CF6", "#F59E0B", "#38BDF8", "#F472B6", "#6B7280"];
 
-const FEATURED_BANNERS: BannerItem[] = [
-  { id: "featured-1", url: "/Banners/banner1.jpg" },
-  { id: "featured-2", url: "/Banners/banner2.jpg" },
-  { id: "featured-3", url: "/Banners/banner3.jpg" },
-  { id: "featured-4", url: "/Banners/banner4.jpg" },
-  { id: "featured-5", url: "/Banners/banner5.jpg" },
-  { id: "featured-6", url: "/Banners/banner6.jpg" },
-  { id: "featured-7", url: "/Banners/banner-light-1.jpeg" },
-];
+const EMPTY_PERFORMACE: ChangePercent[] = [];
 
 export default function Portfolio() {
 
@@ -42,40 +42,35 @@ export default function Portfolio() {
   const [portfolioSnapshots, setPortfolioSnapshots] = useState<PortfolioSnapshot[]>([])
   const [portforlioPerformance, setPortfolioPerformance] = useState<portfolioPerformance | undefined>()
   const [now, setNow] = useState(() => Date.now())
-  const [bannerPreset, setBannerPreset] = useState<string>(FEATURED_BANNERS[0].id);
-  const [customBanners, setCustomBanners] = useState<BannerItem[]>([]);
-  const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false)
-  const bannerDialogRef = useRef<HTMLDivElement | null>(null)
-  const createdUrlsRef = useRef<Set<string>>(new Set());
+
   const coinsMap = useMarketStore(state => state.coinsMap);
   const marketData = useMarketStore(state => state.data);
 
-  const [hasPerformanceLoaded, setHasPerformanceLoaded] = useState(false)
-  const [hasHoldingLoaded, setHasHoldingLoaded] = useState(false)
-  const [hasSnapshotsLoaded, setHasSnapshotsLoaded] = useState(false)
+  const [hasLoaded, setHasLoaded] = useState(false)
 
-  const totalValue = holdings.reduce((accum, holding) => {
+  const totalValue = useMemo(() => {
+    return holdings.reduce((accum, holding) => {
     const currentPrice = getCurrentPriceByAddress(holding.tokenAddress, coinsMap, marketData);
     if (!currentPrice) return accum;
     return accum + holding.amount * currentPrice;
   }, 0);
+  }, [holdings, coinsMap, marketData])
 
-  useEffect(() => {
-    async function loadPortfolioPerformance() {
-      const db = await dbPromise;
-      const savedPortfolioPerformance = await db.get("portfolioPerformance", "local-user")
-      setPortfolioPerformance(savedPortfolioPerformance)
-      setHasPerformanceLoaded(true)
-    }
-    loadPortfolioPerformance()
-  }, [])
+  const allocationList: Allocation[] = useMemo(() => {
+    const allocations = getAllocations(holdings, totalValue);
+    return Array.from(allocations, ([id, asset], index) => ({
+      id,
+      ...asset,
+      color: id === "others" ? "#6B7280" : (ALLOCATION_COLORS[index] ?? "#6B7280"),
+    }));
+  }, [holdings, totalValue])
 
   useEffect(() => {
     let cancelled = false;
     const ONE_HOUR_MS = 1000 * 60 * 60;
 
     async function savePorfolioPerformance() {
-      if (!hasHoldingLoaded || !hasPerformanceLoaded || !hasSnapshotsLoaded) return;
+      if (!hasLoaded) return;
       if (holdings.length > 0 && (coinsMap.size === 0 || marketData.length === 0)) return;
 
       const currentNow = Date.now();
@@ -134,156 +129,43 @@ export default function Portfolio() {
     holdings.length,
     coinsMap.size,
     marketData.length,
-    hasHoldingLoaded,
-    hasPerformanceLoaded,
-    hasSnapshotsLoaded,
+    hasLoaded
   ]);
 
   useEffect(() => {
 
-    async function getPortfolioSnapshots() {
-      const db = await dbPromise;
-      const portfolio = await db.get("portfolioSnapshots", "local-user")
-      setPortfolioSnapshots(portfolio ?? []);
-      setNow(Date.now());
-      setHasSnapshotsLoaded(true)
-    }
-    async function getHodings() {
-      const db = await dbPromise;
-      const holdings = await db.getAll("holdings")
-      setHoldings(holdings)
-      setHasHoldingLoaded(true)
-    }
-    async function getTransactions() {
-      const db = await dbPromise;
-      const transaction = await db.getAll("transaction")
-      setTransactions(transaction);
-    }
-    getPortfolioSnapshots();
-    getHodings();
-    getTransactions();
-  }, [])
+    let cancelled = false
 
-  useEffect(() => {
-    let cancelled = false;
-    const urls = createdUrlsRef.current;
-
-    async function loadBanners() {
+    async function loadIndexedDB() {
       const db = await dbPromise;
-      const savedBanners = await db.get("banners", "local-user");
+      const tx = db.transaction(["portfolioSnapshots", "holdings", "transaction", "portfolioPerformance"], "readonly")
+      const snapshotStore = tx.objectStore("portfolioSnapshots")
+      const performanceStore = tx.objectStore("portfolioPerformance")
+      const holdingsStore = tx.objectStore("holdings")
+      const transactionsStore = tx.objectStore("transaction")
+
+      const savedPortfolioData = await Promise.all([
+        snapshotStore.get("local-user"),
+        performanceStore.get("local-user"),
+        holdingsStore.getAll(),
+        transactionsStore.getAll(),
+      ])
+      await tx.done;
+
       if (cancelled) return;
-
-      const loadedCustomBanners: BannerItem[] = (savedBanners?.banners ?? []).map((banner) => {
-        const url = URL.createObjectURL(banner.blob);
-        urls.add(url);
-        return {
-          id: banner.id,
-          url,
-        };
-      });
-      setCustomBanners(loadedCustomBanners);
-
-      const storedPreset = savedBanners?.bannerPreset;
-      const matchedFeatured = FEATURED_BANNERS.find(
-        (banner) => banner.id === storedPreset || banner.url === storedPreset
-      );
-      const matchedCustom = loadedCustomBanners.find(
-        (banner) => banner.id === storedPreset
-      );
-      const resolvedPresetId =
-        matchedFeatured?.id ?? matchedCustom?.id ?? FEATURED_BANNERS[0].id;
-
-      setBannerPreset(resolvedPresetId);
-
-      if (savedBanners && savedBanners.bannerPreset !== resolvedPresetId) {
-        await db.put("banners", {
-          ...savedBanners,
-          bannerPreset: resolvedPresetId,
-        });
-      }
+      setPortfolioSnapshots(savedPortfolioData[0] ?? [])
+      setPortfolioPerformance(savedPortfolioData[1])
+      setHoldings(savedPortfolioData[2])
+      setTransactions(savedPortfolioData[3])
+      setHasLoaded(true)
+      setNow(Date.now())
     }
 
-    loadBanners();
+    loadIndexedDB()
 
-    return () => {
-      cancelled = true;
-      for (const url of urls) {
-        URL.revokeObjectURL(url);
-      }
-      urls.clear();
-    };
+    return () => { cancelled = true }
+
   }, [])
-
-  async function handleApplyBannerPreset(nextBannerId: string) {
-    const db = await dbPromise;
-    const savedBanners = await db.get("banners", "local-user");
-
-    await db.put("banners", {
-      key: "local-user",
-      bannerPreset: nextBannerId,
-      banners: savedBanners?.banners ?? [],
-    });
-
-    setBannerPreset(nextBannerId);
-  }
-
-  async function handleSaveCustomBanner(selectedFile: File | undefined) {
-    if (!selectedFile) return;
-    const db = await dbPromise;
-    const savedBanners = await db.get("banners", "local-user");
-    const id = "banner-" + crypto.randomUUID();
-    const newEntry = { id, blob: selectedFile };
-    const nextSavedBanners = savedBanners ? [...savedBanners.banners, newEntry] : [newEntry];
-
-    await db.put("banners", {
-      key: "local-user",
-      banners: nextSavedBanners,
-      bannerPreset: savedBanners?.bannerPreset ?? bannerPreset,
-    });
-
-    const url = URL.createObjectURL(selectedFile);
-    createdUrlsRef.current.add(url);
-    setCustomBanners((prev) => [...prev, { id, url }]);
-  }
-
-  async function handleDeleteCustomBanner(bannerId: string) {
-    const db = await dbPromise;
-    const savedBanners = await db.get("banners", "local-user");
-    if (!savedBanners) return;
-
-    const newSavedBanners = savedBanners.banners.filter((banner) => banner.id !== bannerId);
-    const isActivePreset = savedBanners.bannerPreset === bannerId;
-    const nextBannerPreset = isActivePreset
-      ? FEATURED_BANNERS[0].id
-      : savedBanners.bannerPreset;
-
-    await db.put("banners", {
-      key: "local-user",
-      banners: newSavedBanners,
-      bannerPreset: nextBannerPreset,
-    });
-
-    if (isActivePreset || bannerPreset === bannerId) {
-      setBannerPreset(FEATURED_BANNERS[0].id);
-    }
-
-    const removed = customBanners.find((banner) => banner.id === bannerId);
-    setCustomBanners((prev) => prev.filter((banner) => banner.id !== bannerId));
-
-    if (removed) {
-      URL.revokeObjectURL(removed.url);
-      createdUrlsRef.current.delete(removed.url);
-    }
-  }
-
-  useEventListener("mousedown", (event) => {
-    if (!isBannerDialogOpen) return;
-    if (!bannerDialogRef.current?.contains(event.target as Node)) {
-      setIsBannerDialogOpen(false)
-    }
-  })
-
-
 
   function getformatedCurrentPriceByAddress(address: string): string {
     const currentPrice = getCurrentPriceByAddress(address, coinsMap, marketData)
@@ -348,7 +230,6 @@ export default function Portfolio() {
     };
   }
 
-  const allBanners = [...FEATURED_BANNERS, ...customBanners];
 
   const snapshot24hAgo = portfolioSnapshots.findLast(
     (snapshot) => snapshot.timestamp <= now - 1000 * 60 * 60 * 24,
@@ -385,37 +266,15 @@ export default function Portfolio() {
     isPositive: !snapshot24hAgo || change24hValue >= 0,
   };
 
-  const allocations = getAllocations(holdings, totalValue);
-  const allocationList = Array.from(allocations, ([id, asset], index) => ({
-    id,
-    ...asset,
-    color: id === "others" ? "#6B7280" : (ALLOCATION_COLORS[index] ?? "#6B7280"),
-  }));
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-foreground sm:px-6 relative">
-      {isBannerDialogOpen && (
-        <BannerDialog
-          FEATURED_BANNERS={FEATURED_BANNERS}
-          customBanners={customBanners}
-          bannerPreset={bannerPreset}
-          onApplyBanner={handleApplyBannerPreset}
-          onSaveCustomBanner={handleSaveCustomBanner}
-          onDeleteCustomBanner={handleDeleteCustomBanner}
-          setIsBannerDialogOpen={setIsBannerDialogOpen}
-          ref={bannerDialogRef}
-        />
-      )}
       <div className="mx-auto max-w-350 space-y-4">
-        <PortfolioValueBanner
+        <PortfolioBannerSection
           totalValue={totalValue}
           portfolioSnapshots={portfolioSnapshots}
           now={now}
-          bannerPreset={bannerPreset}
-          banners={allBanners}
-          setIsBannerDialogOpen={setIsBannerDialogOpen}
         />
-
         {/* Main Content Grid */}
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           {/* Left Column */}
@@ -474,77 +333,7 @@ export default function Portfolio() {
             {/* Allocation & Performance Row */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Allocation Card */}
-              <div className="theme-card rounded-2xl border p-5 lg:col-span-5">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Layers className="h-4 w-4 text-accent" />
-                  <h2>Allocation</h2>
-                </div>
-
-                <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:justify-between">
-                  <div className="relative h-32 w-32 shrink-0">
-                    {allocationList.length > 0 ? (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={allocationList}
-                            dataKey="percent"
-                            nameKey="symbol"
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={44}
-                            outerRadius={60}
-                            startAngle={90}
-                            endAngle={-270}
-                            stroke="none"
-                            paddingAngle={allocationList.length > 1 ? 2 : 0}
-                          >
-                            {allocationList.map((entry) => (
-                              <Cell key={entry.id} fill={entry.color} />
-                            ))}
-                          </Pie>
-                        </PieChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="h-full w-full rounded-full border-12 border-card-border/50" />
-                    )}
-
-                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
-                      <span className="max-w-full truncate text-xs font-bold tabular-nums text-foreground">
-                        ₹{formatNumber(totalValue) ?? 0}
-                      </span>
-                      <span className="mt-0.5 text-[10px] text-muted">
-                        Total Value
-                      </span>
-                    </div>
-                  </div>
-
-                  <ul className="w-full flex-1 space-y-2.5 text-xs">
-                    {allocationList.map((asset) => (
-                      <li key={asset.id} className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-2 text-muted">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: asset.color }}
-                          />
-                          {asset.image_url && (
-                            <img
-                              src={asset.image_url}
-                              alt={asset.symbol}
-                              className="h-4 w-4 shrink-0 rounded-full object-cover"
-                            />
-                          )}
-                          <span className="truncate">
-                            {asset.id === "others" ? "Others" : asset.symbol.toUpperCase()}
-                          </span>
-                        </span>
-                        <span className="shrink-0 font-medium tabular-nums text-muted">
-                          {asset.formatedPercent}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+              <AllocationChart allocationList={allocationList} totalValue={totalValue}/>
 
               {/* Performance Card */}
               <div className="flex flex-col theme-card rounded-2xl border p-5 lg:col-span-7">
@@ -557,13 +346,12 @@ export default function Portfolio() {
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-muted">Total</span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${
-                        unrealizedPNL.percent === "N/A"
-                          ? "bg-card-hover text-muted"
-                          : unrealizedPNL.isPositive
-                            ? "bg-gain/15 text-gain"
-                            : "bg-loss/15 text-loss"
-                      }`}
+                      className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${unrealizedPNL.percent === "N/A"
+                        ? "bg-card-hover text-muted"
+                        : unrealizedPNL.isPositive
+                          ? "bg-gain/15 text-gain"
+                          : "bg-loss/15 text-loss"
+                        }`}
                     >
                       {unrealizedPNL.percent}
                     </span>
@@ -571,7 +359,7 @@ export default function Portfolio() {
                 </div>
 
                 <div className="mt-4 h-36 min-h-36 w-full flex-1">
-                  <PerformanceChart data={portforlioPerformance?.changePercent ?? []} />
+                  <PerformanceChart data={portforlioPerformance?.changePercent ?? EMPTY_PERFORMACE} />
                 </div>
               </div>
             </div>
@@ -689,7 +477,7 @@ export default function Portfolio() {
                         >
                           {tx.type === "buy" && <ArrowUp className="size-2" />}
                           {tx.type === "swap" && <ArrowLeftRight className="size-2" />}
-                          {tx.type === "sell" && <ArrowDown className="size-" />}
+                          {tx.type === "sell" && <ArrowDown className="size-2" />}
                           <span>{capitalise(tx.type)}</span>
                         </span>
 
@@ -753,6 +541,6 @@ export default function Portfolio() {
           </aside>
         </section>
       </div>
-    </main>
+    </main >
   );
 }
