@@ -198,7 +198,7 @@ export default function PortfolioValueBanner({
                     />
                     <YAxis domain={["dataMin", "dataMax"]} hide />
                     <Area
-                      type="linear"
+                      type="monotone"
                       dataKey="value"
                       stroke="#8B5CF6"
                       strokeWidth={2}

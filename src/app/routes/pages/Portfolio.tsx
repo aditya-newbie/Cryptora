@@ -1,4 +1,4 @@
-import { dbPromise, type PortfolioSnapshot, type Holding, type Transaction, type portfolioPerformance } from "@/db";
+import { dbPromise, type PortfolioSnapshot, type Holding, type Transaction, type portfolioPerformance, type ChangePercent } from "@/db";
 import { capitalise, formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
 import {
@@ -14,14 +14,26 @@ import {
   MoveRight,
   TrendingUp,
 } from "lucide-react";
-import PerformanceChart from "@/components/portfolio/PerformanceChart";
-import { useEffect, useState } from "react";
+import { AllocationChart, PerformanceChart } from "@/components/portfolio/PortfolioCharts";
+import { useEffect, useMemo, useState } from "react";
 import { getAllocations, getCurrentPriceByAddress } from "@/utils/calc";
 import { useMarketStore } from "@/stores/market-store";
-import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import PortfolioBannerSection from "@/components/portfolio/PortfolioBannerSection";
 
+export interface Allocation {
+ color: string;
+ networkId: string;
+ address: string;
+ symbol: string;
+ image_url: string;
+ percent: number;
+ formatedPercent: string;
+ id: string;
+}
+
 const ALLOCATION_COLORS = ["#8B5CF6", "#F59E0B", "#38BDF8", "#F472B6", "#6B7280"];
+
+const EMPTY_PERFORMACE: ChangePercent[] = [];
 
 export default function Portfolio() {
 
@@ -34,32 +46,31 @@ export default function Portfolio() {
   const coinsMap = useMarketStore(state => state.coinsMap);
   const marketData = useMarketStore(state => state.data);
 
-  const [hasPerformanceLoaded, setHasPerformanceLoaded] = useState(false)
-  const [hasHoldingLoaded, setHasHoldingLoaded] = useState(false)
-  const [hasSnapshotsLoaded, setHasSnapshotsLoaded] = useState(false)
+  const [hasLoaded, setHasLoaded] = useState(false)
 
-  const totalValue = holdings.reduce((accum, holding) => {
+  const totalValue = useMemo(() => {
+    return holdings.reduce((accum, holding) => {
     const currentPrice = getCurrentPriceByAddress(holding.tokenAddress, coinsMap, marketData);
     if (!currentPrice) return accum;
     return accum + holding.amount * currentPrice;
   }, 0);
+  }, [holdings, coinsMap, marketData])
 
-  useEffect(() => {
-    async function loadPortfolioPerformance() {
-      const db = await dbPromise;
-      const savedPortfolioPerformance = await db.get("portfolioPerformance", "local-user")
-      setPortfolioPerformance(savedPortfolioPerformance)
-      setHasPerformanceLoaded(true)
-    }
-    loadPortfolioPerformance()
-  }, [])
+  const allocationList: Allocation[] = useMemo(() => {
+    const allocations = getAllocations(holdings, totalValue);
+    return Array.from(allocations, ([id, asset], index) => ({
+      id,
+      ...asset,
+      color: id === "others" ? "#6B7280" : (ALLOCATION_COLORS[index] ?? "#6B7280"),
+    }));
+  }, [holdings, totalValue])
 
   useEffect(() => {
     let cancelled = false;
     const ONE_HOUR_MS = 1000 * 60 * 60;
 
     async function savePorfolioPerformance() {
-      if (!hasHoldingLoaded || !hasPerformanceLoaded || !hasSnapshotsLoaded) return;
+      if (!hasLoaded) return;
       if (holdings.length > 0 && (coinsMap.size === 0 || marketData.length === 0)) return;
 
       const currentNow = Date.now();
@@ -118,36 +129,43 @@ export default function Portfolio() {
     holdings.length,
     coinsMap.size,
     marketData.length,
-    hasHoldingLoaded,
-    hasPerformanceLoaded,
-    hasSnapshotsLoaded,
+    hasLoaded
   ]);
 
   useEffect(() => {
 
-    async function getPortfolioSnapshots() {
-      const db = await dbPromise;
-      const portfolio = await db.get("portfolioSnapshots", "local-user")
-      setPortfolioSnapshots(portfolio ?? []);
-      setNow(Date.now());
-      setHasSnapshotsLoaded(true)
-    }
-    async function getHodings() {
-      const db = await dbPromise;
-      const holdings = await db.getAll("holdings")
-      setHoldings(holdings)
-      setHasHoldingLoaded(true)
-    }
-    async function getTransactions() {
-      const db = await dbPromise;
-      const transaction = await db.getAll("transaction")
-      setTransactions(transaction);
-    }
-    getPortfolioSnapshots();
-    getHodings();
-    getTransactions();
-  }, [])
+    let cancelled = false
 
+    async function loadIndexedDB() {
+      const db = await dbPromise;
+      const tx = db.transaction(["portfolioSnapshots", "holdings", "transaction", "portfolioPerformance"], "readonly")
+      const snapshotStore = tx.objectStore("portfolioSnapshots")
+      const performanceStore = tx.objectStore("portfolioPerformance")
+      const holdingsStore = tx.objectStore("holdings")
+      const transactionsStore = tx.objectStore("transaction")
+
+      const savedPortfolioData = await Promise.all([
+        snapshotStore.get("local-user"),
+        performanceStore.get("local-user"),
+        holdingsStore.getAll(),
+        transactionsStore.getAll(),
+      ])
+      await tx.done;
+
+      if (cancelled) return;
+      setPortfolioSnapshots(savedPortfolioData[0] ?? [])
+      setPortfolioPerformance(savedPortfolioData[1])
+      setHoldings(savedPortfolioData[2])
+      setTransactions(savedPortfolioData[3])
+      setHasLoaded(true)
+      setNow(Date.now())
+    }
+
+    loadIndexedDB()
+
+    return () => { cancelled = true }
+
+  }, [])
 
   function getformatedCurrentPriceByAddress(address: string): string {
     const currentPrice = getCurrentPriceByAddress(address, coinsMap, marketData)
@@ -248,12 +266,6 @@ export default function Portfolio() {
     isPositive: !snapshot24hAgo || change24hValue >= 0,
   };
 
-  const allocations = getAllocations(holdings, totalValue);
-  const allocationList = Array.from(allocations, ([id, asset], index) => ({
-    id,
-    ...asset,
-    color: id === "others" ? "#6B7280" : (ALLOCATION_COLORS[index] ?? "#6B7280"),
-  }));
 
   return (
     <main className="font-body min-h-screen bg-canvas px-3 py-4 text-foreground sm:px-6 relative">
@@ -264,340 +276,270 @@ export default function Portfolio() {
           now={now}
         />
         {/* Main Content Grid */}
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Left Column */}
-        <div className="flex flex-col gap-4">
-          {/* Stat Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[0.85fr_1.15fr_1.15fr_0.85fr]">
-            <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <Coins className="h-5 w-5" />
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          {/* Left Column */}
+          <div className="flex flex-col gap-4">
+            {/* Stat Cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[0.85fr_1.15fr_1.15fr_0.85fr]">
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                  <Coins className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted">Invested</p>
+                  <p className="mt-0.5 truncate text-base font-bold tabular-nums text-foreground sm:text-lg">
+                    ₹{formatNumber(invested)}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted">Invested</p>
-                <p className="mt-0.5 truncate text-base font-bold tabular-nums text-foreground sm:text-lg">
-                  ₹{formatNumber(invested)}
-                </p>
+
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                  <TrendingUp className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted">Unrealized P&amp;L</p>
+                  <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${unrealizedPNL.isPositive ? "text-gain" : "text-loss"}`}>
+                    ₹{formatNumber(unrealizedPNL.value)} <span className="text-xs font-semibold">({unrealizedPNL.percent})</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                  <BarChart3 className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted">24h P&amp;L</p>
+                  <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${change24h.isPositive ? "text-gain" : "text-loss"}`}>
+                    {change24h.value} <span className="text-xs font-semibold">({change24h.percent})</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted">Holdings</p>
+                  <p className="mt-0.5 text-base font-bold tabular-nums text-foreground sm:text-lg">
+                    {holdings.length} Assets
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <TrendingUp className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted">Unrealized P&amp;L</p>
-                <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${unrealizedPNL.isPositive ? "text-gain" : "text-loss"}`}>
-                  ₹{formatNumber(unrealizedPNL.value)} <span className="text-xs font-semibold">({unrealizedPNL.percent})</span>
-                </p>
-              </div>
-            </div>
+            {/* Allocation & Performance Row */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* Allocation Card */}
+              <AllocationChart allocationList={allocationList} totalValue={totalValue}/>
 
-            <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <BarChart3 className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted">24h P&amp;L</p>
-                <p className={`mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base ${change24h.isPositive ? "text-gain" : "text-loss"}`}>
-                  {change24h.value} <span className="text-xs font-semibold">({change24h.percent})</span>
-                </p>
-              </div>
-            </div>
+              {/* Performance Card */}
+              <div className="flex flex-col theme-card rounded-2xl border p-5 lg:col-span-7">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <BarChart3 className="h-4 w-4 text-accent" />
+                    <h2>Performance</h2>
+                  </div>
 
-            <div className="flex items-center gap-3.5 theme-card rounded-2xl border p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <Layers className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted">Holdings</p>
-                <p className="mt-0.5 text-base font-bold tabular-nums text-foreground sm:text-lg">
-                  {holdings.length} Assets
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Allocation & Performance Row */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Allocation Card */}
-            <div className="theme-card rounded-2xl border p-5 lg:col-span-5">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Layers className="h-4 w-4 text-accent" />
-                <h2>Allocation</h2>
-              </div>
-
-              <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:justify-between">
-                <div className="relative h-32 w-32 shrink-0">
-                  {allocationList.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={allocationList}
-                          dataKey="percent"
-                          nameKey="symbol"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={44}
-                          outerRadius={60}
-                          startAngle={90}
-                          endAngle={-270}
-                          stroke="none"
-                          paddingAngle={allocationList.length > 1 ? 2 : 0}
-                        >
-                          {allocationList.map((entry) => (
-                            <Cell key={entry.id} fill={entry.color} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="h-full w-full rounded-full border-12 border-card-border/50" />
-                  )}
-
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
-                    <span className="max-w-full truncate text-xs font-bold tabular-nums text-foreground">
-                      ₹{formatNumber(totalValue) ?? 0}
-                    </span>
-                    <span className="mt-0.5 text-[10px] text-muted">
-                      Total Value
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-muted">Total</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${unrealizedPNL.percent === "N/A"
+                        ? "bg-card-hover text-muted"
+                        : unrealizedPNL.isPositive
+                          ? "bg-gain/15 text-gain"
+                          : "bg-loss/15 text-loss"
+                        }`}
+                    >
+                      {unrealizedPNL.percent}
                     </span>
                   </div>
                 </div>
 
-                <ul className="w-full flex-1 space-y-2.5 text-xs">
-                  {allocationList.map((asset) => (
-                    <li key={asset.id} className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2 text-muted">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: asset.color }}
-                        />
-                        {asset.image_url && (
-                          <img
-                            src={asset.image_url}
-                            alt={asset.symbol}
-                            className="h-4 w-4 shrink-0 rounded-full object-cover"
-                          />
-                        )}
-                        <span className="truncate">
-                          {asset.id === "others" ? "Others" : asset.symbol.toUpperCase()}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-medium tabular-nums text-muted">
-                        {asset.formatedPercent}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-4 h-36 min-h-36 w-full flex-1">
+                  <PerformanceChart data={portforlioPerformance?.changePercent ?? EMPTY_PERFORMACE} />
+                </div>
               </div>
             </div>
 
-            {/* Performance Card */}
-            <div className="flex flex-col theme-card rounded-2xl border p-5 lg:col-span-7">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <BarChart3 className="h-4 w-4 text-accent" />
-                  <h2>Performance</h2>
-                </div>
-
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-muted">Total</span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${unrealizedPNL.percent === "N/A"
-                      ? "bg-card-hover text-muted"
-                      : unrealizedPNL.isPositive
-                        ? "bg-gain/15 text-gain"
-                        : "bg-loss/15 text-loss"
-                      }`}
-                  >
-                    {unrealizedPNL.percent}
+            {/* Holdings Table Card */}
+            <div className="theme-card rounded-2xl border p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Layers className="h-4 w-4 text-accent" />
+                  <h2 className="text-sm font-semibold">Holdings</h2>
+                  <span className="rounded-md border border-card-border bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-muted">
+                    {holdings.length}
                   </span>
                 </div>
+
               </div>
 
-              <div className="mt-4 h-36 min-h-36 w-full flex-1">
-                <PerformanceChart data={portforlioPerformance?.changePercent ?? []} />
-              </div>
-            </div>
-          </div>
-
-          {/* Holdings Table Card */}
-          <div className="theme-card rounded-2xl border p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Layers className="h-4 w-4 text-accent" />
-                <h2 className="text-sm font-semibold">Holdings</h2>
-                <span className="rounded-md border border-card-border bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-muted">
-                  {holdings.length}
-                </span>
-              </div>
-
-            </div>
-
-            <div className="mt-4 overflow-x-auto scrollbar-hide">
-              <table className="w-full min-w-160 text-xs tabular-nums">
-                <thead>
-                  <tr className="border-b border-divider text-left text-muted">
-                    <th className="pb-3 font-medium">Asset</th>
-                    <th className="pb-3 font-medium text-right">Amount</th>
-                    <th className="pb-3 font-medium text-right">Avg. Price</th>
-                    <th className="pb-3 font-medium text-right">Current Price</th>
-                    <th className="pb-3 font-medium text-right">P&amp;L</th>
-                    <th className="pb-3 font-medium text-right">Value</th>
-                    <th className="pb-3 text-right font-medium" aria-label="Actions" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-divider">
-                  {holdings.map((holding) => (
-                    <tr key={holding.tokenSymbol} className="hover-card">
-                      <td className="py-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <img className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold `} src={holding.imgUrl} />
-
-                          <span className="font-semibold text-foreground">
-                            {holding.tokenSymbol}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-2.5 text-right text-muted">
-                        {holding.amount.toFixed(3)}
-                      </td>
-                      <td className="py-2.5 text-right text-muted">
-                        {holding.avgPrice.toFixed(3)}
-                      </td>
-                      <td className="py-2.5 text-right text-muted">
-                        {getformatedCurrentPriceByAddress(holding.tokenAddress)}
-                      </td>
-                      <td className={`py-2.5 text-right font-semibold ${getPNL(holding).pnlClass}`}>
-                        {getPNL(holding).formatedPnlPercent}
-                      </td>
-                      <td className="py-2.5 text-right font-semibold text-foreground">
-                        {getTotalValue(holding.tokenAddress, holding.amount)}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        <button
-                          type="button"
-                          aria-label={`More actions for ${holding.tokenSymbol}`}
-                          className="rounded-md p-1 text-muted hover:bg-card-hover hover:text-foreground"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </button>
-                      </td>
+              <div className="mt-4 overflow-x-auto scrollbar-hide">
+                <table className="w-full min-w-160 text-xs tabular-nums">
+                  <thead>
+                    <tr className="border-b border-divider text-left text-muted">
+                      <th className="pb-3 font-medium">Asset</th>
+                      <th className="pb-3 font-medium text-right">Amount</th>
+                      <th className="pb-3 font-medium text-right">Avg. Price</th>
+                      <th className="pb-3 font-medium text-right">Current Price</th>
+                      <th className="pb-3 font-medium text-right">P&amp;L</th>
+                      <th className="pb-3 font-medium text-right">Value</th>
+                      <th className="pb-3 text-right font-medium" aria-label="Actions" />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+                  </thead>
+                  <tbody className="divide-y divide-divider">
+                    {holdings.map((holding) => (
+                      <tr key={holding.tokenSymbol} className="hover-card">
+                        <td className="py-2.5">
+                          <div className="flex items-center gap-2.5">
+                            <img className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold `} src={holding.imgUrl} />
 
-        {/* Right Column: Recent Transactions */}
-        <aside className="flex flex-col theme-card rounded-2xl border p-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Clock className="h-4 w-4 text-accent" />
-              <h2>Recent Transactions</h2>
-            </div>
-
-            <button
-              type="button"
-              className="flex items-center gap-1 text-xs font-medium text-accent hover:opacity-80"
-            >
-              <span>View All</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div className="mt-4 divide-y divide-divider">
-            {sortedTransactions.length === 0 ? (
-              <p className="py-8 text-center text-xs text-muted">
-                No recent transactions yet.
-              </p>
-            ) : (
-              sortedTransactions.slice(0, 7).map((tx) => {
-                const txAmount = getTxAmount(tx);
-                const swapFromSymbol = tx.type === "swap"
-                  ? (tx.kind === "Buy" ? tx.quoteTokenSymbol : tx.tokenSymbol).toUpperCase()
-                  : "";
-                const swapToSymbol = tx.type === "swap"
-                  ? (tx.kind === "Buy" ? tx.tokenSymbol : tx.quoteTokenSymbol).toUpperCase()
-                  : "";
-
-                return (
-                  <div
-                    key={tx.key}
-                    className="flex items-center justify-between gap-2 py-3.5 first:pt-1 last:pb-1"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full py-0.5 px-1 text-[8px] font-semibold ${getTxBadge(tx.type)}`}
-                      >
-                        {tx.type === "buy" && <ArrowUp className="size-2" />}
-                        {tx.type === "swap" && <ArrowLeftRight className="size-2" />}
-                        {tx.type === "sell" && <ArrowDown className="size-2" />}
-                        <span>{capitalise(tx.type)}</span>
-                      </span>
-
-                      <div
-                        className={`flex h-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${tx.type === "swap" ? "px-0.5" : "w-6 overflow-hidden bg-card-hover"}`}
-                      >
-                        {tx.type === "swap" ? (
-                          <div className="flex items-center gap-0.5">
-                            <img
-                              src={tx.kind === "Buy" ? tx.quoteTokenImgUrl : tx.tokenImgUrl}
-                              alt={swapFromSymbol}
-                              className="size-4 shrink-0 rounded-full object-cover"
-                            />
-                            <ArrowRight className="size-2.5 shrink-0 text-muted" />
-                            <img
-                              src={tx.kind === "Buy" ? tx.tokenImgUrl : tx.quoteTokenImgUrl}
-                              alt={swapToSymbol}
-                              className="size-4 shrink-0 rounded-full object-cover"
-                            />
+                            <span className="font-semibold text-foreground">
+                              {holding.tokenSymbol}
+                            </span>
                           </div>
-                        ) : (
-                          <img
-                            src={tx.tokenImgUrl}
-                            alt={tx.tokenSymbol}
-                            className="h-6 w-6 object-cover"
-                          />
-                        )}
-                      </div>
+                        </td>
+                        <td className="py-2.5 text-right text-muted">
+                          {holding.amount.toFixed(3)}
+                        </td>
+                        <td className="py-2.5 text-right text-muted">
+                          {holding.avgPrice.toFixed(3)}
+                        </td>
+                        <td className="py-2.5 text-right text-muted">
+                          {getformatedCurrentPriceByAddress(holding.tokenAddress)}
+                        </td>
+                        <td className={`py-2.5 text-right font-semibold ${getPNL(holding).pnlClass}`}>
+                          {getPNL(holding).formatedPnlPercent}
+                        </td>
+                        <td className="py-2.5 text-right font-semibold text-foreground">
+                          {getTotalValue(holding.tokenAddress, holding.amount)}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            type="button"
+                            aria-label={`More actions for ${holding.tokenSymbol}`}
+                            className="rounded-md p-1 text-muted hover:bg-card-hover hover:text-foreground"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
 
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1 truncate text-[10px] font-semibold text-foreground">
+          {/* Right Column: Recent Transactions */}
+          <aside className="flex flex-col theme-card rounded-2xl border p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Clock className="h-4 w-4 text-accent" />
+                <h2>Recent Transactions</h2>
+              </div>
+
+              <button
+                type="button"
+                className="flex items-center gap-1 text-xs font-medium text-accent hover:opacity-80"
+              >
+                <span>View All</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-4 divide-y divide-divider">
+              {sortedTransactions.length === 0 ? (
+                <p className="py-8 text-center text-xs text-muted">
+                  No recent transactions yet.
+                </p>
+              ) : (
+                sortedTransactions.slice(0, 7).map((tx) => {
+                  const txAmount = getTxAmount(tx);
+                  const swapFromSymbol = tx.type === "swap"
+                    ? (tx.kind === "Buy" ? tx.quoteTokenSymbol : tx.tokenSymbol).toUpperCase()
+                    : "";
+                  const swapToSymbol = tx.type === "swap"
+                    ? (tx.kind === "Buy" ? tx.tokenSymbol : tx.quoteTokenSymbol).toUpperCase()
+                    : "";
+
+                  return (
+                    <div
+                      key={tx.key}
+                      className="flex items-center justify-between gap-2 py-3.5 first:pt-1 last:pb-1"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full py-0.5 px-1 text-[8px] font-semibold ${getTxBadge(tx.type)}`}
+                        >
+                          {tx.type === "buy" && <ArrowUp className="size-2" />}
+                          {tx.type === "swap" && <ArrowLeftRight className="size-2" />}
+                          {tx.type === "sell" && <ArrowDown className="size-2" />}
+                          <span>{capitalise(tx.type)}</span>
+                        </span>
+
+                        <div
+                          className={`flex h-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${tx.type === "swap" ? "px-0.5" : "w-6 overflow-hidden bg-card-hover"}`}
+                        >
                           {tx.type === "swap" ? (
-                            <>
-                              <span>Swap {swapFromSymbol}</span>
-                              <MoveRight className="size-3 shrink-0 text-muted" />
-                              <span>{swapToSymbol}</span>
-                            </>
+                            <div className="flex items-center gap-0.5">
+                              <img
+                                src={tx.kind === "Buy" ? tx.quoteTokenImgUrl : tx.tokenImgUrl}
+                                alt={swapFromSymbol}
+                                className="size-4 shrink-0 rounded-full object-cover"
+                              />
+                              <ArrowRight className="size-2.5 shrink-0 text-muted" />
+                              <img
+                                src={tx.kind === "Buy" ? tx.tokenImgUrl : tx.quoteTokenImgUrl}
+                                alt={swapToSymbol}
+                                className="size-4 shrink-0 rounded-full object-cover"
+                              />
+                            </div>
                           ) : (
-                            <span>{`${capitalise(tx.type)} ${tx.tokenSymbol.toUpperCase()}`}</span>
+                            <img
+                              src={tx.tokenImgUrl}
+                              alt={tx.tokenSymbol}
+                              className="h-6 w-6 object-cover"
+                            />
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-[11px] text-muted tabular-nums">
-                          {getTxSubtitle(tx)}
+
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1 truncate text-[10px] font-semibold text-foreground">
+                            {tx.type === "swap" ? (
+                              <>
+                                <span>Swap {swapFromSymbol}</span>
+                                <MoveRight className="size-3 shrink-0 text-muted" />
+                                <span>{swapToSymbol}</span>
+                              </>
+                            ) : (
+                              <span>{`${capitalise(tx.type)} ${tx.tokenSymbol.toUpperCase()}`}</span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-muted tabular-nums">
+                            {getTxSubtitle(tx)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <p className="text-[11px] text-muted">
+                          {dayjs(tx.timestamp).format("MMM D, HH:mm")}
+                        </p>
+                        <p className={`mt-0.5 text-xs font-semibold tabular-nums ${txAmount.className}`}>
+                          {txAmount.text}
                         </p>
                       </div>
                     </div>
-
-                    <div className="shrink-0 text-right">
-                      <p className="text-[11px] text-muted">
-                        {dayjs(tx.timestamp).format("MMM D, HH:mm")}
-                      </p>
-                      <p className={`mt-0.5 text-xs font-semibold tabular-nums ${txAmount.className}`}>
-                        {txAmount.text}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </aside>
-      </section>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+        </section>
       </div>
     </main >
   );

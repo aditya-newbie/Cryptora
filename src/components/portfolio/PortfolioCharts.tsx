@@ -1,17 +1,22 @@
+import type { Allocation } from "@/app/routes/pages/Portfolio";
 import type { ChangePercent } from "@/db";
 import { useThemeStore } from "@/stores/theme-store";
-import { formatSignedNumber } from "@/utils/format";
+import { formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
+import { Layers } from "lucide-react";
+import React from "react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  Pie,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  PieChart
 } from "recharts";
 
 const DAY_MS = 1000 * 60 * 60 * 24;
@@ -53,9 +58,8 @@ function PerformanceTooltip({ active, payload }: PerformanceTooltipProps) {
         {dayjs(point.timestamp).format("MMM D, HH:mm")}
       </p>
       <p
-        className={`mt-0.5 font-semibold tabular-nums ${
-          isPositive ? "text-gain" : "text-loss"
-        }`}
+        className={`mt-0.5 font-semibold tabular-nums ${isPositive ? "text-gain" : "text-loss"
+          }`}
       >
         {formatted}%
       </p>
@@ -67,7 +71,12 @@ interface PerformanceChartProps {
   data: ChangePercent[];
 }
 
-export default function PerformanceChart({ data }: PerformanceChartProps) {
+interface AllocationChartProps {
+  allocationList: Allocation[],
+  totalValue: number,
+}
+
+export const PerformanceChart = React.memo(function PerformaceChart({ data }: PerformanceChartProps) {
   const theme = useThemeStore((state) => state.theme);
   const isLight = theme === "light";
   const gridColor = isLight ? "#E5E3F3" : "#222646";
@@ -166,4 +175,81 @@ export default function PerformanceChart({ data }: PerformanceChartProps) {
       </ResponsiveContainer>
     </div>
   );
-}
+})
+
+export const AllocationChart = React.memo(function AllocationChart({ allocationList, totalValue }: AllocationChartProps) {
+
+  return (
+    <div className="theme-card rounded-2xl border p-5 lg:col-span-5">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          <Layers className="h-4 w-4 text-accent" />
+          <h2>Allocation</h2>
+        </div>
+
+        <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:justify-between">
+          <div className="relative h-32 w-32 shrink-0">
+            {allocationList.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={allocationList}
+                    dataKey="percent"
+                    nameKey="symbol"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={44}
+                    outerRadius={60}
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke="none"
+                    paddingAngle={allocationList.length > 1 ? 2 : 0}
+                  >
+                    {allocationList.map((entry) => (
+                      <Cell key={entry.id} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full w-full rounded-full border-12 border-card-border/50" />
+            )}
+
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
+              <span className="max-w-full truncate text-xs font-bold tabular-nums text-foreground">
+                ₹{formatNumber(totalValue) ?? 0}
+              </span>
+              <span className="mt-0.5 text-[10px] text-muted">
+                Total Value
+              </span>
+            </div>
+          </div>
+
+          <ul className="w-full flex-1 space-y-2.5 text-xs">
+            {allocationList.map((asset) => (
+              <li key={asset.id} className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 text-muted">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: asset.color }}
+                  />
+                  {asset.image_url && (
+                    <img
+                      src={asset.image_url}
+                      alt={asset.symbol}
+                      className="h-4 w-4 shrink-0 rounded-full object-cover"
+                    />
+                  )}
+                  <span className="truncate">
+                    {asset.id === "others" ? "Others" : asset.symbol.toUpperCase()}
+                  </span>
+                </span>
+                <span className="shrink-0 font-medium tabular-nums text-muted">
+                  {asset.formatedPercent}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+  )
+}) 
