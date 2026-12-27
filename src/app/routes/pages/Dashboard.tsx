@@ -10,7 +10,7 @@ import { formatNumber, formatSignedNumber, formatMatricPrefix, capitalise } from
 import { getMarketBreadth } from "@/utils/calc";
 import useDashboard from "@/hooks/useDashboard";
 import { useShallow } from "zustand/react/shallow";
-import { useFilterStore } from "@/stores/dashboard-filter-store";
+import { useFilterStore, CATEGORY_FILTERS, MARKET_CAP_FILTERS, CHANGE_24H_FILTERS } from "@/stores/dashboard-filter-store";
 import { FilterSelect } from "@/components/ui/select";
 import {
   filter24hChange,
@@ -33,15 +33,12 @@ export default function Dashboard() {
     categories: { categoriesData },
   } = useDashboard();
 
-  const { category, categoryFilters, setCategory, marketCap, marketCapFilters, setMarketCap, change24h, change24hFilters, setChange24h } = useFilterStore(useShallow((state) => ({
+  const { category, setCategory, marketCap, setMarketCap, change24h, setChange24h } = useFilterStore(useShallow((state) => ({
     category: state.category,
-    categoryFilters: state.categoryFilters,
     setCategory: state.setCategory,
     marketCap: state.marketCap,
-    marketCapFilters: state.marketCapFilters,
     setMarketCap: state.setMarketCap,
     change24h: state.change24h,
-    change24hFilters: state.change24hFilters,
     setChange24h: state.setChange24h,
   })))
 
@@ -209,13 +206,13 @@ export default function Dashboard() {
           <div className="flex flex-wrap items-center gap-3">
 
             {/* Category Dropdown */}
-            <FilterSelect value={category} onChange={setCategory} values={categoryFilters} placeholder="Category" />
+            <FilterSelect value={category} onChange={setCategory} values={CATEGORY_FILTERS} placeholder="Category" />
 
             {/* Market Cap Dropdown */}
-            <FilterSelect value={marketCap} onChange={setMarketCap} values={marketCapFilters} placeholder="MarketCap" />
+            <FilterSelect value={marketCap} onChange={setMarketCap} values={MARKET_CAP_FILTERS} placeholder="MarketCap" />
 
             {/* 24h Change Dropdown */}
-            <FilterSelect value={change24h} onChange={setChange24h} values={change24hFilters} placeholder="24h Change" />
+            <FilterSelect value={change24h} onChange={setChange24h} values={CHANGE_24H_FILTERS} placeholder="24h Change" />
           </div>
 
 

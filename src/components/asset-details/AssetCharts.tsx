@@ -31,7 +31,8 @@ interface RsiProp {
 
 export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
 
-  const { activeTimeSpan, setActiveTimeSpan } = useActiveTimeStore()
+  const activeTimeSpan = useActiveTimeStore((state) => state.activeTimeSpan);
+  const setActiveTimeSpan = useActiveTimeStore((state) => state.setActiveTimeSpan);
   const theme = useThemeStore((state) => state.theme);
   const [activePrimaryChart, setActivePrimaryChart] = useState("Price");
   const isLight = theme === "light";
@@ -233,7 +234,7 @@ export function MarketTrend({ coinId, timeSpans }: MarketTrendProp) {
 
 export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
 
-  const { activeTimeSpan } = useActiveTimeStore()
+  const activeTimeSpan = useActiveTimeStore((state) => state.activeTimeSpan);
   const theme = useThemeStore((state) => state.theme);
   const tickColor = theme === "light" ? "#64748B" : "#9CA3AF";
   const marketChart = useQuery(marketChartQuery(coinId, activeTimeSpan));
@@ -325,7 +326,7 @@ export function TreadingVolume({ coinId, timeSpans }: TreadingVolumeProp) {
 
 export function RsiChart({ coinId, timeSpans }: RsiProp) {
 
-  const { activeTimeSpan } = useActiveTimeStore()
+  const activeTimeSpan = useActiveTimeStore(state => state.activeTimeSpan);
   const theme = useThemeStore((state) => state.theme);
   const isLight = theme === "light";
   const tickColor = isLight ? "#64748B" : "#9CA3AF";

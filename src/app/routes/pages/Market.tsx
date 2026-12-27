@@ -8,7 +8,7 @@ import {
 
 import { filter24hChange, filterCategory, filterMarketCap, filterTabPill, filterVolume24h } from "@/utils/mutate";
 import { FilterSelect } from "@/components/ui/select";
-import { useFilterStore } from "@/stores/dashboard-filter-store";
+import { useFilterStore, CATEGORY_FILTERS, MARKET_CAP_FILTERS, CHANGE_24H_FILTERS, VOLUME_24H_FILTERS } from "@/stores/dashboard-filter-store";
 import React, { useDeferredValue, useMemo, useState } from "react";
 import useMarket from "@/hooks/useMarket";
 import AssetTable from "@/components/asset-details/AssetTable";
@@ -37,16 +37,12 @@ export default function Market() {
 
   const category = useFilterStore((state) => state.category);
   const setCategory = useFilterStore((state) => state.setCategory);
-  const categoryFilters = useFilterStore((state) => state.categoryFilters);
   const marketCap = useFilterStore((state) => state.marketCap);
   const setMarketCap = useFilterStore((state) => state.setMarketCap);
-  const marketCapFilters = useFilterStore((state) => state.marketCapFilters);
   const change24h = useFilterStore((state) => state.change24h);
   const setChange24h = useFilterStore((state) => state.setChange24h);
-  const change24hFilters = useFilterStore((state) => state.change24hFilters);
   const volume24h = useFilterStore((state) => state.volume24h);
   const setVolume24h = useFilterStore((state) => state.setVolume24h);
-  const volume24hFilters = useFilterStore((state) => state.volume24hFilters);
 
   const filteredSelected = useMemo(() => {
     const filteredTab = filterTabPill(selectedTabPill, marketData, trendingData)
@@ -147,7 +143,7 @@ export default function Market() {
           <FilterSelect
             value={category}
             onChange={setCategory}
-            values={categoryFilters}
+            values={CATEGORY_FILTERS}
             placeholder="Category"
             className="flex h-10 items-center justify-between gap-2.5 rounded-full border border-card-border bg-card px-4 py-2 text-sm text-muted hover:text-foreground cursor-pointer transition-colors outline-none focus:border-accent"
             icons={true}
@@ -171,13 +167,13 @@ export default function Market() {
           </div>
 
           {/* Market Cap Dropdown */}
-          <FilterSelect value={marketCap} onChange={setMarketCap} values={marketCapFilters} placeholder="MarketCap" />
+          <FilterSelect value={marketCap} onChange={setMarketCap} values={MARKET_CAP_FILTERS} placeholder="MarketCap" />
 
           {/* Volume (24h) Dropdown */}
-          <FilterSelect value={volume24h} onChange={setVolume24h} values={volume24hFilters} placeholder="Volume (24h)" />
+          <FilterSelect value={volume24h} onChange={setVolume24h} values={VOLUME_24H_FILTERS} placeholder="Volume (24h)" />
 
           {/* 24h Change Dropdown */}
-          <FilterSelect value={change24h} onChange={setChange24h} values={change24hFilters} placeholder="24h Change" />
+          <FilterSelect value={change24h} onChange={setChange24h} values={CHANGE_24H_FILTERS} placeholder="24h Change" />
 
 
         </div>
