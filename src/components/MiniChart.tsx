@@ -1,59 +1,54 @@
-import { convertChartData } from "@/utils/mutate";
-import React from "react";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { memo, useMemo } from "react";
 
-interface Data {
-  price: number;
-  time: number;
-}
-
-interface props {
+interface MiniChartProps {
   data: number[] | undefined;
   gain: boolean;
 }
 
-const MiniChart = React.memo(function MiniChart({ data, gain }: props) {
+function MiniChart({ data, gain }: MiniChartProps) {
+  const points = useMemo(function () {
+    if (!data || data.length < 2) return "";
 
-  const chartData: Data[] = convertChartData(data);
+    let min = data[0];
+    let max = data[0];
+    for (let i = 1; i < data.length; i++) {
+      if (data[i] < min) min = data[i];
+      if (data[i] > max) max = data[i];
+    }
+
+    const range = max - min;
+    const lastIndex = data.length - 1;
+    const coords: string[] = new Array(data.length);
+
+    for (let i = 0; i < data.length; i++) {
+      const x = 2 + (i / lastIndex) * 96;
+      const y = range === 0 ? 16 : 30 - ((data[i] - min) / range) * 28;
+      coords[i] = `${x.toFixed(2)},${y.toFixed(2)}`;
+    }
+
+    return coords.join(" ");
+  }, [data]);
+
+  if (!points) return null;
+
   return (
-    <ResponsiveContainer
-      width="100%"
-      height="100%"
+    <svg
+      viewBox="0 0 100 32"
+      preserveAspectRatio="none"
+      className="h-full w-full"
+      aria-hidden="true"
     >
-      <LineChart
-        data={chartData}
-        margin={{
-          top: 2,
-          right: 2,
-          bottom: 2,
-          left: 2,
-        }}
-      >
-        <XAxis dataKey="time" hide />
-        <YAxis
-          hide
-          domain={["dataMin", "dataMax"]}
-        />
-        <Line
-          type="linear"
-          dataKey="price"
-          stroke={
-            gain ? "#059669" : "#E11D48"
-          }
-          isAnimationActive={false}
-          strokeWidth={1.1}
-          dot={false}
-          activeDot={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
-  )
-})
+      <polyline
+        fill="none"
+        stroke={gain ? "#059669" : "#E11D48"}
+        strokeWidth={1.1}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        points={points}
+      />
+    </svg>
+  );
+}
 
-export default MiniChart;
+export default memo(MiniChart);

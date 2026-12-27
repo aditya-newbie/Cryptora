@@ -1,4 +1,4 @@
-import DialogBg from "@/assets/6930f1b8-4b0f-4e90-9d11-5e301397df26.png";
+import DialogBg from "@/assets/Banner-dialog-bg.webp";
 import type { BannerItem } from "@/db";
 import {
   ArrowRight,

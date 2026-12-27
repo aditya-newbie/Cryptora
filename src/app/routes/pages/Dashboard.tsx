@@ -49,6 +49,7 @@ export default function Dashboard() {
   }, [category, categoriesData, marketData, marketCap, change24h])
 
   const marketBreadth = getMarketBreadth(marketData);
+  const totalMarketCap = `₹${formatMatricPrefix(globalData?.data?.total_market_cap?.inr)}`
   const marketCapChangePercentage = globalData?.data.market_cap_change_percentage_24h_usd;
   const fearGreedIndex = globalData?.data.fear_and_greed_index;
 
@@ -148,7 +149,7 @@ export default function Dashboard() {
                     <DollarSign className="h-4 w-4 text-accent" />
                     <span>Total Market Cap</span>
                   </div>
-                  <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_market_cap?.inr)}</p>
+                  <p className="mt-3 text-3xl font-bold tabular-nums">{totalMarketCap}</p>
                   <p className={
                     `mt-1 text-sm tabular-nums 
                   ${(marketCapChangePercentage ?? 1) >= 0 ? "text-gain" : "text-loss"}`

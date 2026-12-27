@@ -1,5 +1,5 @@
 import { dbPromise, type Users } from "@/db";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { coinsListQuery, marketQuery } from "@/api/coingecko/query";
 import { useQuery } from "@tanstack/react-query";
 import { useMarketStore } from "@/stores/market-store";
@@ -15,19 +15,29 @@ export function AppDataSync() {
   const setData = useMarketStore((state) => state.setData)
   const setTheme = useThemeStore((state) => state.setTheme)
 
-  const coinsByAddress = useMemo(() => {
-    const map = new Map<string, Coin>();
-    if (!coins) return map;
+  useEffect(()=> {
+  if (!coins) return;
 
-    for (const coin of coins) {
+  function buildCoinsMap() {
+    const map = new Map<string, Coin>();
+    for (const coin of coins!) {
       for (const address of Object.values(coin.platforms)) {
         if (address) {
           map.set(address.toLowerCase(), coin);
         }
       }
     }
-    return map;
-  }, [coins]);
+    setCoinsMap(map);
+  }
+
+  if ("requestIdleCallback" in window) {
+    const id = window.requestIdleCallback(buildCoinsMap);
+    return () => { window.cancelIdleCallback(id); };
+  }
+
+  const timer = setTimeout(buildCoinsMap, 0);
+  return () => { clearTimeout(timer); };
+}, [coins, setCoinsMap]);
 
   useEffect(() => {
     async function initialiseUser() {
@@ -58,10 +68,6 @@ export function AppDataSync() {
 
     initialiseUser();
   }, [setTheme])
-
-  useEffect(() => {
-    setCoinsMap(coinsByAddress)
-  }, [coinsByAddress, setCoinsMap])
 
   useEffect(() => {
     setData(marketData ?? [])

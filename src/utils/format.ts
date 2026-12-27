@@ -2,21 +2,34 @@ import type { ChartData } from "../types/Market";
 import dayjs from "dayjs";
 import { convertToINR } from "./calc";
 
+const inrFormatters = {
+  2: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }),
+  4: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }),
+  6: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 6 }),
+  8: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 8 }),
+};
+
 export function formatNumber(num: number | undefined | null): string | null {
-  if (num === undefined || num === null) {
-    return null
+  if (num === undefined || num === null || !Number.isFinite(num)) {
+    return null;
   }
 
-  let maximumFractionDigits = 8;
-  if (num >= 1 || num <= -1) {
+  if (num === 0) {
+    return "0";
+  }
+
+  const abs = Math.abs(num);
+  let maximumFractionDigits: keyof typeof inrFormatters = 8;
+
+  if (abs >= 1) {
     maximumFractionDigits = 2;
-  } else if (num >= 0.01 || num <= -0.01) {
+  } else if (abs >= 0.01) {
     maximumFractionDigits = 4;
-  } else if (num >= 0.0001 || num <= -0.0001) {
+  } else if (abs >= 0.0001) {
     maximumFractionDigits = 6;
   }
 
-  return num.toLocaleString("en-US", { maximumFractionDigits });
+  return inrFormatters[maximumFractionDigits].format(num);
 }
 
 export function formatSignedNumber(num: number | undefined | null): string | null {
