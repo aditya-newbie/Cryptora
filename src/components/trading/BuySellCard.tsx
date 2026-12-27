@@ -55,13 +55,17 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
   }, [receiveAmount, tradeType, currentPool, rate])
 
   useEffect(() => {
+    let cancelled = false;
     async function getInputToken() {
       if (!networkId) return;
       const db = await dbPromise;
       const inputTokenHolding = await db.get("holdings", [networkId ?? "", inputToken?.attributes.address ?? ""])
-      setInputTokenHoldingAmount(inputTokenHolding?.amount ?? 0)
+      if (!cancelled) {
+        setInputTokenHoldingAmount(inputTokenHolding?.amount ?? 0)
+      }
     }
     getInputToken();
+    return () => { cancelled = true }
   }, [inputToken, networkId, isProcessing])
 
   function handleAmountChange(event: React.ChangeEvent<HTMLInputElement>) {

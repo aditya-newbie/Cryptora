@@ -6,8 +6,9 @@ export const networkQuery = () => {
   return queryOptions({
     queryKey: ["network"],
     queryFn: ({ signal }) => fetchNetworks(signal),
-    staleTime: 1000 * 60 * 60 * 24,
-    gcTime: 1000 * 60 * 60,
+    staleTime: 1000 * 60 * 60,
+    gcTime: 1000 * 60 * 60 * 3,
+
   })
 }
 
@@ -17,7 +18,8 @@ export const poolsQuery = {
       queryKey: ["pools", selectedNetworkId],
       queryFn: ({ signal }) => fetchPools(selectedNetworkId ?? "", signal),
       enabled: !!selectedNetworkId,
-      gcTime: 1000 * 60 * 60
+      staleTime: 1000 * 60 * 60,
+      gcTime: 1000 * 60 * 60 * 3,
     })
   },
   included(selectedNetworkId: string | null, poolId: string | null) {
@@ -46,7 +48,8 @@ export const selectedPoolQuery = (selectedNetwork: TokenNetwork) => {
     queryKey: ["selectedPools", selectedNetwork.id, selectedNetwork.tokenAddress],
     queryFn: ({ signal }) => fetchSelectedPools(selectedNetwork.id, selectedNetwork.tokenAddress, signal),
     enabled: !!selectedNetwork.id && !!selectedNetwork?.tokenAddress,
-    gcTime: 1000 * 60 * 60
+    staleTime: 1000 * 60 * 60,
+    gcTime: 1000 * 60 * 60 * 3,
   })
 }
 
@@ -70,7 +73,8 @@ export const poolQuery = (networkId: string | null, poolAddress: string | undefi
     queryKey: ["pool", networkId, poolAddress],
     queryFn: ({ signal }) => fetchPool(networkId ?? "", poolAddress ?? "", signal),
     enabled: !!networkId && !!poolAddress,
-    gcTime: 1000 * 60 * 60
+    staleTime: 1000 * 60 * 60,
+    gcTime: 1000 * 60 * 60 * 3,
   })
 }
 

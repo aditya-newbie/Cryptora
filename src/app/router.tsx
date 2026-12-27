@@ -1,15 +1,16 @@
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { lazy } from "react"
 
-import RootLayout from "./routes/layouts/RootLayout";
-import AppLayout from "./routes/layouts/AppLayout"
-import Dashboard from "./routes/pages/Dashboard";
-import MarketLayout from "./routes/layouts/MarketLayout";
-import Market from "./routes/pages/Market";
-import AssetDetails from "./routes/pages/AssetDetails";
-import Trading from "./routes/pages/Trading";
-import Portfolio from "./routes/pages/Portfolio";
-import Watchlist from "./routes/pages/Watchlist";
+const RootLayout = lazy(() => import("./routes/layouts/RootLayout"));
+const AppLayout = lazy(() => import("./routes/layouts/AppLayout"));
+const MarketLayout = lazy(() => import("./routes/layouts/MarketLayout"));
 
+const Dashboard = lazy(() => import("./routes/pages/Dashboard"));
+const Market = lazy(() => import("./routes/pages/Market"));
+const AssetDetails = lazy(() => import("./routes/pages/AssetDetails"));
+const Trading = lazy(() => import("./routes/pages/Trading"));
+const Portfolio = lazy(() => import("./routes/pages/Portfolio"));
+const Watchlist = lazy(() => import("./routes/pages/Watchlist"));
 
 const router = createBrowserRouter([
   {

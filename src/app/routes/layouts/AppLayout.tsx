@@ -1,8 +1,9 @@
 import { Outlet } from "react-router"
 import { Header } from "@/components/Header"
 import { SettingsDialog } from "@/components/SettingsDialog"
-import { useRef, useState } from "react"
+import { Suspense, useRef, useState } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
+import { CardPending } from "@/components/Pending"
 
 export default function AppLayout() {
   const [isSettingsOpen, setIsSettingOpen] = useState(false)
@@ -19,7 +20,9 @@ export default function AppLayout() {
     <>
       <Header setIsSettingsOpen={setIsSettingOpen} />
       <SettingsDialog isSettingsOpen={isSettingsOpen} setIsSettingsOpen={setIsSettingOpen} settingsRef={settingsRef} />
-      <Outlet />
+      <Suspense fallback={<CardPending />}>
+        <Outlet />
+      </Suspense>
     </>
   )
 }
