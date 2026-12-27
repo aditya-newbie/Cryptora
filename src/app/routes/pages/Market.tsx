@@ -9,9 +9,20 @@ import {
 import { filter24hChange, filterCategory, filterMarketCap, filterTabPill, filterVolume24h } from "@/utils/mutate";
 import { FilterSelect } from "@/components/ui/select";
 import { useFilterStore } from "@/stores/dashboard-filter-store";
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import useMarket from "@/hooks/useMarket";
 import AssetTable from "@/components/asset-details/AssetTable";
+import type MarketCoin from "@/types/Market";
+
+function filterSearch(search: string, filteredSelected: MarketCoin[]) {
+  return filteredSelected.filter((coin) => {
+    const searchLower = search.toLowerCase();
+    return (
+      coin.name.toLowerCase().includes(searchLower) ||
+      coin.symbol.toLowerCase().includes(searchLower)
+    );
+  })
+}
 
 export default function Market() {
 
@@ -37,7 +48,6 @@ export default function Market() {
   const setVolume24h = useFilterStore((state) => state.setVolume24h);
   const volume24hFilters = useFilterStore((state) => state.volume24hFilters);
 
-
   const filteredSelected = useMemo(() => {
     const filteredTab = filterTabPill(selectedTabPill, marketData, trendingData)
     const filteredCategory = filterCategory(category, categoriesData, filteredTab);
@@ -46,18 +56,8 @@ export default function Market() {
     return filter24hChange(change24h, filteredVolume24h);
   }, [selectedTabPill, trendingData, marketData, categoriesData, category, marketCap, volume24h, change24h])
 
-  function filterSearch(search: string,) {
-    return filteredSelected.filter((coin) => {
-      const searchLower = search.toLowerCase();
-      return (
-        coin.name.toLowerCase().includes(searchLower) ||
-        coin.symbol.toLowerCase().includes(searchLower)
-      );
-    })
-  }
-
-  const filteredMarket = filterSearch(search);
-
+  const filteredMarket = useMemo(() => filterSearch(search, filteredSelected), [search, filteredSelected]);
+  const deferredFilteredMarket = useDeferredValue(filteredMarket);
 
   function handleTabPillChange(event: React.ChangeEvent<HTMLInputElement>) {
     setSelectedTabPill(event.target.value)
@@ -183,7 +183,7 @@ export default function Market() {
         </div>
 
         <AssetTable
-          marketData={filteredMarket}
+          marketData={deferredFilteredMarket}
           isPending={isMarketPending}
           isError={isMarketError}
           error={marketError}

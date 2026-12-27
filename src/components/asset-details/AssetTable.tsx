@@ -2,7 +2,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { useEffect, useSyncExternalStore } from "react";
 import { formatMatricPrefix, formatNumber, formatSignedNumber } from "@/utils/format";
 import MiniChart from "../MiniChart";
-import { convertChartData } from "@/utils/mutate";
 import type MarketCoin from "@/types/Market";
 import { Link } from "react-router";
 import { CardPending } from "../Pending";
@@ -131,16 +130,14 @@ export default function AssetTable({
                   </p>
                   <div className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px]">
                     <span
-                      className={`rounded-md px-1.5 py-0.5 font-semibold leading-none ${
-                        is24hGain ? "bg-gain/15 text-gain" : "bg-loss/15 text-loss"
-                      }`}
+                      className={`rounded-md px-1.5 py-0.5 font-semibold leading-none ${is24hGain ? "bg-gain/15 text-gain" : "bg-loss/15 text-loss"
+                        }`}
                     >
                       {formatSignedNumber(coin.price_change_percentage_24h)}%
                     </span>
                     <span
-                      className={`text-[10px] ${
-                        is7dGain ? "text-gain" : "text-loss"
-                      }`}
+                      className={`text-[10px] ${is7dGain ? "text-gain" : "text-loss"
+                        }`}
                     >
                       7d {formatSignedNumber(coin.price_change_percentage_7d_in_currency)}%
                     </span>
@@ -249,7 +246,7 @@ export default function AssetTable({
                 <td className="flex items-center px-5 py-4">
                   <div className="h-8 w-24 rounded bg-surface/60">
                     <MiniChart
-                      data={convertChartData(coin.sparkline_in_7d?.price)}
+                      data={coin.sparkline_in_7d?.price}
                       gain={
                         (coin.price_change_percentage_7d_in_currency ?? 1) >= 0
                       }

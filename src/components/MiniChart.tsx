@@ -1,3 +1,5 @@
+import { convertChartData } from "@/utils/mutate";
+import React from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -12,18 +14,20 @@ interface Data {
 }
 
 interface props {
-  data: Data[];
+  data: number[] | undefined;
   gain: boolean;
 }
 
-export default function MiniChart({ data, gain }: props) {
+const MiniChart = React.memo(function MiniChart({ data, gain }: props) {
+
+  const chartData: Data[] = convertChartData(data);
   return (
     <ResponsiveContainer
       width="100%"
       height="100%"
     >
       <LineChart
-        data={data}
+        data={chartData}
         margin={{
           top: 2,
           right: 2,
@@ -42,6 +46,7 @@ export default function MiniChart({ data, gain }: props) {
           stroke={
             gain ? "#059669" : "#E11D48"
           }
+          isAnimationActive={false}
           strokeWidth={1.1}
           dot={false}
           activeDot={false}
@@ -49,4 +54,6 @@ export default function MiniChart({ data, gain }: props) {
       </LineChart>
     </ResponsiveContainer>
   )
-}
+})
+
+export default MiniChart;
