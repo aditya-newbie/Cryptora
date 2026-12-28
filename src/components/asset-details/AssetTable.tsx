@@ -31,7 +31,7 @@ function getIsMobileSnapshot() {
 const gridTemplateColumns =
   "minmax(42px, 0.35fr) minmax(180px, 1.6fr) minmax(120px, 1fr) minmax(90px, 0.7fr) minmax(90px, 0.7fr) minmax(130px, 1.1fr) minmax(130px, 1.1fr) minmax(180px, 1.5fr) minmax(120px, 1fr)";
 
-const AssetDetails = React.memo(function AssetTable({
+const AssetTable = React.memo(function AssetTable({
   marketData,
   isPending,
   isError,
@@ -262,4 +262,4 @@ const AssetDetails = React.memo(function AssetTable({
   )
 })
 
-export default AssetDetails;
+export default AssetTable;

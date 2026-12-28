@@ -50,10 +50,6 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
     };
   }, [])
 
-  function handleAddRecentPool(pool: Pool) {
-    addRecentPool(pool, selectedNetworkId ?? "").then(setRecentPools);
-  }
-
   useEffect(() => {
     updateUser({
       trade: {
@@ -69,6 +65,11 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
       poolQueryRef.current?.blur();
     }
   })
+
+  function handleAddRecentPool(pool: Pool) {
+    addRecentPool(pool, selectedNetworkId ?? "").then(setRecentPools);
+  }
+
 
   function handleNetworkChange(event: React.ChangeEvent<HTMLInputElement>) {
     const value = event.target.value

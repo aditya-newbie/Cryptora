@@ -45,8 +45,8 @@ export default function RecentTrades({
   }
 
   return (
-    <div className="theme-card xl:col-span-5 border rounded-xl p-4 flex flex-col">
-      <div className="flex items-center justify-between mb-3">
+    <div className="theme-card border rounded-xl p-4 flex flex-col xl:absolute xl:inset-0 min-h-0">
+      <div className="flex items-center justify-between mb-3 shrink-0">
         <div className="flex items-center gap-1.5 text-xs text-foreground font-medium">
           <span>Recent Trades</span>
           <Info className="w-3.5 h-3.5 text-subtle" />
@@ -62,16 +62,16 @@ export default function RecentTrades({
       </div>
 
       {recentTrades.isPending ? (
-        <CardPending className="min-h-60" />
+        <CardPending className="flex-1 min-h-40" />
       ) : !data && recentTrades.isError ? (
         <ErrorState
-          className="min-h-60"
+          className="flex-1 min-h-40"
           cols
           message={getErrorMessage(recentTrades.error)}
           onRetry={recentTrades.refetch}
         />
       ) : (
-        <div className="overflow-auto max-h-63 scrollbar-hide">
+        <div className="overflow-auto flex-1 min-h-0 max-h-63 xl:max-h-none scrollbar-hide">
           <table className="w-full text-[11px] tabular-nums">
             <thead className="sticky top-0 bg-card">
               <tr className="text-subtle border-b border-divider text-left">

@@ -27,7 +27,7 @@ export default function AssetFiat({
   const [isFiatNetworkOpen, setIsFiatNetworkOpen] = useState(false);
   const [fiatSelectedNetwork, setFiatSelectedNetwork] = useState<TokenNetwork | null>(null);
   const [availableBalance, setAvailableBalance] = useState<number>(0);
-  const [inputAmount, setInputAmount] = useState("0");
+  const [inputAmount, setInputAmount] = useState("");
   const [isFiatSubmitting, setIsFiatSubmitting] = useState(false);
   const [rampType, setRampType] = useState<"on-ramp" | "off-ramp">("on-ramp")
   const isFiatSubmittingRef = useRef(false);
@@ -192,7 +192,7 @@ export default function AssetFiat({
     } finally {
       setIsFiatOpen(false);
       setIsFiatNetworkOpen(false);
-      setInputAmount("0");
+      setInputAmount("");
       isFiatSubmittingRef.current = false;
       setIsFiatSubmitting(false);
     }
@@ -200,7 +200,7 @@ export default function AssetFiat({
 
   function toggleRamp() {
     setRampType((prev) => (prev === "on-ramp" ? "off-ramp" : "on-ramp"));
-    setInputAmount("0");
+    setInputAmount("");
   }
 
   function handleFiatAmount(event: React.ChangeEvent<HTMLInputElement>) {

@@ -21,6 +21,8 @@ import TradeChart from "@/components/trading/TradeChart";
 import { PoolInfo } from "@/components/trading/PoolInfo";
 import RecentTrades from "@/components/trading/RecentTrades";
 import useWatchlist from "@/hooks/useWatchlist";
+import { useStickySidebar } from "@/hooks/useStickySidebar";
+import { toast } from "sonner";
 
 const emptyPool: Pool = {
   id: "",
@@ -134,6 +136,7 @@ const emptyPool: Pool = {
 
 export default function TrendingTerminal() {
 
+  const workspaceGridRef = useStickySidebar<HTMLDivElement>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { networks, isFetching: isNetworkFetching, isError: isNetworkError, error: networkError, refetch: networkRefetch } = useNetwork();
   const selectedNetworkId = searchParams.get("network");
@@ -195,9 +198,10 @@ export default function TrendingTerminal() {
       } catch (error) {
         if ((error as DOMException).name) {
           throw console.error("failed to share")
-        } else (
+        } else {
           await navigator.clipboard.writeText(url)
-        )
+          toast.success("Link copied to clipboard")
+        }
       }
     }
   }
@@ -233,111 +237,113 @@ export default function TrendingTerminal() {
         ) : !currentPool ? (
           <InvalidState />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div
+            ref={workspaceGridRef}
+            className="grid grid-cols-1 lg:grid-cols-12 lg:items-start gap-4"
+          >
             {/* Left Sidebar */}
-            <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4">
+            <aside className="flex flex-col gap-4 lg:col-span-4 xl:col-span-3 lg:sticky lg:top-(--sidebar-sticky-top,0px) lg:max-h-[calc(100dvh-var(--sidebar-top,0px)-1rem)] lg:overflow-y-auto scrollbar-hide">
               {/* Token Pair & Stats Card */}
-              <div className="theme-card border border-card-border rounded-xl p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div className="flex -space-x-2">
-                      <PoolIcon
-                        networkId={selectedNetworkId ?? ""}
-                        poolId={selectedPoolId ?? ""}
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <h1 className="text-sm font-semibold">{currentPool.attributes.name}</h1>
-                        <ExternalLink onClick={handleShare} className="w-3.5 h-3.5 text-muted cursor-pointer" />
+                <div className="theme-card border border-card-border rounded-xl p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <div className="flex -space-x-2">
+                        <PoolIcon
+                          networkId={selectedNetworkId ?? ""}
+                          poolId={selectedPoolId ?? ""}
+                        />
                       </div>
-                      <p className="text-xs text-muted">{dex.attributes.name}</p>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <h1 className="text-sm font-semibold">{currentPool.attributes.name}</h1>
+                          <ExternalLink onClick={handleShare} className="w-3.5 h-3.5 text-muted cursor-pointer" />
+                        </div>
+                        <p className="text-xs text-muted">{dex.attributes.name}</p>
+                      </div>
                     </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    aria-label={isWatchlisted ? "Remove from watchlist" : "Add to watchlist"}
-                    aria-pressed={isWatchlisted}
-                    onClick={() => {
-                      if (!baseToken || !watchlistKey) return;
-                      const priceUsd = Number(currentPool.attributes.base_token_price_usd);
-                      const marketCapUsd = Number(currentPool.attributes.market_cap_usd);
-                      const volume24hUsd = Number(currentPool.attributes.volume_usd.h24);
-                      const change24hNum = Number(currentPool.attributes.price_change_percentage.h24);
-                      const hasRate = typeof inrRate === "number" && Number.isFinite(inrRate);
+                    <button
+                      type="button"
+                      aria-label={isWatchlisted ? "Remove from watchlist" : "Add to watchlist"}
+                      aria-pressed={isWatchlisted}
+                      onClick={() => {
+                        if (!baseToken || !watchlistKey) return;
+                        const priceUsd = Number(currentPool.attributes.base_token_price_usd);
+                        const marketCapUsd = Number(currentPool.attributes.market_cap_usd);
+                        const volume24hUsd = Number(currentPool.attributes.volume_usd.h24);
+                        const change24hNum = Number(currentPool.attributes.price_change_percentage.h24);
+                        const hasRate = typeof inrRate === "number" && Number.isFinite(inrRate);
 
-                      toggleItem({
-                        key: watchlistKey,
-                        kind: baseToken.attributes.coingecko_coin_id ? "coin" : "pool",
-                        addedAt: Date.now(),
-                        coinId: baseToken.attributes.coingecko_coin_id ?? undefined,
-                        networkId: selectedNetworkId ?? undefined,
-                        poolId: selectedPoolId ?? undefined,
-                        poolAddress: currentPool.attributes.address || undefined,
-                        tokenAddress: baseToken.attributes.address || undefined,
-                        name: baseToken.attributes.name,
-                        symbol: baseToken.attributes.symbol,
-                        image: baseToken.attributes.image_url ?? "",
-                        priceInr: hasRate && Number.isFinite(priceUsd) ? priceUsd * inrRate : undefined,
-                        change24h: Number.isFinite(change24hNum) ? change24hNum : undefined,
-                        marketCapInr: hasRate && Number.isFinite(marketCapUsd) && marketCapUsd > 0 ? marketCapUsd * inrRate : undefined,
-                        volume24hInr: hasRate && Number.isFinite(volume24hUsd) && volume24hUsd > 0 ? volume24hUsd * inrRate : undefined,
-                      });
-                    }}
-                    className={`p-2 rounded-lg border transition hover-card ${
-                      isWatchlisted
+                        toggleItem({
+                          key: watchlistKey,
+                          kind: baseToken.attributes.coingecko_coin_id ? "coin" : "pool",
+                          addedAt: Date.now(),
+                          coinId: baseToken.attributes.coingecko_coin_id ?? undefined,
+                          networkId: selectedNetworkId ?? undefined,
+                          poolId: selectedPoolId ?? undefined,
+                          poolAddress: currentPool.attributes.address || undefined,
+                          tokenAddress: baseToken.attributes.address || undefined,
+                          name: baseToken.attributes.name,
+                          symbol: baseToken.attributes.symbol,
+                          image: baseToken.attributes.image_url ?? "",
+                          priceInr: hasRate && Number.isFinite(priceUsd) ? priceUsd * inrRate : undefined,
+                          change24h: Number.isFinite(change24hNum) ? change24hNum : undefined,
+                          marketCapInr: hasRate && Number.isFinite(marketCapUsd) && marketCapUsd > 0 ? marketCapUsd * inrRate : undefined,
+                          volume24hInr: hasRate && Number.isFinite(volume24hUsd) && volume24hUsd > 0 ? volume24hUsd * inrRate : undefined,
+                        });
+                      }}
+                      className={`p-2 rounded-lg border transition hover-card ${isWatchlisted
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-card-border text-muted"
-                    }`}
-                  >
-                    <Star className={`w-4 h-4 ${isWatchlisted ? "fill-accent" : ""}`} />
-                  </button>
+                        }`}
+                    >
+                      <Star className={`w-4 h-4 ${isWatchlisted ? "fill-accent" : ""}`} />
+                    </button>
+                  </div>
+
+                  <div className="mt-4 flex items-center gap-2.5 flex-wrap">
+                    <span className="text-lg font-semibold tabular-nums">{formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.name ?? ""}</span>
+                    <span className="bg-gain/15 text-gain text-xs font-medium px-2.5 py-0.5 rounded-full tabular-nums">
+                      {formatSignedNumber(Number(currentPool.attributes.price_change_percentage.h24)) ?? "0"}% (24h)
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 pt-4 mt-4 border-t border-divider">
+                    <div>
+                      <p className="text-[11px] text-muted">24h Volume</p>
+                      <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.volume_usd.h24)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted">Liquidity</p>
+                      <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.reserve_in_usd)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted">24h Txns</p>
+                      <p className="text-sm font-semibold tabular-nums mt-0.5">{Number(currentPool.attributes.transactions.h24.buys) + Number(currentPool.attributes.transactions.h24.sells)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted">Market Cap</p>
+                      <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.market_cap_usd)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted">FDV</p>
+                      <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.fdv_usd)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted">Buy/Sell Ratio</p>
+                      <p className="text-sm font-semibold tabular-nums mt-0.5">{buySellRatio}</p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="mt-4 flex items-center gap-2.5 flex-wrap">
-                  <span className="text-lg font-semibold tabular-nums">{formatNumber(Number(currentPool.attributes.base_token_price_quote_token))} {quoteToken?.attributes.name ?? ""}</span>
-                  <span className="bg-gain/15 text-gain text-xs font-medium px-2.5 py-0.5 rounded-full tabular-nums">
-                    {formatSignedNumber(Number(currentPool.attributes.price_change_percentage.h24)) ?? "0"}% (24h)
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 pt-4 mt-4 border-t border-divider">
-                  <div>
-                    <p className="text-[11px] text-muted">24h Volume</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.volume_usd.h24)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted">Liquidity</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.reserve_in_usd)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted">24h Txns</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">{Number(currentPool.attributes.transactions.h24.buys) + Number(currentPool.attributes.transactions.h24.sells)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted">Market Cap</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.market_cap_usd)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted">FDV</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">{formatInr(currentPool.attributes.fdv_usd)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted">Buy/Sell Ratio</p>
-                    <p className="text-sm font-semibold tabular-nums mt-0.5">{buySellRatio}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Buy / Sell Swap Card */}
-              <BuySellCard
-                networkId={selectedNetworkId}
-                currentPool={currentPool}
-                baseToken={baseToken}
-                quoteToken={quoteToken}
-              />
-            </div>
+                {/* Buy / Sell Swap Card */}
+                <BuySellCard
+                  networkId={selectedNetworkId}
+                  currentPool={currentPool}
+                  baseToken={baseToken}
+                  quoteToken={quoteToken}
+                />
+            </aside>
 
             {/* Right Main Area */}
             <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-4">
@@ -430,12 +436,14 @@ export default function TrendingTerminal() {
 
 
                 {/* Right Bottom Column: Recent Trades */}
-                <RecentTrades
-                  networkId={selectedNetworkId}
-                  poolAddress={currentPool.attributes.address}
-                  baseToken={baseToken}
-                  quoteToken={quoteToken}
-                />
+                <div className="xl:col-span-5 xl:relative min-h-0">
+                  <RecentTrades
+                    networkId={selectedNetworkId}
+                    poolAddress={currentPool.attributes.address}
+                    baseToken={baseToken}
+                    quoteToken={quoteToken}
+                  />
+                </div>
               </div>
             </div>
           </div>

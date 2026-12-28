@@ -21,7 +21,7 @@ interface CardProp {
 
 export default function BuySellCard({ networkId, currentPool, baseToken, quoteToken }: CardProp) {
   const [tradeType, setTradeType] = useState<"Buy" | "Sell">("Buy");
-  const [inputAmount, setInputAmount] = useState("0")
+  const [inputAmount, setInputAmount] = useState("")
   const [slippageTolerance, setSlippageTolerance] = useState("0.50")
   const [customSlippageTolerance, setCustomSlippageTolerance] = useState("1.00")
   const inputToken = tradeType === "Buy" ? quoteToken : baseToken;
@@ -160,7 +160,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
       )
 
       await tx.done;
-      setInputAmount("0");
+      setInputAmount("");
 
     } catch (error) {
       if (error instanceof Error) {
