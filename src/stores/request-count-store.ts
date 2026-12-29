@@ -24,7 +24,6 @@ export const useRequestCountStore = create<UseRequestCountStore>((set, get) => (
 
   addRequest() {
     const now = Date.now();
-
     set((state) => ({
       requests: [
         ...state.requests.filter(request => (now - request.timespan) < WINDOW_MS),
@@ -40,6 +39,8 @@ export const useRequestCountStore = create<UseRequestCountStore>((set, get) => (
   },
 
   getAvailableRequestsCount() {
+    if (get().getRequestsCount() > MAX_REQUEST) return 0;
+
     return MAX_REQUEST - get().getRequestsCount()
   },
 
