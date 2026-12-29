@@ -5,24 +5,29 @@ import { useTradeStore } from "@/stores/trade-store";
 
 const url = "https://api.geckoterminal.com";
 
+export async function fetchGeckoTerminal(
+  endpoint: string,
+  signal?: AbortSignal
+): Promise<Response> {
+  
+  while (!useRequestCountStore.getState().canMakeRequest(1)) {
+    if (signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+
+  useRequestCountStore.getState().addRequest();
+  return fetch(endpoint, { signal });
+}
+
 
 export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
-
-  while (!useRequestCountStore.getState().canMakeRequest(3)) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000)
-    })
-  }
-
   const pages = await Promise.all([
-    fetch(`${url}/api/v2/networks?page=1`, { signal }),
-    fetch(`${url}/api/v2/networks?page=2`, { signal }),
-    fetch(`${url}/api/v2/networks?page=3`, { signal }),
+    fetchGeckoTerminal(`${url}/api/v2/networks?page=1`, signal),
+    fetchGeckoTerminal(`${url}/api/v2/networks?page=2`, signal),
+    fetchGeckoTerminal(`${url}/api/v2/networks?page=3`, signal),
   ])
-
-  for (let i = 0; i < 3; i++) {
-    useRequestCountStore.getState().addRequest();
-  }
 
   const failedPage = pages.find((page) => !page.ok);
   if (failedPage) {
@@ -37,22 +42,11 @@ export async function fetchNetworks(signal?: AbortSignal): Promise<Networks> {
 }
 
 export async function fetchPools(networkId: string, signal?: AbortSignal): Promise<Pools> {
-
-  while (!useRequestCountStore.getState().canMakeRequest(3)) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000)
-    })
-  }
-
   const pages = await Promise.all([
-    fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=1`, { signal }),
-    fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=2`, { signal }),
-    fetch(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=3`, { signal }),
+    fetchGeckoTerminal(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=1`, signal),
+    fetchGeckoTerminal(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=2`, signal),
+    fetchGeckoTerminal(`${url}/api/v2/networks/${networkId}/pools?include=base_token,quote_token,dex&sort=h24_volume_usd_desc&page=3`, signal),
   ]);
-
-  for (let i = 0; i < 3; i++) {
-    useRequestCountStore.getState().addRequest();
-  }
 
   const failedPage = pages.find((page) => !page.ok);
   if (failedPage) {
@@ -72,13 +66,6 @@ export async function fetchSelectedPools(
   tokenAddress: string,
   signal?: AbortSignal
 ): Promise<Pools> {
-
-  while (!useRequestCountStore.getState().canMakeRequest(3)) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000)
-    })
-  }
-
   const poolsUrl = `${url}/api/v2/networks/${network}/tokens/${tokenAddress}/pools`;
 
   const pools: Pools = {
@@ -87,12 +74,10 @@ export async function fetchSelectedPools(
   };
 
   for (let page = 1; page <= 3; page++) {
-    const response = await fetch(
+    const response = await fetchGeckoTerminal(
       `${poolsUrl}?include=base_token,quote_token,dex&page=${page}`,
-      { signal }
+      signal
     );
-
-    useRequestCountStore.getState().addRequest();
 
     if (!response.ok) {
       throw new ApiError("Failed to fetch pools", response.status);
@@ -112,19 +97,11 @@ export async function fetchSelectedPools(
 let previousTimeFrame: string | undefined
 
 export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'): Promise<OhlcvResponse> {
-
-  while (!useRequestCountStore.getState().canMakeRequest(1)) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000)
-    })
-  }
-
-  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, { signal })
+  const res = await fetchGeckoTerminal(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, signal)
 
   if (previousTimeFrame === undefined || previousTimeFrame === timeframe.name) {
     useTradeStore.getState().setCanExecuteTrade(true);
   }
-  useRequestCountStore.getState().addRequest();
 
   if (!res.ok) {
     throw new ApiError("Failed to fetch OHLCV data", res.status);
@@ -135,16 +112,7 @@ export async function fetchOHLCVData(networkId: string, poolAddress: string, tim
 }
 
 export async function fetchPool(networkId: string, poolAddress: string, signal?: AbortSignal): Promise<Pool> {
-
-  while (!useRequestCountStore.getState().canMakeRequest(1)) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000)
-    })
-  }
-
-  const res = await fetch(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}?include_volume_breakdown=true&include=base_token,quote_token,dex&sort=h24_volume_usd_desc&include_composition=true`, { signal })
-
-  useRequestCountStore.getState().addRequest();
+  const res = await fetchGeckoTerminal(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}?include_volume_breakdown=true&include=base_token,quote_token,dex&sort=h24_volume_usd_desc&include_composition=true`, signal)
 
   if (!res.ok) {
     throw new ApiError("failed to fetch pool data", res.status);
@@ -159,18 +127,10 @@ export async function fetchRecentTrades(
   poolAddress: string,
   signal?: AbortSignal
 ): Promise<PoolTradesResponse> {
-  while (!useRequestCountStore.getState().canMakeRequest(1)) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000);
-    });
-  }
-
-  const res = await fetch(
+  const res = await fetchGeckoTerminal(
     `${url}/api/v2/networks/${networkId}/pools/${poolAddress}/trades`,
-    { signal }
+    signal
   );
-
-  useRequestCountStore.getState().addRequest();
 
   if (!res.ok) {
     throw new ApiError("Failed to fetch recent trades", res.status);
