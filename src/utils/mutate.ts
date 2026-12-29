@@ -85,12 +85,18 @@ export function filterVolume24h(
   const coins = market ?? [];
 
   switch (volume) {
+    case "very-high":
+      return coins.filter((coin) => coin.total_volume !== null && coin.total_volume > 100_000_000_000);
     case "high":
-      return coins.filter((coin) => coin.total_volume !== null && coin.total_volume >= 1_000_000_000);
+      return coins.filter(
+        (coin) => coin.total_volume !== null && coin.total_volume >= 10_000_000_000 && coin.total_volume <= 100_000_000_000,
+      );
     case "medium":
-      return coins.filter((coin) => coin.total_volume !== null && coin.total_volume >= 100_000_000 && coin.total_volume < 1_000_000_000);
+      return coins.filter(
+        (coin) => coin.total_volume !== null && coin.total_volume >= 1_000_000_000 && coin.total_volume < 10_000_000_000,
+      );
     case "low":
-      return coins.filter((coin) => coin.total_volume !== null && coin.total_volume < 100_000_000);
+      return coins.filter((coin) => coin.total_volume !== null && coin.total_volume < 1_000_000_000);
     default:
       return coins;
   }

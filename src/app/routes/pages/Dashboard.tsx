@@ -6,7 +6,7 @@ import {
   Bitcoin,
 } from "lucide-react";
 
-import { formatNumber, formatSignedNumber, formatMatricPrefix, capitalise } from "@/utils/format";
+import { formatNumber, formatSignedNumber, formatMatricSufix, capitalise } from "@/utils/format";
 import { getMarketBreadth } from "@/utils/calc";
 import useDashboard from "@/hooks/useDashboard";
 import { useShallow } from "zustand/react/shallow";
@@ -49,7 +49,7 @@ export default function Dashboard() {
   }, [category, categoriesData, marketData, marketCap, change24h])
 
   const marketBreadth = getMarketBreadth(marketData);
-  const totalMarketCap = `₹${formatMatricPrefix(globalData?.data?.total_market_cap?.inr)}`
+  const totalMarketCap = `₹${formatMatricSufix(globalData?.data?.total_market_cap?.inr)}`
   const marketCapChangePercentage = globalData?.data.market_cap_change_percentage_24h_usd;
   const fearGreedIndex = globalData?.data.fear_and_greed_index;
 
@@ -162,7 +162,7 @@ export default function Dashboard() {
                     <BarChart3 className="h-4 w-4 text-accent" />
                     <span>24h Volume</span>
                   </div>
-                  <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricPrefix(globalData?.data?.total_volume?.inr)}</p>
+                  <p className="mt-3 text-3xl font-bold tabular-nums">₹{formatMatricSufix(globalData?.data?.total_volume?.inr)}</p>
                   <p
                     className={
                       `mt-1 text-sm tabular-nums

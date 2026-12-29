@@ -17,7 +17,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useParams } from "react-router";
-import { formatMatricPrefix, formatNumber, formatSignedNumber } from "@/utils/format";
+import { formatMatricSufix, formatNumber, formatSignedNumber } from "@/utils/format";
 import { changeTextClass } from "@/utils/other";
 import Description from "@/components/Description";
 import { MarketTrend, RsiChart, TreadingVolume } from "@/components/asset-details/AssetCharts";
@@ -257,21 +257,21 @@ export default function AssetDetails() {
                   Market Cap
                   <Info className="h-2.5 w-2.5 text-subtle" />
                 </span>
-                <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.market_cap.inr)}</span>
+                <span className="shrink-0">₹{formatMatricSufix(coinDetail?.data?.market_data.market_cap.inr)}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
                 <span className="flex items-center gap-2 text-muted">
                   <Coins className="size-3 shrink-0" />
                   Fully Diluted Valuation
                 </span>
-                <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.fully_diluted_valuation.inr)}</span>
+                <span className="shrink-0">₹{formatMatricSufix(coinDetail?.data?.market_data.fully_diluted_valuation.inr)}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
                 <span className="flex items-center gap-2 text-muted">
                   <Wallet className="h-3 w-3 shrink-0" />
                   24h Volume
                 </span>
-                <span className="shrink-0">₹{formatMatricPrefix(coinDetail?.data?.market_data.total_volume.inr)}</span>
+                <span className="shrink-0">₹{formatMatricSufix(coinDetail?.data?.market_data.total_volume.inr)}</span>
               </div>
 
               <div className="my-1 border-t border-card-border" />
@@ -281,21 +281,21 @@ export default function AssetDetails() {
                   <CircleDot className="h-3 w-3 shrink-0" />
                   Circulating Supply
                 </span>
-                <span className="shrink-0">{formatMatricPrefix(coinDetail?.data?.market_data.circulating_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
+                <span className="shrink-0">{formatMatricSufix(coinDetail?.data?.market_data.circulating_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
                 <span className="flex items-center gap-2 text-muted">
                   <CircleDot className="h-3 w-3 shrink-0" />
                   Total Supply
                 </span>
-                <span>{formatMatricPrefix(coinDetail?.data?.market_data.total_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
+                <span>{formatMatricSufix(coinDetail?.data?.market_data.total_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
               <div className="flex mb-1 min-h-[22px] items-center justify-between gap-2 border-b border-divider text-[12px]">
                 <span className="flex items-center gap-2 text-muted">
                   <Coins className="h-3 w-3 shrink-0" />
                   Max Supply
                 </span>
-                <span>{formatMatricPrefix(coinDetail?.data?.market_data.max_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
+                <span>{formatMatricSufix(coinDetail?.data?.market_data.max_supply)} {coinDetail?.data?.symbol.toUpperCase()}</span>
               </div>
 
               <div className="my-2 border-t border-card-border" />

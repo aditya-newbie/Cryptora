@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { useEffect, useSyncExternalStore } from "react";
-import { formatMatricPrefix, formatNumber, formatSignedNumber } from "@/utils/format";
+import { formatMatricSufix, formatNumber, formatSignedNumber } from "@/utils/format";
 import MiniChart from "../MiniChart";
 import type MarketCoin from "@/types/Market";
 import { Link } from "react-router";
@@ -117,9 +117,9 @@ const AssetTable = React.memo(function AssetTable({
                       </span>
                     </div>
                     <p className="mt-0.5 truncate text-[11px] tabular-nums text-muted">
-                      MCap ₹{formatMatricPrefix(coin.market_cap)}
+                      MCap ₹{formatMatricSufix(coin.market_cap)}
                       <span className="mx-1.5 text-subtle">·</span>
-                      Vol ₹{formatMatricPrefix(coin.total_volume)}
+                      Vol ₹{formatMatricSufix(coin.total_volume)}
                     </p>
                   </div>
                 </div>
@@ -234,13 +234,13 @@ const AssetTable = React.memo(function AssetTable({
                   {formatSignedNumber(coin.price_change_percentage_7d_in_currency)}%
                 </td>
                 <td className="flex items-center px-5 py-4 tabular-nums">
-                  ₹{formatMatricPrefix(coin.market_cap)}
+                  ₹{formatMatricSufix(coin.market_cap)}
                 </td>
                 <td className="flex items-center px-5 py-4 tabular-nums">
-                  ₹{formatMatricPrefix(coin.total_volume)}
+                  ₹{formatMatricSufix(coin.total_volume)}
                 </td>
                 <td className="flex items-center px-5 py-4 tabular-nums">
-                  {formatMatricPrefix(coin.circulating_supply)}{" "}
+                  {formatMatricSufix(coin.circulating_supply)}{" "}
                   {coin.symbol.toUpperCase()}
                 </td>
                 <td className="flex items-center px-5 py-4">

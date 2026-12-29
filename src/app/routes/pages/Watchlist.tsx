@@ -11,7 +11,7 @@ import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 import useWatchlist from "@/hooks/useWatchlist";
 import { useMarketStore } from "@/stores/market-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { formatMatricPrefix, formatNumber } from "@/utils/format";
+import { formatMatricSufix, formatNumber } from "@/utils/format";
 import { convertChartData } from "@/utils/mutate";
 import { CardPending } from "@/components/Pending";
 import type { WatchlistItem } from "@/db";
@@ -24,7 +24,7 @@ function formatCompactInr(value: number | null | undefined): string {
     return "—";
   }
   if (value >= 1_000) {
-    return `₹${formatMatricPrefix(value)}`;
+    return `₹${formatMatricSufix(value)}`;
   }
   return `₹${formatNumber(value) ?? "0"}`;
 }

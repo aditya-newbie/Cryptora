@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Pool } from "@/types/Trading";
 import { MarketSelectorBar } from "@/components/trading/MarketSelectorBar";
 import PoolIcon from "@/components/PoolIcon";
-import { formatInr as formatUsdToInr, formatMatricPrefix, formatNumber, formatSignedNumber } from "@/utils/format";
+import { formatInr as formatUsdToInr, formatMatricSufix, formatNumber, formatSignedNumber } from "@/utils/format";
 import BuySellCard from "@/components/trading/BuySellCard";
 import { poolQuery, poolsQuery } from "@/api/gecko-terminal/query";
 import { RateQuery } from "@/api/rates/query";
@@ -410,13 +410,13 @@ export default function TrendingTerminal() {
                             <div>
                               <p className="text-[11px] text-muted">{baseToken?.attributes.symbol.toUpperCase()} Reserve</p>
                               <p className="text-xs font-medium tabular-nums mt-0.5">
-                                {formatMatricPrefix(Number(currentPool.attributes.base_token_balance))} {baseToken?.attributes.symbol.toUpperCase()}
+                                {formatMatricSufix(Number(currentPool.attributes.base_token_balance))} {baseToken?.attributes.symbol.toUpperCase()}
                               </p>
                             </div>
                             <div className="text-right">
                               <p className="text-[11px] text-muted">{quoteToken?.attributes.symbol.toUpperCase()} Reserve</p>
                               <p className="text-xs font-medium tabular-nums mt-0.5">
-                                {formatMatricPrefix(Number(currentPool.attributes.quote_token_balance))} {quoteToken?.attributes.symbol.toUpperCase()}
+                                {formatMatricSufix(Number(currentPool.attributes.quote_token_balance))} {quoteToken?.attributes.symbol.toUpperCase()}
                               </p>
                             </div>
                           </div>

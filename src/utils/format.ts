@@ -53,7 +53,7 @@ export function getGainOrLoss(num: number): "gain" | "loss" {
   return num < 0 ? "loss" : "gain";
 }
 
-export function formatMatricPrefix(num: number | undefined | null): string {
+export function formatMatricSufix(num: number | undefined | null): string {
 
   if (!num) return ""
   if (num >= 10 ** 12) {
@@ -140,7 +140,7 @@ export function formatInr(
   if (!Number.isFinite(amountInr)) return "Invalid amount";
 
   const formattedAmount = amountInr >= 1_000
-    ? formatMatricPrefix(amountInr)
+    ? formatMatricSufix(amountInr)
     : amountInr.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
   return `₹${formattedAmount}`;
