@@ -1,4 +1,5 @@
-import { dbPromise, type Users } from "@/db";
+import { dbPromise } from "@/db";
+import type { Users } from "@/db/type";
 import { useEffect } from "react";
 import { coinsListQuery, marketQuery } from "@/api/coingecko/query";
 import { useQuery } from "@tanstack/react-query";

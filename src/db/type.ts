@@ -1,4 +1,4 @@
-import { openDB, type DBSchema } from "idb";
+import { type DBSchema } from "idb";
 
 export interface Users {
   key: string;
@@ -49,6 +49,7 @@ interface SwapTransaction {
   tokenAmount: number;
   quoteAmount: number;
 }
+
 interface BuyTransaction {
   key: string;
   type: "buy";
@@ -180,18 +181,3 @@ export interface CryptoraDB extends DBSchema {
   }
 
 }
-
-export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
-  upgrade(db) {
-    db.createObjectStore("queryCache");
-    db.createObjectStore("recentPools");
-    db.createObjectStore("users", { keyPath: "key" });
-    db.createObjectStore("holdings", { keyPath: ["networkId", "tokenAddress"] });
-    db.createObjectStore("transaction", { keyPath: "key" });
-    db.createObjectStore("portfolioSnapshots");
-    db.createObjectStore("banners", { keyPath: "key" });
-    db.createObjectStore("portfolioPerformance", { keyPath: "key" })
-    db.createObjectStore("watchlist", { keyPath: "key" });
-  }
-})
-

@@ -1,4 +1,4 @@
-import type { Users } from "@/db";
+import type { Users } from "@/db/type";
 import { create } from "zustand";
 
 interface ThemeState {

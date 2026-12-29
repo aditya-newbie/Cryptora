@@ -27,7 +27,7 @@ import { getBaseToQuoteRate } from "@/utils/calc";
 import { useTradeStore } from "@/stores/trade-store";
 import { useThemeStore } from "@/stores/theme-store";
 import ErrorState from "../ErrorState";
-import { CardPending } from "../Pending";
+import { PendingOverlay } from "../Pending";
 
 interface TradeChartProps {
   networkId: string | null;
@@ -271,18 +271,6 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
     setActiveTimeframe(event.target.value)
   }
 
-  if (ohlcv.isPending) <CardPending />
-
-  if (!ohlcv.data && ohlcv.isError) {
-    return (
-      <ErrorState
-        message={ohlcv.error.message}
-        cols
-        onRetry={ohlcv.refetch}
-      />
-    )
-  }
-
   return (
     <div className="theme-card border rounded-xl p-4">
       {/* Chart Toolbar */}
@@ -335,10 +323,20 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
         </div>
       </div>
 
-      {/* Blank Price Chart Graph Placeholder */}
-      <div className="mt-3 h-90 w-full rounded-lg border border-card-border bg-card"
-        ref={containerRef}
-      >
+      {/* Chart Container */}
+      <div className="relative mt-3 h-90 w-full rounded-lg border border-card-border bg-card overflow-hidden">
+        <div className="h-full w-full" ref={containerRef} />
+        {ohlcv.isPending && (
+          <PendingOverlay message="Loading chart data..." className="rounded-lg" />
+        )}
+        {!ohlcv.data && ohlcv.isError && (
+          <ErrorState
+            message={ohlcv.error.message}
+            cols
+            onRetry={ohlcv.refetch}
+            className="absolute inset-0 h-full w-full rounded-lg bg-card"
+          />
+        )}
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import type { BannerItem, PortfolioSnapshot } from "@/db";
+import type { BannerItem, PortfolioSnapshot } from "@/db/type";
 import { formatNumber, formatSignedNumber } from "@/utils/format";
 import { Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useState, type ChangeEvent } from "react";

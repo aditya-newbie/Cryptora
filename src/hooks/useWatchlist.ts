@@ -1,5 +1,5 @@
-import type { WatchlistItem } from "@/db";
-import { getWatchlist, removeFromWatchlist, toggleWatchlistItem } from "@/utils/db";
+import type { WatchlistItem } from "@/db/type";
+import { getWatchlist, removeFromWatchlist, toggleWatchlistItem } from "@/db";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 

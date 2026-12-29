@@ -1,4 +1,5 @@
-import { dbPromise, type PortfolioSnapshot, type Holding, type Transaction, type portfolioPerformance, type ChangePercent } from "@/db";
+import { dbPromise } from "@/db";
+import type { PortfolioSnapshot, Holding, Transaction, portfolioPerformance, ChangePercent } from "@/db/type";
 import { capitalise, formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";
 import {

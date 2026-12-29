@@ -1,7 +1,24 @@
+import { openDB } from "idb";
 import type { IDBPTransaction, StoreNames } from "idb";
-import { dbPromise, type CryptoraDB, type Holding, type RecentPool, type Users, type WatchlistItem } from "../db";
 import type { Pool, Token } from "../types/Trading";
-import { useMarketStore } from "@/stores/market-store";
+import { getCurrentPriceByAddress } from "../utils/calc";
+import type { CryptoraDB, Holding, RecentPool, Users, WatchlistItem } from "./type";
+
+export const dbPromise = openDB<CryptoraDB>("cryptoraDB", 1, {
+  upgrade(db) {
+    db.createObjectStore("queryCache");
+    db.createObjectStore("recentPools");
+    db.createObjectStore("users", { keyPath: "key" });
+    db.createObjectStore("holdings", { keyPath: ["networkId", "tokenAddress"] });
+    db.createObjectStore("transaction", { keyPath: "key" });
+    db.createObjectStore("portfolioSnapshots");
+    db.createObjectStore("banners", { keyPath: "key" });
+    db.createObjectStore("portfolioPerformance", { keyPath: "key" })
+    db.createObjectStore("watchlist", { keyPath: "key" });
+  }
+})
+
+
 
 
 type SwapTx = IDBPTransaction<CryptoraDB, ["holdings", "transaction", "portfolioSnapshots"], "readwrite">
@@ -74,18 +91,13 @@ async function savePortfolioSnapshot(
 ) {
   const portfolioStore = tx.objectStore("portfolioSnapshots");
   const holdingStore = tx.objectStore("holdings");
-  const marketData = useMarketStore.getState().data;
-  const coinsMap = useMarketStore.getState().coinsMap;
 
   const holdings: Holding[] = await holdingStore.getAll();
 
   const value = holdings.reduce((accumulator, holding) => {
-    const coinId = coinsMap.get(holding.tokenAddress.toLowerCase())?.id;
-    const coin = marketData.find((c) => c.id === coinId);
-
-    if (!coin?.current_price) return accumulator;
-
-    return accumulator + holding.amount * coin.current_price;
+    const currentPrice = getCurrentPriceByAddress(holding.tokenAddress)
+    if (!currentPrice) return accumulator;
+    return accumulator + holding.amount * currentPrice;
   }, 0);
 
   const savedPortfolioSnapshots = await portfolioStore.get("local-user");
@@ -211,3 +223,4 @@ export async function removeFromWatchlist(key: string): Promise<WatchlistItem[]>
 
   return items;
 }
+

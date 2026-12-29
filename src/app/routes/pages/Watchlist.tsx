@@ -14,7 +14,7 @@ import { useThemeStore } from "@/stores/theme-store";
 import { formatMatricSufix, formatNumber } from "@/utils/format";
 import { convertChartData } from "@/utils/mutate";
 import { CardPending } from "@/components/Pending";
-import type { WatchlistItem } from "@/db";
+import type { WatchlistItem } from "@/db/type";
 import type MarketCoin from "@/types/Market";
 
 const ITEMS_PER_PAGE = 5;

@@ -1,6 +1,6 @@
-import { dbPromise, type Users } from "@/db";
+import { dbPromise, updateUser } from "@/db";
+import type { Users } from "@/db/type";
 import { useThemeStore } from "@/stores/theme-store";
-import { updateUser } from "@/utils/db";
 import { Info, Palette, Settings, X } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef } from "react";

@@ -48,3 +48,29 @@ export function CardPending({ message, className = "" }: CardPendingProps) {
     </div>
   );
 }
+
+interface PendingOverlayProps {
+  message?: string;
+  className?: string;
+}
+
+export function PendingOverlay({
+  message = "Loading...",
+  className = "",
+}: PendingOverlayProps) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`font-body absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-card/60 backdrop-blur-[2px] ${className}`}
+    >
+      <div className="relative flex h-9 w-9 items-center justify-center">
+        <div className="absolute inset-0 rounded-full border-2 border-card-border" />
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-transparent border-t-accent border-r-accent/40" />
+      </div>
+      {message && (
+        <p className="text-xs font-medium text-muted">{message}</p>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
-import { dbPromise, type BannerItem, type PortfolioSnapshot } from "@/db";
+import { dbPromise } from "@/db";
+import type { BannerItem, PortfolioSnapshot } from "@/db/type";
 import BannerDialog from "./BannerDialog";
 import PortfolioValueBanner from "./PortfolioValueBanner";
 import { useEffect, useRef, useState } from "react";

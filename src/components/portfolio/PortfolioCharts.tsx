@@ -1,5 +1,5 @@
 import type { Allocation } from "@/app/routes/pages/Portfolio";
-import type { ChangePercent } from "@/db";
+import type { ChangePercent } from "@/db/type";
 import { useThemeStore } from "@/stores/theme-store";
 import { formatNumber, formatSignedNumber } from "@/utils/format";
 import dayjs from "dayjs";

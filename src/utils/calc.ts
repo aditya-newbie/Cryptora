@@ -1,6 +1,6 @@
 import type MarketCoin from "../types/Market";
 import type { AllocationAsset, ChartData } from "../types/Market";
-import type { Holding } from "@/db";
+import type { Holding } from "@/db/type";
 import { useMarketStore } from "@/stores/market-store";
 
 interface MarketBreadth {

@@ -1,6 +1,6 @@
 import { expect, it, afterEach, describe, beforeEach } from "vitest"
 import { calculateMinAmountOut, getAllocations, getCurrentPriceByAddress } from "./calc";
-import type { Holding } from "@/db";
+import type { Holding } from "@/db/type";
 import type { AllocationAsset, Coin } from "@/types/Market";
 import type MarketCoin from "@/types/Market";
 import { useMarketStore } from "@/stores/market-store";

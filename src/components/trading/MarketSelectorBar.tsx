@@ -5,8 +5,8 @@ import type { Pool, Pools } from "@/types/Trading";
 import type { NavigateOptions, URLSearchParamsInit } from "react-router";
 import { useEventListener } from "@/hooks/useEventListener";
 import notAvailableIcon from "@/assets/not-available-network.svg"
-import { dbPromise, type RecentPool } from "@/db";
-import { addRecentPool, updateUser } from "@/utils/db";
+import { dbPromise, addRecentPool, updateUser } from "@/db";
+import type { RecentPool } from "@/db/type";
 
 interface Network {
   name: string;

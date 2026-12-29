@@ -1,5 +1,5 @@
 import DialogBg from "@/assets/Banner-dialog-bg.webp";
-import type { BannerItem } from "@/db";
+import type { BannerItem } from "@/db/type";
 import {
   ArrowRight,
   CloudUpload,

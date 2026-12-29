@@ -3,11 +3,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NetworkIcon } from "@web3icons/react/dynamic";
 import notAvailableIcon from "@/assets/not-available-network.svg";
-import { dbPromise, type Holding } from "@/db";
+import { dbPromise, addFiatTransaction } from "@/db";
+import type { Holding } from "@/db/type";
 import { coinDetailQuery } from "@/api/coingecko/query";
 import type { TokenNetwork } from "@/types/Trading";
 import { formatNumber } from "@/utils/format";
-import { addFiatTransaction } from "@/utils/db";
 
 interface AssetFiatProps {
   coinId: string | undefined;
