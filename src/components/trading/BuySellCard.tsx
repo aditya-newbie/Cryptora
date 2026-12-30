@@ -1,6 +1,6 @@
 import { ArrowUpDown } from "lucide-react"
 import type { Pool, Token } from "@/types/Trading"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef, useState, } from "react"
 import { formatNumber } from "@/utils/format";
 import { dbPromise, addSwapTransaction } from "@/db";
 import type { Holding } from "@/db/type";
@@ -10,7 +10,6 @@ import { FilterSelect } from "@/components/ui/select";
 import { calculateMinAmountOut } from "@/utils/calc";
 import { useQuery } from "@tanstack/react-query";
 import { RateQuery } from "@/api/rates/query";
-
 
 interface CardProp {
   networkId: string | null;
@@ -227,14 +226,15 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
               placeholder="0.00"
               value={inputAmount}
               onChange={handleAmountChange}
+              aria-label="Amount"
             />
-            <button
-              type="button"
+            <span
               className="flex items-center gap-1.5 text-sm font-medium"
+              data-testid="quoteToken"
             >
               <img src={inputToken?.attributes.image_url ?? ""} className="size-6 rounded-full" />
               <span>{inputToken?.attributes.symbol}</span>
-            </button>
+            </span>
           </div>
         </div>
 
@@ -317,6 +317,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
         className="mt-5 w-full hover:opacity-90 text-white text-sm bg-accent font-semibold py-3 rounded-xl transition disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         disabled={inputTokenHoldingAmount < inputAmountNumber || inputAmountNumber <= 0 || isProcessing}
         onClick={executeTrade}
+        aria-label="trade"
       >
         {isProcessing ? "Processing" : `${tradeType.toUpperCase()} ${baseToken?.attributes.symbol}`}
       </button>

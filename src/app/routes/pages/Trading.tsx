@@ -347,6 +347,7 @@ export default function TrendingTerminal() {
 
               {/* Buy / Sell Swap Card */}
               <BuySellCard
+                key={currentPool.id}
                 networkId={selectedNetworkId}
                 currentPool={currentPool}
                 baseToken={baseToken}
