@@ -79,7 +79,7 @@ export default function TradeChart({ networkId, poolAddress, quoteTokenInUsd }: 
   const ohlcv = useQuery(ohlcvQuery(networkId, poolAddress, activeTimeframeData ?? timeframes[0], availableRequests))
 
   const baseTokenInUsd = ohlcv.data?.data.attributes.ohlcv_list[1][4];
-  const baseTokenInQuoteToken = getBaseToQuoteRate(baseTokenInUsd ?? 0, Number(quoteTokenInUsd));
+  const baseTokenInQuoteToken = getBaseToQuoteRate(baseTokenInUsd, Number(quoteTokenInUsd));
 
   useEffect(() => {
     setExchangeRate(baseTokenInQuoteToken)

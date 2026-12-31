@@ -149,18 +149,35 @@ export default function TrendingTerminal() {
   } = useQuery(RateQuery());
   const {
     data: pools,
-    isFetching: isPoolsFetching,
-    isError: isPoolsError,
-    error: poolError
+    isPending: isPoolsPending,
+    isError: isAllPoolsError,
+    error: allPoolsError,
+    refetch: refetchPools,
   } = useQuery(poolsQuery.all(selectedNetworkId));
 
-  const { data: included } = useQuery(poolsQuery.included(selectedNetworkId, selectedPoolId))
+  const {
+    data: included,
+    isPending: isIncludedPending,
+    isError: isIncludedError,
+    error: includedError,
+    refetch: refetchIncluded,
+  } = useQuery(poolsQuery.included(selectedNetworkId, selectedPoolId))
+  const isPoolsLoading = Boolean(selectedNetworkId) && (isPoolsPending || isIncludedPending);
+  const isPoolsError = Boolean(selectedNetworkId) && (isAllPoolsError || isIncludedError);
+  const poolsErrorMessage = isPoolsError
+    ? getErrorMessage(allPoolsError ?? includedError)
+    : undefined;
+
+  function handleRetryPools() {
+    if (isAllPoolsError) refetchPools();
+    if (isIncludedError) refetchIncluded();
+  }
   const matchedPool = pools?.data?.find(pool => (pool.id === selectedPoolId));
   const currentPoolQuery = useQuery(poolQuery(selectedNetworkId, matchedPool?.attributes.address))
 
 
   const currentPool: Pool = currentPoolQuery.data ?? matchedPool ?? emptyPool;
-  const error = networkError || poolError
+  const error = networkError || allPoolsError
   const inrRate = rateData?.rates?.INR;
   const baseToken = included?.baseToken;
   const quoteToken = included?.quoteToken;
@@ -215,9 +232,9 @@ export default function TrendingTerminal() {
     }
   }
 
-  if (isNetworkFetching || isPoolsFetching) return <Pending />
+  if (isNetworkFetching) return <Pending />
 
-  if (networks.length === 0 && isNetworkError || (pools?.data.length === 0 || pools?.included?.length === 0) && isPoolsError) return (
+  if (networks.length === 0 && isNetworkError) return (
     <ErrorState
       message={getErrorMessage(error)}
       cols
@@ -238,6 +255,10 @@ export default function TrendingTerminal() {
           pools={pools}
           selectedNetworkId={selectedNetworkId}
           selectedPoolId={selectedPoolId}
+          isPoolsLoading={isPoolsLoading}
+          isPoolsError={isPoolsError}
+          poolsErrorMessage={poolsErrorMessage}
+          onRetryPools={handleRetryPools}
         />
 
         {/* Main Workspace Grid */}
@@ -352,6 +373,16 @@ export default function TrendingTerminal() {
                 currentPool={currentPool}
                 baseToken={baseToken}
                 quoteToken={quoteToken}
+                isLoading={isPoolsLoading || (Boolean(matchedPool?.attributes.address) && currentPoolQuery.isPending)}
+                isError={isPoolsError || (!currentPoolQuery.data && currentPoolQuery.isError)}
+                errorMessage={
+                  poolsErrorMessage ??
+                  (currentPoolQuery.isError ? getErrorMessage(currentPoolQuery.error) : undefined)
+                }
+                onRetry={() => {
+                  if (isPoolsError) handleRetryPools();
+                  if (currentPoolQuery.isError) currentPoolQuery.refetch();
+                }}
               />
             </aside>
 

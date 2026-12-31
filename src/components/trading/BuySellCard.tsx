@@ -10,15 +10,30 @@ import { FilterSelect } from "@/components/ui/select";
 import { calculateMinAmountOut } from "@/utils/calc";
 import { useQuery } from "@tanstack/react-query";
 import { RateQuery } from "@/api/rates/query";
+import { CardPending } from "@/components/Pending";
+import ErrorState from "@/components/ErrorState";
 
 interface CardProp {
   networkId: string | null;
   currentPool: Pool
   baseToken: Token | undefined;
   quoteToken: Token | undefined;
+  isLoading?: boolean;
+  isError?: boolean;
+  errorMessage?: string;
+  onRetry?: () => void;
 }
 
-export default function BuySellCard({ networkId, currentPool, baseToken, quoteToken }: CardProp) {
+export default function BuySellCard({
+  networkId,
+  currentPool,
+  baseToken,
+  quoteToken,
+  isLoading = false,
+  isError = false,
+  errorMessage,
+  onRetry,
+}: CardProp) {
   const [tradeType, setTradeType] = useState<"Buy" | "Sell">("Buy");
   const [inputAmount, setInputAmount] = useState("")
   const [slippageTolerance, setSlippageTolerance] = useState("0.50")
@@ -34,7 +49,7 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
 
   const setCanExecuteTrade = useTradeStore((state) => state.setCanExecuteTrade)
   const baseTokenInQuoteToken = useTradeStore((state) => state.exchangeRate) ?? Number(currentPool.attributes.base_token_price_quote_token);
-  const exchangeRate = tradeType === "Buy" ? baseTokenInQuoteToken : 1 / baseTokenInQuoteToken;
+  const exchangeRate = tradeType === "Buy" ? baseTokenInQuoteToken ?? Number(currentPool.attributes.base_token_price_quote_token) : 1 / (baseTokenInQuoteToken ?? Number(currentPool.attributes.base_token_price_quote_token));
   const inputAmountNumber = Number(inputAmount);
   const receiveAmount = inputAmountNumber / exchangeRate || 0;
   const activeSlippage = slippageTolerance === "custom" ? customSlippageTolerance : slippageTolerance;
@@ -173,6 +188,21 @@ export default function BuySellCard({ networkId, currentPool, baseToken, quoteTo
     }
   }
 
+
+  if (isLoading) {
+    return <CardPending className="min-h-88" message="Loading swap card..." />;
+  }
+
+  if (isError) {
+    return (
+      <ErrorState
+        className="min-h-88"
+        cols
+        message={errorMessage ?? "Failed to load swap details"}
+        onRetry={onRetry}
+      />
+    );
+  }
 
   return (
     <div className="theme-card border rounded-xl p-4 flex-1 flex flex-col justify-between">

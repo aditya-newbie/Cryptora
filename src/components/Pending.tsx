@@ -1,11 +1,13 @@
 interface PendingProps {
   message?: string;
   fullScreen?: boolean;
+  className?: string;
 }
 
 export default function Pending({
   message = "Loading market data...",
   fullScreen = true,
+  className = "",
 }: PendingProps) {
   return (
     <div
@@ -13,7 +15,7 @@ export default function Pending({
       aria-live="polite"
       className={`font-body flex flex-col items-center justify-center gap-4 bg-canvas text-foreground ${
         fullScreen ? "min-h-[calc(100vh-4.5rem)] px-6" : "min-h-64 rounded-xl border border-card-border bg-card/40 p-6"
-      }`}
+      } ${className}`}
     >
       <div className="relative flex h-12 w-12 items-center justify-center">
         <div className="absolute inset-0 rounded-full border-2 border-card-border" />

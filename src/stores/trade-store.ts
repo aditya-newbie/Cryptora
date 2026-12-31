@@ -5,7 +5,7 @@ interface TradeStore {
   setCanExecuteTrade(to: boolean): void;
   toggleCanExecuteTrade(): void;
   exchangeRate: number | null;
-  setExchangeRate(rate: number): void;
+  setExchangeRate(rate: number | null): void;
 }
 
 export const useTradeStore = create<TradeStore>((set) => ({

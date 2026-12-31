@@ -6,6 +6,7 @@ import { Info, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { selectedPoolQuery } from "@/api/gecko-terminal/query";
 import { coinDetailQuery } from "@/api/coingecko/query";
+import { getErrorMessage } from "@/utils/api-error";
 
 interface AssetSwapProps {
   coinId: string | undefined;
@@ -30,7 +31,9 @@ export default function AssetSwap({ coinId, isSwapOpen, swapDropdownRef, tokenNe
   const {
     data: selectedPools,
     isPending: isPoolPending,
-    isError: isPoolError
+    isError: isPoolError,
+    error: poolError,
+    refetch: refetchPools,
   } = useQuery(selectedPoolQuery(selectedNetwork))
   const coinDetail = useQuery(coinDetailQuery(coinId))
 
@@ -92,6 +95,8 @@ export default function AssetSwap({ coinId, isSwapOpen, swapDropdownRef, tokenNe
             networkId={selectedNetwork.id}
             isPoolPending={isPoolPending}
             isPoolError={isPoolError}
+            poolErrorMessage={isPoolError ? getErrorMessage(poolError) : undefined}
+            onRetryPools={() => refetchPools()}
             setIsSelecting={setIsSelecting}
           />
       }

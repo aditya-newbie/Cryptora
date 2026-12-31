@@ -3,7 +3,8 @@ import type { Pool, Pools } from "@/types/Trading";
 import { useNavigate } from "react-router";
 import type React from "react";
 import { addRecentPool } from "@/db";
-import { CardPending } from "../Pending";
+import Pending from "../Pending";
+import ErrorState from "../ErrorState";
 
 interface PoolSelectorProps {
   query: string;
@@ -11,10 +12,21 @@ interface PoolSelectorProps {
   networkId?: string;
   isPoolPending: boolean;
   isPoolError: boolean;
+  poolErrorMessage?: string;
+  onRetryPools?: () => void;
   setIsSelecting: React.Dispatch<React.SetStateAction<"Network" | "Pool">>;
 }
 
-export function PoolSelector({ query, pools, networkId, isPoolPending, isPoolError, setIsSelecting }: PoolSelectorProps) {
+export function PoolSelector({
+  query,
+  pools,
+  networkId,
+  isPoolPending,
+  isPoolError,
+  poolErrorMessage,
+  onRetryPools,
+  setIsSelecting,
+}: PoolSelectorProps) {
   const poolList = Array.isArray(pools) ? pools : (pools?.data ?? []);
   const normalizedQuery = query.toLowerCase().replace(/\s+/g, "");
   const trimmedQuery = query.toLowerCase().trim();
@@ -47,8 +59,38 @@ export function PoolSelector({ query, pools, networkId, isPoolPending, isPoolErr
     setIsSelecting("Network")
   }
 
-  if (isPoolPending) return <CardPending />;
-  if (isPoolError) return (<div>error</div>)
+  if (isPoolPending) {
+    return (
+      <div className="mt-2">
+        <Pending
+          fullScreen={false}
+          message="Loading pools..."
+          className="min-h-44 p-4"
+        />
+      </div>
+    );
+  }
+
+  if (isPoolError) {
+    return (
+      <div className="mt-2 flex flex-col gap-2">
+        <ErrorState
+          cols
+          title="Failed to load pools"
+          message={poolErrorMessage ?? "Could not fetch pools for this network."}
+          onRetry={onRetryPools}
+          className="min-h-44 p-4"
+        />
+        <button
+          className="h-8 w-full rounded-lg border border-accent/40 px-4 text-xs text-foreground hover:bg-card-hover"
+          type="button"
+          onClick={handleBackToNetwork}
+        >
+          Back
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handlePoolSubmit} className="flex flex-col gap-1.5">

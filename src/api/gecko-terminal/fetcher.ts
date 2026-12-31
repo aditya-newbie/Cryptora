@@ -9,7 +9,7 @@ export async function fetchGeckoTerminal(
   endpoint: string,
   signal?: AbortSignal
 ): Promise<Response> {
-  
+
   while (!useRequestCountStore.getState().canMakeRequest(1)) {
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
@@ -99,15 +99,15 @@ let previousTimeFrame: string | undefined
 export async function fetchOHLCVData(networkId: string, poolAddress: string, timeframe: Timeframe, signal?: AbortSignal, limit: string = '500'): Promise<OhlcvResponse> {
   const res = await fetchGeckoTerminal(`${url}/api/v2/networks/${networkId}/pools/${poolAddress}/ohlcv/${timeframe.unit}?aggregate=${timeframe.value}&limit=${limit}&currency=usd`, signal)
 
+  if (!res.ok) {
+    throw new ApiError("Failed to fetch OHLCV data", res.status);
+  }
+
   if (previousTimeFrame === undefined || previousTimeFrame === timeframe.name) {
     useTradeStore.getState().setCanExecuteTrade(true);
   }
 
-  if (!res.ok) {
-    throw new ApiError("Failed to fetch OHLCV data", res.status);
-  }
   previousTimeFrame = timeframe.name
-
   return res.json();
 }
 

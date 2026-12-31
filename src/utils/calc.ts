@@ -111,9 +111,9 @@ export function convertToINR(usd: number, rate: number) {
   return usd * rate;
 }
 
-export function getBaseToQuoteRate(baseTokenUsd: number, quoteTokenUsd: number): number {
-  if (!Number.isFinite(baseTokenUsd) || !Number.isFinite(quoteTokenUsd) || quoteTokenUsd <= 0) {
-    return 0;
+export function getBaseToQuoteRate(baseTokenUsd: number | undefined, quoteTokenUsd: number | undefined): number | null {
+  if (!baseTokenUsd || !quoteTokenUsd || baseTokenUsd <= 0 || quoteTokenUsd <= 0 || !Number.isFinite(baseTokenUsd) || !Number.isFinite(quoteTokenUsd)) {
+    return null;
   }
 
   return baseTokenUsd / quoteTokenUsd;

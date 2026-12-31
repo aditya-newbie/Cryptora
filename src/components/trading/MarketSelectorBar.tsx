@@ -1,4 +1,5 @@
 import { NetworkIcon } from "@web3icons/react/dynamic"
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react"
 import PoolIcon from "../PoolIcon"
 import { useEffect, useRef, useState } from "react";
 import type { Pool, Pools } from "@/types/Trading";
@@ -24,9 +25,25 @@ interface MarketSelectorBarProp {
   pools: Pools | undefined;
   selectedNetworkId: string | null;
   selectedPoolId: string | null;
+  isPoolsLoading?: boolean;
+  isPoolsError?: boolean;
+  poolsErrorMessage?: string;
+  onRetryPools?: () => void;
 }
 
-export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, currentPool, pools, selectedNetworkId, selectedPoolId }: MarketSelectorBarProp) {
+export function MarketSelectorBar({
+  setSearchParams,
+  currentNetwork,
+  networks,
+  currentPool,
+  pools,
+  selectedNetworkId,
+  selectedPoolId,
+  isPoolsLoading = false,
+  isPoolsError = false,
+  poolsErrorMessage,
+  onRetryPools,
+}: MarketSelectorBarProp) {
   const [networkQuery, setNetworkQuery] = useState("");
   const [isSearchingNetwork, setIsSearchingNetwork] = useState(false);
   const networkQueryRef = useRef<HTMLInputElement>(null);
@@ -218,7 +235,7 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
         {/* O2 Market */}
         <div className="relative md:col-span-4 xl:col-span-5 xl:pl-4">
           <p className="text-xs text-muted mb-1 leading-none font-medium">Market</p>
-          <div className={`flex items-center gap-2 px-2.5 border-card-border border bg-input rounded-lg h-12 w-full ${isSearchingPool ? "border-accent" : ""}`}>
+          <div className={`flex items-center gap-2 px-2.5 border bg-input rounded-lg h-12 w-full ${isPoolsError ? "border-loss" : isSearchingPool ? "border-accent" : "border-card-border"}`}>
             {selectedNetworkId && selectedPoolId && <PoolIcon
               networkId={selectedNetworkId}
               poolId={selectedPoolId}
@@ -231,7 +248,13 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
               }
               className="flex-1 min-w-0 h-full bg-transparent text-foreground outline-0"
               ref={poolQueryRef}
-              placeholder="Search pair, token, contract or pool..."
+              placeholder={
+                isPoolsLoading
+                  ? "Loading pools..."
+                  : isPoolsError
+                    ? "Failed to load pools"
+                    : "Search pair, token, contract or pool..."
+              }
               onChange={handlePoolChange}
               onFocus={() => {
                 setPoolQuery("")
@@ -239,6 +262,30 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
               }}
               onBlur={() => { setIsSearchingPool(false) }}
             />
+            {isPoolsLoading ? (
+              <Loader2
+                className="h-4 w-4 shrink-0 animate-spin text-accent"
+                aria-label="Loading pools"
+              />
+            ) : isPoolsError && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <AlertCircle
+                  className="h-4 w-4 text-loss"
+                  aria-label={poolsErrorMessage ?? "Failed to load pools"}
+                />
+                {onRetryPools && (
+                  <button
+                    type="button"
+                    onClick={onRetryPools}
+                    aria-label="Retry loading pools"
+                    className="inline-flex items-center gap-1 rounded-md bg-loss/15 px-1.5 py-0.5 text-[11px] font-medium text-loss transition hover:bg-loss/25"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span>Retry</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <div
             className={
@@ -246,22 +293,46 @@ export function MarketSelectorBar({ setSearchParams, currentNetwork, networks, c
             }
             onMouseDown={(e) => { e.preventDefault() }}
           >
-            {searchedPool.slice(0, 15).map(pool => {
-              return (
-                <div
-                  key={pool.id}
-                  onClick={() => { selectPool(pool) }}
-                  className="cursor-pointer rounded-lg transition-all duration-150 hover:bg-accent-soft hover:text-accent grid grid-cols-8"
-                >
-                  <PoolIcon
-                    poolId={pool.id}
-                    networkId={selectedNetworkId ?? ""}
-                    className="col-span-1"
-                  />
-                  <span className="ml-2 font-semibold text-foreground col-span-7">{pool.attributes.name}</span>
+            {isPoolsLoading ? (
+              <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted text-center">
+                <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                <span>Loading pools...<br />It can take a minute.</span>
+              </div>
+            ) : isPoolsError ? (
+              <div className="flex items-center justify-between gap-2 px-2.5 py-3 text-xs text-loss">
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{poolsErrorMessage ?? "Failed to load pools"}</span>
                 </div>
-              )
-            })}
+                {onRetryPools && (
+                  <button
+                    type="button"
+                    onClick={onRetryPools}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-loss/15 px-2 py-1 text-[11px] font-medium text-loss transition hover:bg-loss/25"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span>Retry</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              searchedPool.slice(0, 15).map(pool => {
+                return (
+                  <div
+                    key={pool.id}
+                    onClick={() => { selectPool(pool) }}
+                    className="cursor-pointer rounded-lg transition-all duration-150 hover:bg-accent-soft hover:text-accent grid grid-cols-8"
+                  >
+                    <PoolIcon
+                      poolId={pool.id}
+                      networkId={selectedNetworkId ?? ""}
+                      className="col-span-1"
+                    />
+                    <span className="ml-2 font-semibold text-foreground col-span-7">{pool.attributes.name}</span>
+                  </div>
+                )
+              })
+            )}
           </div>
         </div>
 
